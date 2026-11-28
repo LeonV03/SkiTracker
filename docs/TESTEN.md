@@ -13,10 +13,10 @@ Je kunt bijna alles thuis op je PC testen. Alleen batterij, barometer en opnemen
 ## Eenmalig installeren (Windows)
 
 1. **Git** en **GitHub Desktop** (of alleen Git).
-2. **Flutter SDK** (stable) en `flutter doctor` draaien tot alles groen is.
+2. **Flutter SDK** (stable) in `C:srclutter` (niet in OneDrive) en `flutter doctor` draaien tot alles groen is.
 3. **Android Studio** met Android SDK en een emulator (bijvoorbeeld Pixel, API 35).
 4. **Python 3** voor `area-builder`.
-5. **Docker Desktop** en de **Supabase CLI** voor een lokale database. Liever geen Docker? Gebruik dan een gratis Supabase-project `skitracker-test` in de cloud.
+5. **Docker Desktop** en de **Supabase CLI** voor een lokale database. De CLI hoeft niet apart geïnstalleerd: `npx supabase <commando>` werkt met Node. Liever geen Docker? Gebruik dan een gratis Supabase-project `skitracker-test` in de cloud.
 6. **pmtiles CLI** (één bestand, van de Protomaps GitHub-releases) voor het kaartpakket.
 7. Op je telefoon: Ontwikkelaarsopties en USB-foutopsporing aan.
 

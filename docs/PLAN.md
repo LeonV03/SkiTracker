@@ -38,8 +38,8 @@ Belangrijk controlemoment na fase 3: neem thuis een wandeling of fietstocht op e
 Gebruik ze in deze volgorde. Laat Claude Code bij elke opdracht eerst een plan maken.
 
 **Fase 0**
-- [ ] "Lees CLAUDE.md en docs/. Maak in app/ een Flutter-project (Android, iOS, web) met mappenstructuur uit docs/ARCHITECTUUR.md, een thema uit docs/ONTWERP.md, en het inlezen van env-bestanden via --dart-define-from-file."
-- [ ] "Zet de Supabase-migratie in supabase/migrations klaar voor `supabase start` en controleer dat `supabase db reset` zonder fouten draait."
+- [x] "Lees CLAUDE.md en docs/. Maak in app/ een Flutter-project (Android, iOS, web) met mappenstructuur uit docs/ARCHITECTUUR.md, een thema uit docs/ONTWERP.md, en het inlezen van env-bestanden via --dart-define-from-file."
+- [x] "Zet de Supabase-migratie in supabase/migrations klaar voor `supabase start` en controleer dat `supabase db reset` zonder fouten draait."
 
 **Fase 1**
 - [ ] "Bouw area-builder/build_area.py volgens docs/KAART-EN-3D.md. Start met het ophalen van pistes, liften, skiroutes en hutten via Overpass voor Snow Space Salzburg en sla ze op als GeoJSON."
