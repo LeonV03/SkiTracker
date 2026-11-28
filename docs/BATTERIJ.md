@@ -1,0 +1,61 @@
+# Batterij
+
+Doel: de app gebruikt op een skidag niet meer batterij dan een gewone skitracker-app. Dat kan, omdat de grootste verbruikers (GPS, mobiel netwerk, scherm) alle drie in te stellen zijn.
+
+## De drie grote verbruikers
+
+| Verbruiker | Wat we doen |
+| --- | --- |
+| GPS | Alleen elke seconde tijdens een afdaling. In de lift minder vaak, bij stilstand bijna niets. |
+| Mobiel netwerk | Kleine, gebundelde berichten. Geen open verbinding op de achtergrond. Niet blijven zoeken bij slecht bereik. |
+| Scherm | Donker thema. Met het scherm uit wordt er niets getekend. |
+
+## GPS past zich aan
+
+| Toestand | Herkend aan | GPS-instelling |
+| --- | --- | --- |
+| Afdaling | Snelheid boven 8 km/u, hoogte daalt | Elke 1 s, hoge nauwkeurigheid |
+| Lift | Gelijkmatig stijgen langs een liftlijn | Elke 5 s, gebalanceerde nauwkeurigheid |
+| Langzaam / wachten | Onder 5 km/u | Elke 10 s |
+| Stilstand of hut | Langer dan 2 min stil, versnellingsmeter rustig | GPS uit; weer aan zodra de versnellingsmeter beweging ziet |
+| Telefoon in tas thuis / dal | Buiten het skigebied en geen beweging | Opname pauzeert automatisch |
+
+Op Android gebruikt `geolocator` standaard de Fused Location Provider. Die combineert GPS, wifi en sensoren en is zuiniger dan alleen GPS. Gebruik een `distanceFilter` van 0 tijdens afdalingen en 10 m in andere toestanden.
+
+## Zuinig delen met de groep
+
+- **Versturen**: elke 30 s één kleine `upsert` van je positie via HTTP. Geen open WebSocket als de app op de achtergrond staat.
+- **Ontvangen**: Supabase Realtime alleen zolang het kaartscherm open is. Daarna sluit de app de verbinding.
+- **Runs**: één samenvatting per run, gebundeld met andere wachtende berichten.
+- **Geen bereik**: niet steeds opnieuw proberen. Wachttijd loopt op: 1, 2, 5, 10 minuten.
+- **Delen gepauzeerd**: er wordt dan niets verstuurd, alleen lokaal opgenomen.
+
+Tip voor op de berg: in vliegtuigmodus werkt GPS op de meeste telefoons gewoon. De app neemt dan alles op en verstuurt het later. Dat is de zuinigste stand.
+
+## Batterijmodus in de instellingen
+
+| Modus | Afdaling | Lift | Live delen | Voor wie |
+| --- | --- | --- | --- | --- |
+| Zuinig | Elke 2 s | Elke 10 s | Elke 60 s | Oude telefoon, lange dag, koud |
+| Normaal (standaard) | Elke 1 s | Elke 5 s | Elke 30 s | Iedereen |
+| Precies | Elke 1 s | Elke 2 s | Elke 15 s | Korte dag, powerbank mee |
+
+## Android-instellingen die nodig zijn
+
+- Foreground service met een vaste melding ("SkiTracker neemt op"). Zonder melding stopt Android de opname.
+- Locatietoestemming "Altijd toestaan" voor opnemen met het scherm uit.
+- Vraag bij de eerste opname om de app uit te zonderen van accu-optimalisatie. Leg in één zin uit waarom.
+- Sommige merken (Samsung, Xiaomi, Huawei) stoppen apps extra snel. Toon een link naar uitleg voor dat merk.
+
+## Meten
+
+1. Neem op dezelfde dag, met dezelfde telefoon, op met SkiTracker en met de skitracker-app die je nu gebruikt. Wissel per halve dag.
+2. Lees het verbruik af in Android: Instellingen › Batterij › Gebruik per app.
+3. Noteer in de app zelf: batterijpercentage aan het begin en eind van de opname (de app logt dit per uur).
+4. Zit SkiTracker hoger? Kijk eerst naar hoe vaak de GPS op 1 s stond en hoeveel netwerkberichten er gingen.
+
+Thuis testen kan ook: een wandeling of fietstocht van een uur in de stand Normaal.
+
+## Kou
+
+Kou laat de batterij sneller leeg lijken lopen. Telefoon in een binnenzak, powerbank mee. De app kan dat niet oplossen, wel melden: bij minder dan 20% stelt de app de stand Zuinig voor.

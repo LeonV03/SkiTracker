@@ -1,0 +1,88 @@
+# Testen op je PC
+
+Je kunt bijna alles thuis op je PC testen. Alleen batterij, barometer en opnemen met het scherm uit test je op je telefoon.
+
+## Drie niveaus
+
+| Niveau | Waarvoor | Hoe snel |
+| --- | --- | --- |
+| 1. Chrome op je PC | Schermen, kaart, groep, leaderboard. GPS via replay van een GPX-bestand | Seconden |
+| 2. Android-emulator | De echte Android-app, foreground service, GPS-route uit een GPX-bestand | Minuut |
+| 3. Je eigen telefoon via USB | Batterij, barometer, scherm uit, een echte wandeling | Paar minuten |
+
+## Eenmalig installeren (Windows)
+
+1. **Git** en **GitHub Desktop** (of alleen Git).
+2. **Flutter SDK** (stable) en `flutter doctor` draaien tot alles groen is.
+3. **Android Studio** met Android SDK en een emulator (bijvoorbeeld Pixel, API 35).
+4. **Python 3** voor `area-builder`.
+5. **Docker Desktop** en de **Supabase CLI** voor een lokale database. Liever geen Docker? Gebruik dan een gratis Supabase-project `skitracker-test` in de cloud.
+6. **pmtiles CLI** (één bestand, van de Protomaps GitHub-releases) voor het kaartpakket.
+7. Op je telefoon: Ontwikkelaarsopties en USB-foutopsporing aan.
+
+## De testomgeving starten
+
+```bash
+# 1. Database lokaal
+supabase start
+supabase status            # kopieer API URL en publishable key naar env/test.json
+
+# 2. Kaartpakketten lokaal serveren (in een tweede venster)
+cd area-builder/output
+python -m http.server 8000 # areas.json en de zip staan nu op http://localhost:8000
+
+# 3. App in Chrome
+cd app
+flutter run -d chrome --dart-define-from-file=../env/test.json
+```
+
+Maak `env/test.json` door `env/test.example.json` te kopiëren en in te vullen. Dit bestand gaat niet naar GitHub.
+
+Op de emulator is je PC niet `localhost` maar `10.0.2.2`. Maak daarvoor een `env/emulator.json` met die adressen.
+
+## Nep-GPS: replay-modus
+
+Met `ENABLE_GPS_REPLAY=true` toont de app in de instellingen "Speel GPX af". Kies een bestand uit `testdata/` en een snelheid (1x, 5x, 20x). De app doet dan alsof je echt skiet: kaart, live paneel, runs en groep werken allemaal.
+
+Testbestanden in `testdata/`:
+
+| Bestand | Inhoud |
+| --- | --- |
+| `flachau-testdag.gpx` | Nep-skidag gemaakt door `area-builder` langs echte liften en pistes, met hutpauze |
+| `wandeling-thuis.gpx` | Je eigen opname van een wandeling (zelf toevoegen) |
+| `gps-uitschieters.gpx` | Testdag met foute punten (sprong van 300 m, piek van 140 km/u) |
+
+## Android-emulator met een route
+
+1. Start de app op de emulator: `flutter run --dart-define-from-file=../env/emulator.json`.
+2. Open in de emulator Extended controls › Location › Routes.
+3. Kies Load GPX/KML en selecteer `testdata/flachau-testdag.gpx`. Kies een snelheid en speel af.
+4. Zet het scherm van de emulator uit en kijk of de opname doorgaat.
+
+## Twee gebruikers tegelijk
+
+Groep en live volgen test je met twee apparaten op dezelfde testdatabase:
+
+- Chrome-venster + emulator, of
+- emulator + je telefoon.
+
+Elk apparaat krijgt een eigen anoniem account. Maak op de ene een groep en join op de andere met de code.
+
+## Automatische tests
+
+```bash
+cd app
+flutter test                   # analyse: runs, lift, pauze, topsnelheid op testdata/
+cd ../area-builder
+python -m pytest               # Overpass-parser, manifest, bbox
+supabase db reset              # migratie opnieuw toepassen en controleren
+```
+
+## Op je telefoon
+
+```bash
+cd app
+flutter run --release --dart-define-from-file=../env/test.json
+```
+
+Neem een wandeling of fietstocht van een uur op. Controleer afstand, hoogteverschil en batterijverbruik (zie [BATTERIJ.md](BATTERIJ.md)).

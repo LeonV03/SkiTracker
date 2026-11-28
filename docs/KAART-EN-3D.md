@@ -1,0 +1,86 @@
+# Kaart en 3D
+
+De live kaart is 2D met reliëfschaduw: dat geeft al een duidelijk berggevoel en is zuinig. Een echte 3D-weergave komt als aparte "3D-terugblik" van je dag.
+
+## Waarom niet live in 3D?
+
+De kaartbibliotheek `maplibre_gl` ondersteunt op Android en iOS nog geen 3D-terrein. Dat werkt alleen in de web-versie (MapLibre GL JS). Aan 3D-terrein voor Android en iOS (MapLibre Native) wordt gewerkt, maar het is nog niet klaar.
+
+Bronnen:
+- [MapLibre Flutter feature matrix](https://maplibre.org/flutter-maplibre-gl/compare/feature-matrix/)
+- [MapLibre Flutter: globe, terrain and sky](https://maplibre.org/flutter-maplibre-gl/advanced/globe-terrain-sky/)
+
+## Wat je wel krijgt
+
+| Weergave | Waar | Hoe | Batterij |
+| --- | --- | --- | --- |
+| Reliëfschaduw (hillshade) | Live kaart | Hillshade-laag uit de hoogtedata | Laag |
+| Hoogtekleuren | Live kaart, optioneel | Licht blauwgrijs in het dal, wit op de top | Laag |
+| Kantelen en draaien | Live kaart | Camera kantelen tot 60° | Laag |
+| 3D-terugblik | Dagoverzicht, knop "Bekijk in 3D" | WebView met MapLibre GL JS en terrein, je route als lijn erover | Alleen als je hem opent |
+
+De 3D-terugblik leest hetzelfde lokale reliëfbestand en werkt dus ook offline. Komt 3D-terrein later naar MapLibre Native, dan kan de live kaart ook 3D worden zonder nieuwe data.
+
+## Het kaartpakket
+
+Je mag kaarttegels van openstreetmap.org niet in bulk downloaden voor offline gebruik. Daarom maak je zelf een pakket per gebied.
+
+```
+snow-space-salzburg-v1.zip
+├── manifest.json        naam, versie, bbox, grootte, datum, bronnen
+├── basemap.pmtiles      basiskaart (Protomaps), uitgesneden op de bbox
+├── terrain.pmtiles      hoogtedata (Mapterhorn, terrarium-codering), uitgesneden op de bbox
+├── pistes.geojson       pistes met naam, ref, moeilijkheid
+├── lifts.geojson        liften met naam en type
+├── huts.geojson         hutten, restaurants en bars met naam
+└── style.json           kaartstijl in de winterse kleuren
+```
+
+| Onderdeel | Bron | Hoe |
+| --- | --- | --- |
+| Basiskaart | Protomaps dagelijkse build | `pmtiles extract <build-url> basemap.pmtiles --bbox=...` |
+| Reliëf | Mapterhorn | `pmtiles extract` uit `planet.pmtiles` (tot zoom 12) en, waar beschikbaar, de fijnere archieven ([uitleg](https://protomaps.com/blog/pmtiles-merge-part-1/)) |
+| Pistes | OpenStreetMap via Overpass | `piste:type=downhill`, `piste:difficulty`, `piste:name`, `piste:ref` |
+| Liften | OpenStreetMap via Overpass | `aerialway=*` (gondola, chair_lift, drag_lift, ...) |
+| Hutten | OpenStreetMap via Overpass | `amenity=restaurant/bar/cafe`, `tourism=alpine_hut` binnen de bbox |
+
+Kleur per moeilijkheid (Oostenrijk): `easy` = blauw, `intermediate` = rood, `advanced` = zwart. Skiroutes (`freeride`) gestreept.
+
+### areas.json
+
+```json
+{
+  "version": 1,
+  "areas": [
+    {
+      "id": "snow-space-salzburg",
+      "name": "Snow Space Salzburg",
+      "region": "Ski amadé",
+      "places": ["Flachau", "Wagrain", "St. Johann"],
+      "version": 1,
+      "bbox": [13.15, 47.28, 13.50, 47.40],
+      "url": "https://github.com/JOUW-NAAM/skitracker/releases/download/areas/snow-space-salzburg-v1.zip",
+      "size_mb": 0,
+      "updated": "2026-12-01"
+    }
+  ]
+}
+```
+
+De bbox hierboven is een voorbeeld. Bepaal de echte grenzen in fase 1 op de kaart. `size_mb` vult het script in.
+
+### Controle na het bouwen
+
+Het script print per gebied: aantal pistes per kleur, aantal liften, aantal hutten en de grootte van elk bestand. Vergelijk het aantal liften met de officiële pistekaart van het gebied. Ontbreekt er veel, dan ligt de bbox verkeerd of is de OSM-data daar onvolledig.
+
+## Gebieden in Ski amadé
+
+| Gebied | Plaatsen |
+| --- | --- |
+| Snow Space Salzburg | Flachau, Wagrain, St. Johann |
+| Schladming-Dachstein | Schladming, Ramsau, Haus |
+| Gastein | Bad Gastein, Bad Hofgastein |
+| Hochkönig | Maria Alm, Dienten, Mühlbach |
+| Großarltal | Großarl, Dorfgastein |
+
+Begin met Snow Space Salzburg. De rest is hetzelfde script met een andere bbox.

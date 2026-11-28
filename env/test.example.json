@@ -1,0 +1,7 @@
+{
+  "APP_ENV": "test",
+  "SUPABASE_URL": "http://127.0.0.1:54321",
+  "SUPABASE_PUBLISHABLE_KEY": "VUL_IN_UIT_supabase_status",
+  "AREAS_INDEX_URL": "http://localhost:8000/areas.json",
+  "ENABLE_GPS_REPLAY": true
+}
