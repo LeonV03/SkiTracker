@@ -17,10 +17,20 @@ Doel: de app gebruikt op een skidag niet meer batterij dan een gewone skitracker
 | Afdaling | Snelheid boven 8 km/u, hoogte daalt | Elke 1 s, hoge nauwkeurigheid |
 | Lift | Gelijkmatig stijgen langs een liftlijn | Elke 5 s, gebalanceerde nauwkeurigheid |
 | Langzaam / wachten | Onder 5 km/u | Elke 10 s |
-| Stilstand of hut | Langer dan 2 min stil, versnellingsmeter rustig | GPS uit; weer aan zodra de versnellingsmeter beweging ziet |
+| Stilstand of hut | Langer dan 2 min stil (gemeten over 20 s) | Zuinigste stand: netwerklocatie, 1× per minuut, 50 m filter. Weer naar Langzaam zodra de versnellingsmeter beweging ziet |
 | Telefoon in tas thuis / dal | Buiten het skigebied en geen beweging | Opname pauzeert automatisch |
 
 Op Android gebruikt `geolocator` standaard de Fused Location Provider. Die combineert GPS, wifi en sensoren en is zuiniger dan alleen GPS. Gebruik een `distanceFilter` van 0 tijdens afdalingen en 10 m in andere toestanden.
+
+Waarom bij stilstand niet helemaal uit: Android houdt de foreground service (en dus de app) alleen in leven zolang er een locatieverzoek loopt. De zuinigste stand kost bijna niets en voorkomt dat Android de opname stopt.
+
+Code: `app/lib/tracking/location/gps_profile.dart` (de tabel), `profile_selector.dart` (welke toestand) en `recorder.dart`.
+
+### Barometer
+
+- De barometer geeft het verloop van de hoogte, de GPS de absolute hoogte. De app vergelijkt ze en schuift de barometerhoogte langzaam naar de GPS (`sensors.dart`).
+- De barometer telt pas mee als hij zelf minstens 3 m verschil heeft gemeten, en niet als hij vlak blijft terwijl de GPS meer dan 50 m stijgt of daalt (kapotte sensor, of de emulator met vaste 1013 hPa). De analyse controleert dat ook over de hele opname en valt dan terug op GPS-hoogte.
+- Android geeft met `useMSLAltitude` de hoogte boven zeeniveau. Zonder die instelling zit de GPS-hoogte hier ~48 m te hoog.
 
 ## Zuinig delen met de groep
 
@@ -43,7 +53,7 @@ Tip voor op de berg: in vliegtuigmodus werkt GPS op de meeste telefoons gewoon. 
 ## Android-instellingen die nodig zijn
 
 - Foreground service met een vaste melding ("SkiTracker neemt op"). Zonder melding stopt Android de opname.
-- Locatietoestemming "Altijd toestaan" voor opnemen met het scherm uit.
+- Locatietoestemming "Tijdens gebruik" is genoeg: de foreground service blijft locaties krijgen met het scherm uit. "Altijd toestaan" is niet nodig.
 - Vraag bij de eerste opname om de app uit te zonderen van accu-optimalisatie. Leg in één zin uit waarom.
 - Sommige merken (Samsung, Xiaomi, Huawei) stoppen apps extra snel. Toon een link naar uitleg voor dat merk.
 

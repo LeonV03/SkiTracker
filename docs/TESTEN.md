@@ -57,7 +57,19 @@ Let op: `flutter install` verwijdert eerst de app, en daarmee ook de gedownloade
 
 ## Nep-GPS: replay-modus
 
-Met `ENABLE_GPS_REPLAY=true` toont de app in de instellingen "Speel GPX af". Kies een bestand uit `testdata/` en een snelheid (1x, 5x, 20x). De app doet dan alsof je echt skiet: kaart, live paneel, runs en groep werken allemaal.
+Met `ENABLE_GPS_REPLAY=true` vraagt de app bij "Start opname" of je echte GPS wilt of de testdag wilt afspelen, op 1x, 5x of 20x. De testdag komt van `serve.py` (`/testdata/flachau-testdag.gpx`, naast `areas.json`), dus hij zit niet in de app zelf. De app doet dan alsof je echt skiet: kaart, live paneel en dagoverzicht werken. Op 20x duurt de testdag ongeveer 12 minuten.
+
+De replay volgt het GPS-profiel zoals een echte GPS: in de lift één punt per 5 s, bij stilstand bijna niets. Zo test je ook de zuinige GPS.
+
+Herstel na een crash: sluit de app tijdens een opname (`adb shell am force-stop nl.skitracker.skitracker`) en start opnieuw. De opname komt terug als "Gepauzeerd", met alles wat al was opgenomen.
+
+Na `flutter run` kan de app op het Flutter-logo blijven hangen als de verbinding met de tool wegvalt ("Lost connection to device"): de debug-build wacht dan op de debugger. Start `flutter run` opnieuw.
+
+OneDrive: de map `app/build` is een directory junction naar `C:\dev\skitracker-build\app-build`, omdat OneDrive build-bestanden vergrendelt. Opnieuw aanmaken na een verse clone:
+
+```powershell
+New-Item -ItemType Junction -Path app\build -Target C:\dev\skitracker-build\app-build
+```
 
 Testbestanden in `testdata/`:
 
