@@ -47,8 +47,8 @@ Gebruik ze in deze volgorde. Laat Claude Code bij elke opdracht eerst een plan m
 - [x] "Maak een script dat een nep-skidag als GPX maakt langs echte liften en pistes uit het pakket, met lift, afdalingen en een pauze bij een hut. Sla op in testdata/."
 
 **Fase 2**
-- [ ] "Bouw het gebieden-scherm: areas.json ophalen, zip downloaden met voortgang, uitpakken, status 'Offline klaar'."
-- [ ] "Bouw het kaartscherm met maplibre_gl: lokale PMTiles-basiskaart, hillshade uit het reliëf, pistes in hun kleur, liften, hutten en bronvermelding."
+- [x] "Bouw het gebieden-scherm: areas.json ophalen, zip downloaden met voortgang, uitpakken, status 'Offline klaar'."
+- [x] "Bouw het kaartscherm met maplibre_gl: lokale PMTiles-basiskaart, hillshade uit het reliëf, pistes in hun kleur, liften, hutten en bronvermelding."
 
 **Fase 3**
 - [ ] "Bouw de opname volgens docs/BATTERIJ.md: foreground service, adaptieve GPS per toestand, barometer, opslag in drift. Plus een replay-modus die een GPX-bestand afspeelt als nep-GPS."

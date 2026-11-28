@@ -60,9 +60,17 @@ lib/
 | schnaps | client_id, tijd, hut_osm_id, hut_naam | Ja |
 | friends_cache | user_id, naam, kleur, laatste positie, status, tijd | Komt van server |
 | outbox | id, soort, payload (JSON), pogingen, volgende_poging | Wordt geleegd |
-| areas | id, naam, versie, pad, grootte, gedownload_op | Nee |
+| areas | Geen tabel: de map `areas/<id>-v<versie>/` met `manifest.json` is de bron (zie hieronder) | Nee |
 
 GPS-punten gaan nooit naar de server. Dat scheelt data, batterij en privacy.
+
+### Kaartpakketten op de telefoon (fase 2)
+
+- Een gedownload gebied staat in `<app support>/areas/<id>-v<versie>/`. De map met een geldige `manifest.json` is de bron van waarheid; er is geen aparte tabel nodig.
+- Downloaden gaat naar een `.part`-bestand. Daarna: sha256 van de zip controleren, uitpakken in een tijdelijke map, elk bestand tegen `manifest.json` controleren en pas dan de map in één keer op zijn plek zetten. Een afgebroken download laat niets half achter. Een nieuwe versie vervangt de oude.
+- De laatst opgehaalde `areas.json` wordt bewaard, zodat de lijst ook zonder bereik zichtbaar is.
+- De app vervangt `{{AREA_DIR}}` in `style.json` door de lokale map en zet de GeoJSON van pistes, liften en hutten direct in de stijl.
+- Web (alleen om te testen op de PC) heeft geen bestandssysteem: daar laadt de app het uitgepakte pakket van `serve.py`. Dat zit achter dezelfde `AreaStore`-interface.
 
 ## Analyse in het kort
 

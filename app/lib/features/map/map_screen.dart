@@ -95,8 +95,13 @@ class _MapScreenState extends State<MapScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                   child: Row(
                     children: [
-                      Flexible(child: _StatusPill(name: m.name, offline: widget.worksOffline)),
-                      const Spacer(),
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: _StatusPill(name: m.name, offline: widget.worksOffline),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
                       _MapButton(
                         icon: Icons.layers_outlined,
                         label: 'Kaartlagen',
@@ -172,7 +177,7 @@ class _StatusPill extends StatelessWidget {
           const SizedBox(width: 8),
           Flexible(
             child: Text(
-              '${offline ? 'Offline kaart' : 'Online test'} · $name',
+              '${offline ? 'Offline' : 'Online test'} · $name',
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.text),
             ),

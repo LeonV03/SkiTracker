@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Downloading area packages and the group feature need the network. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="skitracker"
+        android:label="SkiTracker"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

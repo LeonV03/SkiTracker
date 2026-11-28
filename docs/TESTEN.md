@@ -39,7 +39,21 @@ flutter run -d chrome --dart-define-from-file=../env/test.json
 
 Maak `env/test.json` door `env/test.example.json` te kopiëren en in te vullen. Dit bestand gaat niet naar GitHub.
 
-Op de emulator is je PC niet `localhost` maar `10.0.2.2`. Maak daarvoor een `env/emulator.json` met die adressen.
+Op de emulator is je PC niet `localhost` maar `10.0.2.2`. Maak daarvoor een `env/emulator.json` met die adressen. Debug-builds mogen gewoon HTTP naar `10.0.2.2` en `localhost` (`android/app/src/debug/res/xml/network_security_config.xml`); release-builds alleen HTTPS.
+
+In Chrome werkt de kaart alleen online: de browser heeft geen bestandssysteem, dus de app gebruikt het uitgepakte pakket van `serve.py`. Offline testen doe je op de emulator of je telefoon.
+
+### Offline-test (eis van fase 2)
+
+```bash
+adb shell cmd connectivity airplane-mode enable    # vliegtuigmodus aan
+adb shell am force-stop nl.skitracker.skitracker   # app helemaal sluiten
+adb shell am start -n nl.skitracker.skitracker/.MainActivity
+# kaart moet laden met reliëf, pistes, liften en hutten
+adb shell cmd connectivity airplane-mode disable
+```
+
+Let op: `flutter install` verwijdert eerst de app, en daarmee ook de gedownloade gebieden.
 
 ## Nep-GPS: replay-modus
 
