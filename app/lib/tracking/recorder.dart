@@ -115,12 +115,12 @@ class Recorder extends ChangeNotifier {
   }
 
   /// Continues a recording that was open when the app stopped (killed, crash).
-  Future<bool> restoreOpen(AreaGeo? Function(String areaId) geoFor) async {
+  Future<bool> restoreOpen(FutureOr<AreaGeo?> Function(String areaId) geoFor) async {
     final open = await db.openRecording();
     if (open == null) return false;
     recordingId = open.id;
     areaId = open.areaId;
-    geo = geoFor(open.areaId);
+    geo = await geoFor(open.areaId);
     points
       ..clear()
       ..addAll(await db.pointsOf(open.id));
@@ -128,6 +128,23 @@ class Recorder extends ChangeNotifier {
     _scheduleAnalysis(immediately: true);
     notifyListeners();
     return true;
+  }
+
+  /// Shows the most recent finished recording (the day screen after a restart).
+  Future<void> showLatest(Future<AreaGeo?> Function(String areaId) geoFor) async {
+    if (state != RecorderState.idle) return;
+    final last = await db.latestRecording();
+    if (last == null) return;
+    recordingId = last.id;
+    areaId = last.areaId;
+    geo = await geoFor(last.areaId);
+    points
+      ..clear()
+      ..addAll(await db.pointsOf(last.id));
+    final end = last.endedAtMs ?? last.startedAtMs;
+    _accumulated = Duration(milliseconds: end - last.startedAtMs);
+    await _runAnalysis();
+    notifyListeners();
   }
 
   /// Picks up a paused (or restored) recording with a new source.

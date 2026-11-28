@@ -1,16 +1,27 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../config/app_colors.dart';
+import '../../tracking/recorder.dart';
 import '../../widgets/app_nav_bar.dart';
 import '../areas/areas_controller.dart';
 import '../areas/areas_screen.dart';
+import '../day/day_screen.dart';
 import '../map/map_screen.dart';
+import '../map/recording_launcher.dart';
 
 /// Main screen with the bottom menu. Opens on the map when an area is downloaded.
 class HomeShell extends StatefulWidget {
-  const HomeShell({super.key, required this.areas, this.mapBuilder});
+  const HomeShell({
+    super.key,
+    required this.areas,
+    required this.recorder,
+    required this.launcher,
+    this.mapBuilder,
+  });
 
   final AreasController areas;
+  final Recorder recorder;
+  final RecordingLauncher launcher;
 
   /// Replaced in widget tests: the real map needs a platform view.
   final Widget Function(BuildContext context, AreaState area)? mapBuilder;
@@ -41,8 +52,13 @@ class _HomeShellState extends State<HomeShell> {
                       area: area.installed!,
                       repository: widget.areas.repository,
                       worksOffline: widget.areas.worksOffline,
+                      recorder: widget.recorder,
+                      onStartRecording: () => widget.launcher.start(context, area.installed!),
                     )),
-            AppTab.day => const _ComingSoon(title: 'Dag', text: 'Je dagoverzicht komt hier: runs, hoogtemeters en topsnelheid.'),
+            AppTab.day => DayScreen(
+                recorder: widget.recorder,
+                areaName: (id) => widget.areas.areas.where((a) => a.id == id).firstOrNull?.name,
+              ),
             AppTab.group => const _ComingSoon(title: 'Groep', text: 'Hier volg je straks je vrienden en het leaderboard.'),
             AppTab.areas => AreasScreen(
                 controller: widget.areas,

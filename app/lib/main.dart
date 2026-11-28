@@ -7,8 +7,13 @@ import 'config/app_config.dart';
 import 'config/app_theme.dart';
 import 'data/areas/area_store_platform.dart';
 import 'data/areas/areas_repository.dart';
+import 'data/local/database.dart';
 import 'features/areas/areas_controller.dart';
 import 'features/home/home_shell.dart';
+import 'features/map/recording_launcher.dart';
+import 'tracking/analysis/area_geo.dart';
+import 'tracking/recorder.dart';
+import 'tracking/sensors/sensors.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -25,16 +30,41 @@ Future<void> main() async {
     client: client,
     indexUrl: config.areasIndexUri,
   );
-  final areas = AreasController(repository)..load();
+  final areas = AreasController(repository);
+  final recorder = Recorder(
+    db: AppDatabase(),
+    barometer: kIsWeb ? null : BarometerAltitude(),
+    motion: kIsWeb ? null : MotionWatcher(),
+  );
+  final launcher = RecordingLauncher(recorder: recorder, repository: repository, config: config);
 
-  runApp(SkiTrackerApp(config: config, areas: areas));
+  runApp(SkiTrackerApp(config: config, areas: areas, recorder: recorder, launcher: launcher));
+
+  await areas.load();
+  Future<AreaGeo?> geoFor(String areaId) async {
+    final installed = areas.areas.where((a) => a.id == areaId && a.installed != null).firstOrNull;
+    return installed == null ? null : repository.geo(installed.installed!);
+  }
+
+  // A recording left open (app killed during the day) comes back paused;
+  // otherwise the day screen shows the last recording.
+  if (!await recorder.restoreOpen(geoFor)) await recorder.showLatest(geoFor);
 }
 
 class SkiTrackerApp extends StatelessWidget {
-  const SkiTrackerApp({super.key, required this.config, required this.areas, this.home});
+  const SkiTrackerApp({
+    super.key,
+    required this.config,
+    required this.areas,
+    required this.recorder,
+    required this.launcher,
+    this.home,
+  });
 
   final AppConfig config;
   final AreasController areas;
+  final Recorder recorder;
+  final RecordingLauncher launcher;
 
   /// Replaced in widget tests.
   final Widget? home;
@@ -45,7 +75,7 @@ class SkiTrackerApp extends StatelessWidget {
       title: 'SkiTracker',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.dark(),
-      home: home ?? HomeShell(areas: areas),
+      home: home ?? HomeShell(areas: areas, recorder: recorder, launcher: launcher),
     );
   }
 }

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../../tracking/analysis/area_geo.dart';
 import 'area_models.dart';
 import 'area_store.dart';
 
@@ -61,4 +62,11 @@ class AreasRepository {
   Future<void> remove(String areaId) => store.remove(areaId);
 
   Future<String> style(InstalledArea area) => resolveStyle(store, area);
+
+  /// Lifts, pistes and huts of a package, for the analysis.
+  Future<AreaGeo> geo(InstalledArea area) async => AreaGeo.fromGeoJson(
+        lifts: await store.readText(area, 'lifts.geojson'),
+        pistes: await store.readText(area, 'pistes.geojson'),
+        huts: await store.readText(area, 'huts.geojson'),
+      );
 }

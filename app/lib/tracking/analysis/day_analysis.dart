@@ -101,6 +101,7 @@ class DayStats {
     required this.verticalDownM,
     required this.verticalUpM,
     required this.skiTime,
+    required this.liftTime,
   });
 
   final int runs;
@@ -112,6 +113,7 @@ class DayStats {
   final double verticalDownM;
   final double verticalUpM;
   final Duration skiTime;
+  final Duration liftTime;
 
   static const empty = DayStats(
       runs: 0,
@@ -122,7 +124,8 @@ class DayStats {
       skiDistanceM: 0,
       verticalDownM: 0,
       verticalUpM: 0,
-      skiTime: Duration.zero);
+      skiTime: Duration.zero,
+      liftTime: Duration.zero);
 }
 
 class DayAnalysis {
@@ -151,6 +154,7 @@ class DayAnalysis {
       verticalDownM: runs.fold(0.0, (s, r) => s + r.verticalM),
       verticalUpM: lifts.fold(0.0, (s, l) => s + l.verticalM),
       skiTime: runs.fold(Duration.zero, (s, r) => s + r.duration),
+      liftTime: lifts.fold(Duration.zero, (s, l) => s + l.duration),
     );
   }
 }

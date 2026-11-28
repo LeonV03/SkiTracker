@@ -1,0 +1,45 @@
+/// Dutch number and time formats: "6.120 m", "38,4 km", "2u 05m", "71 km/u".
+String _thousands(int n) {
+  final s = n.abs().toString();
+  final b = StringBuffer(n < 0 ? '-' : '');
+  for (var i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 == 0) b.write('.');
+    b.write(s[i]);
+  }
+  return b.toString();
+}
+
+String metres(double m) => '${_thousands(m.round())} m';
+
+String km(double m) {
+  final v = m / 1000;
+  return '${v.toStringAsFixed(v >= 100 ? 0 : 1).replaceAll('.', ',')} km';
+}
+
+String kmh(double v) => '${v.round()} km/u';
+
+String hoursMinutes(Duration d) {
+  final h = d.inHours, m = d.inMinutes % 60;
+  return h == 0 ? '${m}m' : '${h}u ${m.toString().padLeft(2, '0')}m';
+}
+
+/// 3:42:10
+String clock(Duration d) {
+  final h = d.inHours, m = d.inMinutes % 60, s = d.inSeconds % 60;
+  return '$h:${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
+}
+
+/// 9:05 in local time.
+String timeOfDay(DateTime t) {
+  final l = t.toLocal();
+  return '${l.hour}:${l.minute.toString().padLeft(2, '0')}';
+}
+
+/// Dutch names for the piste classes, as on the piste map.
+String pisteClassName(String? cls) => switch (cls) {
+      'blue' => 'blauw',
+      'red' => 'rood',
+      'black' => 'zwart',
+      'skiroute' => 'skiroute',
+      _ => 'piste',
+    };

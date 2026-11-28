@@ -1,6 +1,11 @@
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:skitracker/config/app_config.dart';
+import 'package:skitracker/data/local/database.dart';
+import 'package:skitracker/features/areas/areas_controller.dart';
+import 'package:skitracker/features/map/recording_launcher.dart';
+import 'package:skitracker/tracking/recorder.dart';
 import 'package:skitracker/features/home/home_shell.dart';
 import 'package:skitracker/main.dart';
 import 'package:skitracker/widgets/attribution_bar.dart';
@@ -15,10 +20,18 @@ const config = AppConfig(
   enableGpsReplay: true,
 );
 
+late Recorder recorder;
+
+RecordingLauncher launcherFor(AreasController c) =>
+    RecordingLauncher(recorder: recorder, repository: c.repository, config: config);
+
 void main() {
+  setUp(() => recorder = Recorder(db: AppDatabase(NativeDatabase.memory())));
+  tearDown(() => recorder.db.close());
+
   testWidgets('first start without a downloaded area opens Gebieden', (tester) async {
     final c = controllerWith(FakeAreaStore(), [areaJson('ssz', 'Snow Space Salzburg')]);
-    await tester.pumpWidget(SkiTrackerApp(config: config, areas: c));
+    await tester.pumpWidget(SkiTrackerApp(config: config, areas: c, recorder: recorder, launcher: launcherFor(c)));
     await c.load();
     await tester.pump();
     expect(find.text('Skigebieden'), findsOneWidget);
@@ -34,8 +47,12 @@ void main() {
     await tester.pumpWidget(SkiTrackerApp(
       config: config,
       areas: c,
+      recorder: recorder,
+      launcher: launcherFor(c),
       home: HomeShell(
         areas: c,
+        recorder: recorder,
+        launcher: launcherFor(c),
         mapBuilder: (context, area) => Text('KAART ${area.name}'),
       ),
     ));
@@ -50,7 +67,7 @@ void main() {
 
   testWidgets('map tab without an area explains what to do', (tester) async {
     final c = controllerWith(FakeAreaStore(), [areaJson('ssz', 'Snow Space Salzburg')]);
-    await tester.pumpWidget(SkiTrackerApp(config: config, areas: c));
+    await tester.pumpWidget(SkiTrackerApp(config: config, areas: c, recorder: recorder, launcher: launcherFor(c)));
     await c.load();
     await tester.pump();
     await tester.tap(find.text('Kaart'));
