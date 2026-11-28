@@ -96,6 +96,8 @@ class AreasController extends ChangeNotifier {
       final result = await repository.loadIndex();
       _index = result.index.areas;
       offlineList = result.fromCache;
+    } on AreaIndexNotConfigured catch (e) {
+      listError = e.toString();
     } catch (e) {
       // No network and nothing saved yet: only downloaded areas can be shown.
       listError = 'Geen verbinding. Download een gebied thuis op wifi.';

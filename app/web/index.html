@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="nl">
 <head>
   <!--
     If you are serving your web app in a path other than the root, change the
@@ -18,7 +18,7 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="description" content="Offline skitracker voor je groep.">
 
   <!--
     Uncomment the tag below to lay the app out underneath the parts of the
@@ -41,8 +41,20 @@
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>skitracker</title>
+  <title>SkiTracker</title>
   <link rel="manifest" href="manifest.json">
+
+  <!-- MapLibre GL JS + PMTiles for the web build (PC testing). The maplibre_gl
+       plugin waits for this global (MapLibreJsSource.preloaded in main.dart).
+       Versions pinned to the build the plugin's interop is written against. -->
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@6.16.0/dist/maplibre-gl.css">
+  <script src="https://unpkg.com/pmtiles@4.5.0/dist/pmtiles.js"></script>
+  <script type="module">
+    import * as maplibregl from "https://unpkg.com/maplibre-gl@6.16.0/dist/maplibre-gl.mjs";
+    const protocol = new pmtiles.Protocol();
+    maplibregl.addProtocol("pmtiles", protocol.tile);
+    globalThis.maplibregl = maplibregl;
+  </script>
 </head>
 <body>
   <!--

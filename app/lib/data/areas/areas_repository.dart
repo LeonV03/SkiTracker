@@ -15,15 +15,26 @@ class AreaIndexResult {
   final bool fromCache;
 }
 
+class AreaIndexNotConfigured implements Exception {
+  const AreaIndexNotConfigured();
+
+  @override
+  String toString() => 'Geen gebiedenlijst ingesteld (AREAS_INDEX_URL in het env-bestand).';
+}
+
 class AreasRepository {
   AreasRepository({required this.store, required this.client, required this.indexUrl});
 
   final AreaStore store;
   final http.Client client;
-  final Uri indexUrl;
+
+  /// Null when AREAS_INDEX_URL is not set in the env file.
+  final Uri? indexUrl;
 
   /// Fetches areas.json, falling back to the saved copy when offline.
   Future<AreaIndexResult> loadIndex() async {
+    final indexUrl = this.indexUrl;
+    if (indexUrl == null) throw const AreaIndexNotConfigured();
     try {
       final response = await client.get(indexUrl).timeout(const Duration(seconds: 15));
       if (response.statusCode != 200) {

@@ -26,6 +26,9 @@ class AppConfig {
 
   bool get isProduction => appEnv == 'prod';
 
+  /// Where areas.json lives, or null when not configured.
+  Uri? get areasIndexUri => areasIndexUrl.isEmpty ? null : Uri.tryParse(areasIndexUrl);
+
   bool get hasSupabase =>
       supabaseUrl.isNotEmpty && supabasePublishableKey.isNotEmpty;
 }
