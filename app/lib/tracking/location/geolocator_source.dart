@@ -1,0 +1,107 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:geolocator/geolocator.dart';
+
+import '../analysis/track_point.dart';
+import 'gps_profile.dart';
+import 'location_source.dart';
+
+/// The real GPS via geolocator. On Android this uses the Fused Location
+/// Provider inside a foreground service with a fixed notification, so the
+/// recording keeps going with the screen off.
+class GeolocatorLocationSource implements LocationSource {
+  StreamController<TrackPoint>? _out;
+  StreamSubscription<Position>? _sub;
+  GpsRequest? _request;
+
+  @override
+  bool get isReplay => false;
+
+  /// Asks for location permission (while in use is enough: the foreground
+  /// service keeps receiving fixes with the screen off).
+  static Future<LocationPermissionResult> ensurePermission() async {
+    if (!await Geolocator.isLocationServiceEnabled()) return LocationPermissionResult.serviceOff;
+    var p = await Geolocator.checkPermission();
+    if (p == LocationPermission.denied) p = await Geolocator.requestPermission();
+    return switch (p) {
+      LocationPermission.always || LocationPermission.whileInUse => LocationPermissionResult.granted,
+      LocationPermission.deniedForever => LocationPermissionResult.deniedForever,
+      _ => LocationPermissionResult.denied,
+    };
+  }
+
+  @override
+  Stream<TrackPoint> start(GpsRequest request) {
+    _out = StreamController<TrackPoint>(onCancel: stop);
+    _listen(request);
+    return _out!.stream;
+  }
+
+  void _listen(GpsRequest request) {
+    _request = request;
+    _sub?.cancel();
+    _sub = Geolocator.getPositionStream(locationSettings: _settings(request)).listen(
+      (pos) => _out?.add(TrackPoint(
+        time: pos.timestamp.toUtc(),
+        lat: pos.latitude,
+        lon: pos.longitude,
+        gpsAlt: pos.altitude == 0 ? null : pos.altitude,
+        speed: pos.speed < 0 ? null : pos.speed,
+        accuracy: pos.accuracy,
+      )),
+      onError: (Object e) => _out?.addError(e),
+    );
+  }
+
+  LocationSettings _settings(GpsRequest r) {
+    final accuracy = switch (r.accuracy) {
+      GpsAccuracy.high => LocationAccuracy.best,
+      GpsAccuracy.balanced => LocationAccuracy.medium,
+      GpsAccuracy.low => LocationAccuracy.lowest,
+    };
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      return AndroidSettings(
+        accuracy: accuracy,
+        distanceFilter: r.distanceFilterM,
+        intervalDuration: r.interval,
+        // Height above sea level (like the map), not above the ellipsoid (~48 m off here).
+        useMSLAltitude: true,
+        foregroundNotificationConfig: const ForegroundNotificationConfig(
+          notificationTitle: 'SkiTracker neemt op',
+          notificationText: 'Je runs worden opgeslagen, ook met het scherm uit.',
+          notificationChannelName: 'Opname',
+          enableWakeLock: false,
+          setOngoing: true,
+        ),
+      );
+    }
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      return AppleSettings(
+        accuracy: accuracy,
+        distanceFilter: r.distanceFilterM,
+        activityType: ActivityType.fitness,
+        pauseLocationUpdatesAutomatically: false,
+        showBackgroundLocationIndicator: true,
+        allowBackgroundLocationUpdates: true,
+      );
+    }
+    return LocationSettings(accuracy: accuracy, distanceFilter: r.distanceFilterM);
+  }
+
+  @override
+  Future<void> update(GpsRequest request) async {
+    // Changing interval/accuracy means a new request to the Fused provider.
+    if (request == _request || _out == null) return;
+    _listen(request);
+  }
+
+  @override
+  Future<void> stop() async {
+    await _sub?.cancel();
+    _sub = null;
+    final out = _out;
+    _out = null;
+    if (out != null && !out.isClosed) await out.close();
+  }
+}

@@ -1,0 +1,147 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:skitracker/data/local/database.dart';
+import 'package:skitracker/tracking/analysis/area_geo.dart';
+import 'package:skitracker/tracking/analysis/gpx.dart';
+import 'package:skitracker/tracking/analysis/track_point.dart';
+import 'package:skitracker/tracking/location/gps_profile.dart';
+import 'package:skitracker/tracking/location/profile_selector.dart';
+import 'package:skitracker/tracking/location/replay_source.dart';
+import 'package:skitracker/tracking/recorder.dart';
+
+import '../analysis/day_analysis_test.dart' show loadGeo, expectedOf;
+
+void main() {
+  final geo = loadGeo();
+  final day = parseGpx(File('../testdata/flachau-testdag.gpx').readAsStringSync());
+
+  group('GPS profiles (docs/BATTERIJ.md)', () {
+    test('table per battery mode', () {
+      expect(gpsRequestFor(GpsProfile.run, BatteryMode.normaal).interval.inSeconds, 1);
+      expect(gpsRequestFor(GpsProfile.run, BatteryMode.zuinig).interval.inSeconds, 2);
+      expect(gpsRequestFor(GpsProfile.lift, BatteryMode.normaal).interval.inSeconds, 5);
+      expect(gpsRequestFor(GpsProfile.lift, BatteryMode.zuinig).interval.inSeconds, 10);
+      expect(gpsRequestFor(GpsProfile.lift, BatteryMode.precies).interval.inSeconds, 2);
+      expect(gpsRequestFor(GpsProfile.slow, BatteryMode.normaal).interval.inSeconds, 10);
+      expect(gpsRequestFor(GpsProfile.run, BatteryMode.normaal).distanceFilterM, 0);
+      expect(gpsRequestFor(GpsProfile.lift, BatteryMode.normaal).distanceFilterM, 10);
+    });
+
+    test('selector follows the test day: lift, run and still', () {
+      // Each call feeds the day up to that time into a fresh selector.
+      expect(ProfileSelectorProbe(geo, day).at('08:20:00'), GpsProfile.lift, reason: 'on starjet 1');
+      expect(ProfileSelectorProbe(geo, day).at('08:24:30'), GpsProfile.run, reason: 'skiing down');
+      expect(ProfileSelectorProbe(geo, day).at('10:40:00'), GpsProfile.still, reason: 'lunch in the hut');
+    });
+
+    test('accelerometer wakes the GPS from still', () {
+      final s = ProfileSelector(geo);
+      final base = DateTime.utc(2027);
+      for (var i = 0; i < 200; i++) {
+        s.add(TrackPoint(time: base.add(Duration(seconds: i)), lat: 47.33, lon: 13.35));
+      }
+      expect(s.profile, GpsProfile.still);
+      expect(s.wake(), GpsProfile.slow);
+    });
+  });
+
+  group('replay', () {
+    test('plays a track shifted to now and honours the GPS interval', () async {
+      final track = day.take(120).toList();
+      final now = DateTime.utc(2030, 1, 1, 12);
+      final replay = ReplayLocationSource(track, speed: 10000, clock: () => now);
+      final got = await replay.start(gpsRequestFor(GpsProfile.lift, BatteryMode.normaal)).toList();
+      expect(got.first.time, now);
+      // Lift profile: one fix per 5 s at most.
+      for (var i = 1; i < got.length; i++) {
+        expect(got[i].time.difference(got[i - 1].time).inSeconds, greaterThanOrEqualTo(5));
+      }
+      expect(replay.finished, isTrue);
+    });
+  });
+
+  group('recorder', () {
+    late AppDatabase db;
+    setUp(() => db = AppDatabase(NativeDatabase.memory()));
+    tearDown(() => db.close());
+
+    test('replay of the test day: points stored, GPS adapts, runs saved', () async {
+      final recorder = Recorder(db: db, analysisEvery: const Duration(hours: 1));
+      final profiles = <GpsProfile>{};
+      recorder.addListener(() => profiles.add(recorder.profile));
+      final done = Completer<void>();
+      recorder.addListener(() {
+        if (recorder.replayFinished && recorder.state == RecorderState.idle && !done.isCompleted) {
+          done.complete();
+        }
+      });
+
+      await recorder.start(
+        areaId: 'snow-space-salzburg',
+        geo: geo,
+        source: ReplayLocationSource(day, speed: 100000),
+      );
+      await done.future.timeout(const Duration(minutes: 2));
+
+      expect(profiles, containsAll([GpsProfile.run, GpsProfile.lift, GpsProfile.still]));
+      final stored = await db.pointsOf(recorder.recordingId!);
+      // Fewer fixes than the 1 Hz source thanks to the adaptive GPS.
+      expect(stored.length, lessThan(day.length * 0.7));
+      expect(stored.length, recorder.points.length);
+
+      // The analysis still finds every lift ride on the thinner data.
+      final lifts = recorder.analysis!.lifts.map((l) => l.name!.toLowerCase()).toList();
+      expect(lifts, expectedOf('lift').map((l) => (l['name'] as String).toLowerCase()).toList());
+      final runs = await db.runsOf(recorder.recordingId!);
+      expect(runs.length, expectedOf('run').length);
+      expect(recorder.stats.hutVisits, 1);
+      expect((await db.latestRecording())!.endedAtMs, isNotNull);
+    });
+
+    test('restore picks up a recording that was not stopped', () async {
+      final id = await db.startRecording(
+          clientId: 'x', areaId: 'snow-space-salzburg', source: 'gps', at: DateTime.utc(2027));
+      await db.addPoints(id, [for (final p in day.take(50)) (p, 'run')]);
+      final recorder = Recorder(db: db);
+      expect(await recorder.restoreOpen((_) => geo), isTrue);
+      expect(recorder.state, RecorderState.paused);
+      expect(recorder.points.length, 50);
+      await recorder.analyseNow(); // let the analysis finish before the db closes
+    });
+
+    test('run client ids stay the same when the analysis runs again', () async {
+      final id = await db.startRecording(
+          clientId: 'y', areaId: 'snow-space-salzburg', source: 'gps', at: DateTime.utc(2027));
+      await db.addPoints(id, [for (final p in day.take(1500)) (p, 'run')]);
+      final recorder = Recorder(db: db);
+      await recorder.restoreOpen((_) => geo);
+      await recorder.analyseNow();
+      final first = await db.runsOf(id);
+      await recorder.analyseNow();
+      final second = await db.runsOf(id);
+      expect(first, isNotEmpty);
+      expect(second.map((r) => r.clientId), first.map((r) => r.clientId));
+    });
+  });
+}
+
+/// Feeds the day up to a time into a fresh selector.
+class ProfileSelectorProbe {
+  ProfileSelectorProbe(this.geo, this.day);
+
+  final AreaGeo geo;
+  final List<TrackPoint> day;
+
+  GpsProfile at(String hhmmss) {
+    final s = ProfileSelector(geo);
+    var last = s.profile;
+    for (final p in day) {
+      if (p.time.toIso8601String().substring(11, 19).compareTo(hhmmss) > 0) break;
+      last = s.add(p);
+    }
+    return last;
+  }
+}

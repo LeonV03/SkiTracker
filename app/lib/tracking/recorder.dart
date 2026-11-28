@@ -1,0 +1,289 @@
+import 'dart:async';
+
+import 'package:drift/drift.dart' show Value;
+import 'package:flutter/foundation.dart';
+import 'package:uuid/uuid.dart';
+
+import '../data/local/database.dart';
+import 'analysis/area_geo.dart';
+import 'analysis/day_analysis.dart';
+import 'analysis/track_point.dart';
+import 'location/gps_profile.dart';
+import 'location/location_source.dart';
+import 'location/profile_selector.dart';
+import 'sensors/sensors.dart';
+
+enum RecorderState { idle, recording, paused }
+
+/// Records a ski day: stores fixes, adapts the GPS and keeps the analysis fresh.
+class Recorder extends ChangeNotifier {
+  Recorder({
+    required this.db,
+    this.barometer,
+    this.motion,
+    this.analysisEvery = const Duration(seconds: 30),
+    this.flushEvery = 20,
+  });
+
+  final AppDatabase db;
+  final BarometerAltitude? barometer;
+  final MotionWatcher? motion;
+  final Duration analysisEvery;
+  final int flushEvery;
+
+  RecorderState state = RecorderState.idle;
+  BatteryMode batteryMode = BatteryMode.normaal;
+
+  int? recordingId;
+  String? areaId;
+  AreaGeo? geo;
+  LocationSource? _source;
+  StreamSubscription<TrackPoint>? _sub;
+  ProfileSelector? _selector;
+  GpsProfile profile = GpsProfile.run;
+
+  /// All fixes of this recording (for the analysis and the trail on the map).
+  final List<TrackPoint> points = [];
+  final List<(TrackPoint, String?)> _unsaved = [];
+
+  DayAnalysis? analysis;
+  bool _analysisDirty = false;
+  Future<void>? _analysing;
+  Timer? _analysisTimer;
+
+  Duration _accumulated = Duration.zero;
+  DateTime? _activeSince;
+
+  /// Set when a replay has played to the end.
+  bool replayFinished = false;
+
+  String? error;
+
+  bool get isReplay => _source?.isReplay ?? false;
+
+  TrackPoint? get lastPoint => points.lastOrNull;
+
+  double get speedKmh => (_selector?.speedMs ?? 0) * 3.6;
+
+  Duration get elapsed =>
+      _accumulated + (_activeSince == null ? Duration.zero : DateTime.now().difference(_activeSince!));
+
+  DayStats get stats => analysis?.stats ?? DayStats.empty;
+
+  /// The piste under you while skiing, else null.
+  PisteLine? get currentPiste {
+    final p = lastPoint;
+    if (p == null || profile != GpsProfile.run) return null;
+    return geo?.nearestPiste(p.lon, p.lat);
+  }
+
+  /// The lift you are on, else null.
+  LiftLine? get currentLift {
+    final p = lastPoint;
+    final g = geo;
+    if (p == null || g == null || profile != GpsProfile.lift) return null;
+    LiftLine? best;
+    var bestD = 30.0;
+    for (final l in g.lifts) {
+      if (!l.line.near(p.lon, p.lat, 30)) continue;
+      final d = l.line.project(p.lon, p.lat).distanceM;
+      if (d < bestD) {
+        bestD = d;
+        best = l;
+      }
+    }
+    return best;
+  }
+
+  /// Starts a new recording.
+  Future<void> start({required String areaId, required AreaGeo geo, required LocationSource source}) async {
+    if (state != RecorderState.idle) await stop();
+    this.areaId = areaId;
+    this.geo = geo;
+    points.clear();
+    analysis = null;
+    replayFinished = false;
+    error = null;
+    _accumulated = Duration.zero;
+    recordingId = await db.startRecording(
+      clientId: const Uuid().v4(),
+      areaId: areaId,
+      source: source.isReplay ? 'replay' : 'gps',
+      at: DateTime.now().toUtc(),
+    );
+    _begin(source);
+  }
+
+  /// Continues a recording that was open when the app stopped (killed, crash).
+  Future<bool> restoreOpen(AreaGeo? Function(String areaId) geoFor) async {
+    final open = await db.openRecording();
+    if (open == null) return false;
+    recordingId = open.id;
+    areaId = open.areaId;
+    geo = geoFor(open.areaId);
+    points
+      ..clear()
+      ..addAll(await db.pointsOf(open.id));
+    state = RecorderState.paused;
+    _scheduleAnalysis(immediately: true);
+    notifyListeners();
+    return true;
+  }
+
+  /// Picks up a paused (or restored) recording with a new source.
+  Future<void> resume(LocationSource source) async {
+    if (state != RecorderState.paused) return;
+    _begin(source);
+  }
+
+  void _begin(LocationSource source) {
+    _source = source;
+    _selector = ProfileSelector(geo);
+    profile = GpsProfile.run;
+    barometer?.start();
+    state = RecorderState.recording;
+    _activeSince = DateTime.now();
+    _sub = source.start(gpsRequestFor(profile, batteryMode)).listen(
+      _onPoint,
+      onError: (Object e) {
+        error = 'GPS-fout: $e';
+        notifyListeners();
+      },
+      onDone: () {
+        // A replay that played to the end.
+        if (source.isReplay && state == RecorderState.recording) {
+          replayFinished = true;
+          stop();
+        }
+      },
+    );
+    _analysisTimer?.cancel();
+    _analysisTimer = Timer.periodic(analysisEvery, (_) => _scheduleAnalysis());
+    notifyListeners();
+  }
+
+  void _onPoint(TrackPoint raw) {
+    final baroAlt = barometer?.altitudeFor(gpsAlt: raw.gpsAlt, accuracy: raw.accuracy);
+    final p = baroAlt == null ? raw : raw.copyWith(baroAlt: baroAlt);
+    points.add(p);
+    _unsaved.add((p, profile.name));
+    _analysisDirty = true;
+
+    final next = _selector!.add(p);
+    if (next != profile) _setProfile(next);
+    if (_unsaved.length >= flushEvery) unawaited(_flush());
+    notifyListeners();
+  }
+
+  void _setProfile(GpsProfile next) {
+    profile = next;
+    unawaited(_source?.update(gpsRequestFor(next, batteryMode)));
+    if (next == GpsProfile.still) {
+      motion?.start(() {
+        final woke = _selector?.wake();
+        if (woke != null && woke != profile) _setProfile(woke);
+      });
+    } else {
+      motion?.stop();
+    }
+  }
+
+  void setBatteryMode(BatteryMode mode) {
+    batteryMode = mode;
+    if (state == RecorderState.recording) {
+      unawaited(_source?.update(gpsRequestFor(profile, mode)));
+    }
+    notifyListeners();
+  }
+
+  Future<void> _flush() async {
+    final id = recordingId;
+    if (id == null || _unsaved.isEmpty) return;
+    final batch = List.of(_unsaved);
+    _unsaved.clear();
+    await db.addPoints(id, batch);
+  }
+
+  Future<void> pause() async {
+    if (state != RecorderState.recording) return;
+    await _halt();
+    state = RecorderState.paused;
+    notifyListeners();
+  }
+
+  Future<void> stop() async {
+    if (state == RecorderState.idle) return;
+    await _halt();
+    final id = recordingId;
+    if (id != null) await db.endRecording(id, DateTime.now().toUtc());
+    await _runAnalysis();
+    state = RecorderState.idle;
+    notifyListeners();
+  }
+
+  Future<void> _halt() async {
+    _analysisTimer?.cancel();
+    _analysisTimer = null;
+    final sub = _sub;
+    _sub = null;
+    await sub?.cancel();
+    await _source?.stop();
+    _source = null;
+    motion?.stop();
+    barometer?.stop();
+    if (_activeSince != null) {
+      _accumulated += DateTime.now().difference(_activeSince!);
+      _activeSince = null;
+    }
+    await _flush();
+  }
+
+  void _scheduleAnalysis({bool immediately = false}) {
+    if (!immediately && !_analysisDirty) return;
+    unawaited(_runAnalysis());
+  }
+
+  /// Runs the analysis, or waits for the one already running.
+  Future<void> _runAnalysis() {
+    return _analysing ??= _analyseOnce().whenComplete(() => _analysing = null);
+  }
+
+  Future<void> _analyseOnce() async {
+    final g = geo;
+    final id = recordingId;
+    if (g == null || id == null || points.isEmpty) return;
+    _analysisDirty = false;
+    {
+      final result = await compute(_analyse, (g, List.of(points)));
+      analysis = result;
+      await db.saveRuns(id, [
+        for (final r in result.runs)
+          RunsCompanion.insert(
+            clientId: const Uuid().v4(),
+            recordingId: id,
+            startedAtMs: r.start.millisecondsSinceEpoch,
+            endedAtMs: r.end.millisecondsSinceEpoch,
+            piste: Value(r.pistes.isEmpty ? null : r.pistes.first),
+            pisteClass: Value(r.pisteClass),
+            distanceM: r.distanceM,
+            verticalM: r.verticalM,
+            topSpeedKmh: r.topSpeedKmh,
+          ),
+      ]);
+      notifyListeners();
+    }
+  }
+
+  /// For tests: run the analysis now and wait for it.
+  @visibleForTesting
+  Future<void> analyseNow() => _runAnalysis();
+
+  @override
+  void dispose() {
+    _analysisTimer?.cancel();
+    _sub?.cancel();
+    super.dispose();
+  }
+}
+
+DayAnalysis _analyse((AreaGeo, List<TrackPoint>) input) => DayAnalyzer(input.$1).analyze(input.$2);

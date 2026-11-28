@@ -2,6 +2,16 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>SkiTracker gebruikt je locatie om je runs, liften en snelheid op te nemen.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Zo blijft SkiTracker opnemen als je telefoon in je zak zit met het scherm uit.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>SkiTracker gebruikt de barometer voor nauwkeurige hoogtemeters.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
