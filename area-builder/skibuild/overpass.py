@@ -12,11 +12,24 @@ from pathlib import Path
 from .config import CACHE_DIR, USER_AGENT
 from .geo import BBox
 
+try:
+    # Verify TLS with the OS certificate store. Python's bundled OpenSSL rejects
+    # overpass-api.de's chain on Windows ("certificate has expired").
+    import truststore
+
+    truststore.inject_into_ssl()
+except ImportError:  # pragma: no cover
+    pass
+
 ENDPOINTS = [
     "https://overpass-api.de/api/interpreter",
     "https://overpass.kumi.systems/api/interpreter",
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
     "https://overpass.private.coffee/api/interpreter",
 ]
+
+# Servers schedule queries with a small declared timeout/maxsize sooner.
+QUERY_SETTINGS = "[out:json][timeout:90][maxsize:134217728]"
 
 LIFT_TYPES = (
     "cable_car|gondola|mixed_lift|chair_lift|drag_lift|t-bar|j-bar|platter|"
@@ -29,21 +42,33 @@ def relation_bbox_query(relation_id: int) -> str:
     return f"[out:json][timeout:60];relation({relation_id});out tags bb;"
 
 
-def features_query(bbox: BBox) -> str:
-    """Pistes, piste relations, lifts and huts inside the bbox, with geometry."""
+def _query(bbox: BBox, body: str) -> str:
     min_lon, min_lat, max_lon, max_lat = bbox
     b = f"{min_lat},{min_lon},{max_lat},{max_lon}"
-    return (
-        f"[out:json][timeout:180][bbox:{b}];"
-        "("
-        'way["piste:type"="downhill"];'
-        'relation["piste:type"="downhill"];'
-        f'way["aerialway"~"^({LIFT_TYPES})$"];'
-        f'nwr["amenity"~"^({HUT_AMENITIES})$"];'
-        'nwr["tourism"="alpine_hut"];'
-        ");"
-        "out geom;"
-    )
+    return f"{QUERY_SETTINGS}[bbox:{b}];({body});out geom;"
+
+
+def features_queries(bbox: BBox) -> dict[str, str]:
+    """Separate, lighter queries for pistes, lifts and huts (busy servers time out on one big one)."""
+    return {
+        "pistes": _query(bbox, 'way["piste:type"="downhill"];relation["piste:type"="downhill"];'),
+        "lifts": _query(bbox, f'way["aerialway"~"^({LIFT_TYPES})$"];'),
+        "huts": _query(bbox, f'nwr["amenity"~"^({HUT_AMENITIES})$"];nwr["tourism"="alpine_hut"];'),
+    }
+
+
+def fetch_features(bbox: BBox, **kwargs) -> dict:
+    """Run all feature queries and merge them into one Overpass-style response."""
+    elements: list[dict] = []
+    seen: set[tuple[str, int]] = set()
+    for name, query in features_queries(bbox).items():
+        print(f"      {name} ...")
+        for e in run(query, **kwargs)["elements"]:
+            key = (e["type"], e["id"])
+            if key not in seen:
+                seen.add(key)
+                elements.append(e)
+    return {"elements": elements}
 
 
 def run(query: str, *, use_cache: bool = True, cache_dir: Path = CACHE_DIR,
@@ -63,7 +88,7 @@ def run(query: str, *, use_cache: bool = True, cache_dir: Path = CACHE_DIR,
             endpoint, data=body, headers={"User-Agent": USER_AGENT}, method="POST"
         )
         try:
-            with urllib.request.urlopen(req, timeout=240) as r:
+            with urllib.request.urlopen(req, timeout=120) as r:
                 raw = r.read()
             data = json.loads(raw)
             if "elements" not in data:

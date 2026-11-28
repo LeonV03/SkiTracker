@@ -67,7 +67,20 @@ Kleur per moeilijkheid (Oostenrijk): `easy` = blauw, `intermediate` = rood, `adv
 }
 ```
 
-De bbox hierboven is een voorbeeld. Bepaal de echte grenzen in fase 1 op de kaart. `size_mb` vult het script in.
+De bbox hierboven is een voorbeeld. `size_mb` vult het script in.
+
+### Zo werkt `area-builder` (fase 1)
+
+- **bbox**: uit de OSM-relatie van het gebied (`landuse=winter_sports`, in `areas_source.json`) plus 1 km marge. Snow Space Salzburg is relatie 15072985.
+- **Overpass**: drie lichte queries (pistes, liften, hutten) in plaats van één grote. Meerdere gratis servers, met wachten en opnieuw proberen. Antwoorden komen in `cache/`; `--refresh` haalt ze opnieuw op.
+- **Hutten**: alleen restaurants, bars en hutten binnen 150 m van een piste of lift. Restaurants in het dorp vallen zo weg.
+- **Pistes**: namen en nummers komen ook van de piste-relaties (`route=piste`), want losse stukken hebben vaak geen naam.
+- **Reliëf**: Mapterhorn `planet.pmtiles` tot zoom 12 (webp, terrarium). Fijnere archieven pas als dat te grof blijkt.
+- **Lettertypen**: Noto Sans-glyphs (Latijns) zitten in het pakket onder `fonts/`, zodat labels offline werken.
+- **`style.json`** gebruikt `{{AREA_DIR}}` als plaatshouder. De app vervangt die door de map waarin het pakket is uitgepakt.
+- **`url` in `areas.json`** is relatief aan `areas.json` zelf (`snow-space-salzburg-v1.zip`). Zo werkt dezelfde lijst lokaal en straks in GitHub Releases.
+- **Bekijken**: `python serve.py` serveert `output/` met ondersteuning voor byte-ranges (PMTiles heeft die nodig) en CORS. Open `http://localhost:8000/preview.html`.
+- **TLS**: op Windows weigert de OpenSSL van Python het certificaat van overpass-api.de. Met `truststore` controleert Python via de certificaten van Windows.
 
 ### Controle na het bouwen
 

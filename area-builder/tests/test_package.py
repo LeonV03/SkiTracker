@@ -46,6 +46,17 @@ def test_style_layers_reference_existing_sources():
             assert layer["source"] in style["sources"], layer["id"]
 
 
+# Vector layers in the Protomaps v4 basemap (checked with `pmtiles show --metadata`).
+PROTOMAPS_V4_LAYERS = {"boundaries", "buildings", "earth", "landcover", "landuse",
+                       "places", "pois", "roads", "water"}
+
+
+def test_style_uses_only_protomaps_v4_layers():
+    style = build_style("X", (13.3, 47.3), BBOX)
+    used = {l["source-layer"] for l in style["layers"] if l.get("source") == "basemap"}
+    assert used <= PROTOMAPS_V4_LAYERS, used - PROTOMAPS_V4_LAYERS
+
+
 def test_manifest_lists_files_with_hashes(tmp_path):
     d = _work_dir(tmp_path)
     m = package.write_manifest(d, AREA, BBOX, {"lifts": 0}, "https://x/20261128.pmtiles", TODAY)

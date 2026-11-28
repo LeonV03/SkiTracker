@@ -28,8 +28,9 @@ supabase start
 supabase status            # kopieer API URL en publishable key naar env/test.json
 
 # 2. Kaartpakketten lokaal serveren (in een tweede venster)
-cd area-builder/output
-python -m http.server 8000 # areas.json en de zip staan nu op http://localhost:8000
+cd area-builder
+.venv/Scripts/python serve.py   # areas.json en de zip op http://localhost:8000
+                                # kaart bekijken: http://localhost:8000/preview.html
 
 # 3. App in Chrome
 cd app

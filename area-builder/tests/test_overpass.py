@@ -4,11 +4,27 @@ from skibuild import overpass
 from skibuild.config import load_areas
 
 
-def test_features_query_uses_lat_lon_order():
-    q = overpass.features_query((13.1, 47.2, 13.5, 47.4))
-    assert "[bbox:47.2,13.1,47.4,13.5]" in q
-    assert 'way["piste:type"="downhill"]' in q
-    assert "out geom;" in q
+def test_features_queries_use_lat_lon_order():
+    qs = overpass.features_queries((13.1, 47.2, 13.5, 47.4))
+    assert set(qs) == {"pistes", "lifts", "huts"}
+    for q in qs.values():
+        assert "[bbox:47.2,13.1,47.4,13.5]" in q
+        assert q.endswith("out geom;")
+    assert 'way["piste:type"="downhill"]' in qs["pistes"]
+    assert "aerialway" in qs["lifts"]
+    assert "alpine_hut" in qs["huts"]
+
+
+def test_fetch_features_merges_and_dedupes(tmp_path):
+    import hashlib
+    bbox = (13.1, 47.2, 13.5, 47.4)
+    for name, q in overpass.features_queries(bbox).items():
+        key = hashlib.sha256(q.encode()).hexdigest()[:16]
+        els = [{"type": "way", "id": 1}] if name != "huts" else [
+            {"type": "way", "id": 1}, {"type": "node", "id": 2}]
+        (tmp_path / f"overpass-{key}.json").write_text(json.dumps({"elements": els}))
+    merged = overpass.fetch_features(bbox, cache_dir=tmp_path)
+    assert merged["elements"] == [{"type": "way", "id": 1}, {"type": "node", "id": 2}]
 
 
 def test_run_uses_cache_without_network(tmp_path):

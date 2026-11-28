@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kaartpakket bekijken</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/pmtiles@3.2.1/dist/pmtiles.js"></script>
+<style>
+  :root { --bg:#0A1A2F; --surface:#10263F; --border:#24466A; --text:#EEF6FC; --soft:#C3D6E6; --accent:#7DD3FC; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--text);
+    font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #map { position:absolute; inset:0; }
+  .panel { position:absolute; top:12px; left:12px; max-width:min(320px, calc(100% - 24px));
+    background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:12px 14px; z-index:2; }
+  .panel h1 { margin:0 0 4px; font-size:17px; }
+  .panel p { margin:2px 0; color:var(--soft); }
+  .panel select { width:100%; margin:8px 0; padding:8px; background:#183552; color:var(--text);
+    border:1px solid var(--border); border-radius:8px; font:inherit; }
+  .legend { display:flex; flex-wrap:wrap; gap:6px 12px; margin-top:6px; color:var(--soft); }
+  .legend span::before { content:""; display:inline-block; width:14px; height:4px; margin-right:5px;
+    vertical-align:middle; background:var(--c); border-radius:2px; }
+  .legend .dash::before { background:repeating-linear-gradient(90deg, var(--c) 0 4px, transparent 4px 7px); }
+  label { display:flex; gap:6px; align-items:center; margin-top:8px; color:var(--soft); }
+  .err { color:#FCA5A5; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="panel">
+  <h1 id="title">Kaartpakket</h1>
+  <select id="area" aria-label="Gebied"></select>
+  <p id="stats">Laden ...</p>
+  <div class="legend">
+    <span style="--c:#2563EB">blauw</span><span style="--c:#DC2626">rood</span>
+    <span style="--c:#111827">zwart</span><span class="dash" style="--c:#EA580C">skiroute</span>
+    <span style="--c:#111827;">lift</span>
+  </div>
+  <label><input type="checkbox" id="hillshade" checked> Reliëf</label>
+</div>
+<script>
+const protocol = new pmtiles.Protocol();
+maplibregl.addProtocol("pmtiles", protocol.tile);
+const base = new URL(".", location.href).href;
+let map;
+
+function resolveStyle(style, dir) {
+  const abs = new URL(dir + "/", base).href.replace(/\/$/, "");
+  return JSON.parse(JSON.stringify(style).replaceAll("{{AREA_DIR}}", abs));
+}
+
+async function show(area) {
+  const dir = area.url.replace(/\.zip$/, "");
+  const [style, manifest] = await Promise.all([
+    fetch(`${dir}/style.json`).then(r => r.json()),
+    fetch(`${dir}/manifest.json`).then(r => r.json()),
+  ]);
+  document.getElementById("title").textContent = manifest.name;
+  const s = manifest.stats, pc = s.pistes_per_class || {};
+  document.getElementById("stats").textContent =
+    `${s.lifts} liften · ${s.huts} hutten · pistes: ${pc.blue||0} blauw, ${pc.red||0} rood, ` +
+    `${pc.black||0} zwart, ${pc.skiroute||0} skiroute · ${area.size_mb} MB`;
+  const resolved = resolveStyle(style, dir);
+  const [w, s2, e, n] = manifest.bbox;
+  if (map) map.remove();
+  map = new maplibregl.Map({ container: "map", style: resolved, maxPitch: 60,
+    bounds: [[w, s2], [e, n]], maxBounds: [[w - 0.05, s2 - 0.03], [e + 0.05, n + 0.03]],
+    attributionControl: { compact: false } });
+  map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
+  map.addControl(new maplibregl.ScaleControl({ unit: "metric" }));
+  map.on("click", ev => {
+    const f = map.queryRenderedFeatures(ev.point, { layers: ["pistes", "skiroutes", "lifts", "huts"] })[0];
+    if (!f) return;
+    const p = f.properties;
+    const label = p.name || p.ref || "(geen naam)";
+    const extra = p.difficulty || p.type || p.kind || "";
+    new maplibregl.Popup().setLngLat(ev.lngLat).setText(`${label} — ${extra}`).addTo(map);
+  });
+  document.getElementById("hillshade").onchange = ev =>
+    map.setLayoutProperty("hillshade", "visibility", ev.target.checked ? "visible" : "none");
+}
+
+fetch("areas.json").then(r => r.json()).then(index => {
+  const sel = document.getElementById("area");
+  index.areas.forEach((a, i) => sel.add(new Option(`${a.name} (v${a.version})`, i)));
+  sel.onchange = () => show(index.areas[sel.value]).catch(fail);
+  return show(index.areas[0]);
+}).catch(fail);
+
+function fail(e) {
+  const el = document.getElementById("stats");
+  el.className = "err";
+  el.textContent = "Kon het pakket niet laden: " + e.message + ". Draai eerst build_area.py en dan serve.py.";
+}
+</script>
+</body>
+</html>

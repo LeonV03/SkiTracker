@@ -11,10 +11,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import sys
 
 from skibuild import overpass, package, pmtiles_tool
-from skibuild.config import OUTPUT_DIR, load_areas
+from skibuild.config import OUTPUT_DIR, ROOT, load_areas
 from skibuild.geo import pad_bbox
 from skibuild.osm_parse import parse
 
@@ -26,7 +27,7 @@ def build_osm(area, work_dir, use_cache: bool) -> tuple[tuple, dict]:
     print(f"      bbox {bbox} (incl. {area.padding_km} km marge)")
 
     print("[2/5] pistes, liften en hutten ophalen via Overpass")
-    data = overpass.run(overpass.features_query(bbox), use_cache=use_cache)
+    data = overpass.fetch_features(bbox, use_cache=use_cache)
     parsed = parse(data)
 
     work_dir.mkdir(parents=True, exist_ok=True)
@@ -69,6 +70,8 @@ def print_sizes(manifest: dict, zip_path) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")  # Windows console: ü, ß, ë
     areas = load_areas()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("--area", required=True, choices=sorted(areas))
@@ -90,8 +93,10 @@ def main(argv: list[str] | None = None) -> int:
     manifest = package.write_manifest(work_dir, area, bbox, stats, basemap_url)
     zip_path = package.make_zip(work_dir, OUTPUT_DIR / f"{area.id}-v{area.version}.zip")
     entry = package.update_areas_index(OUTPUT_DIR / "areas.json", area, bbox, zip_path)
+    shutil.copy(ROOT / "preview.html", OUTPUT_DIR / "preview.html")
     print_sizes(manifest, zip_path)
     print(f"\nKlaar: {zip_path}\n       areas.json bijgewerkt ({entry['size_mb']} MB)")
+    print("Bekijken: python serve.py  →  http://localhost:8000/preview.html")
     return 0
 
 

@@ -42,8 +42,8 @@ Gebruik ze in deze volgorde. Laat Claude Code bij elke opdracht eerst een plan m
 - [x] "Zet de Supabase-migratie in supabase/migrations klaar voor `supabase start` en controleer dat `supabase db reset` zonder fouten draait."
 
 **Fase 1**
-- [ ] "Bouw area-builder/build_area.py volgens docs/KAART-EN-3D.md. Start met het ophalen van pistes, liften, skiroutes en hutten via Overpass voor Snow Space Salzburg en sla ze op als GeoJSON."
-- [ ] "Voeg toe: basiskaart en reliëf uitsnijden met pmtiles extract, manifest.json maken, alles zippen, en areas.json bijwerken."
+- [x] "Bouw area-builder/build_area.py volgens docs/KAART-EN-3D.md. Start met het ophalen van pistes, liften, skiroutes en hutten via Overpass voor Snow Space Salzburg en sla ze op als GeoJSON."
+- [x] "Voeg toe: basiskaart en reliëf uitsnijden met pmtiles extract, manifest.json maken, alles zippen, en areas.json bijwerken."
 - [ ] "Maak een script dat een nep-skidag als GPX maakt langs echte liften en pistes uit het pakket, met lift, afdalingen en een pauze bij een hut. Sla op in testdata/."
 
 **Fase 2**
