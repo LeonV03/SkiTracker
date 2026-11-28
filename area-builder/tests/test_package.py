@@ -7,7 +7,7 @@ from skibuild.config import AreaSource
 from skibuild.style import AREA_DIR_TOKEN, build_style
 
 AREA = AreaSource(id="test-area", name="Testgebied", region="Ski amadé",
-                  places=["Flachau"], osm_relation=1, padding_km=1.0, version=2)
+                  places=["Flachau"], osm_objects=["relation/1"], padding_km=1.0, version=2)
 BBOX = (13.18, 47.29, 13.40, 47.38)
 TODAY = dt.date(2026, 12, 1)
 

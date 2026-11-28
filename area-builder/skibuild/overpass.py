@@ -9,7 +9,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from .config import CACHE_DIR, USER_AGENT
+from .config import CACHE_DIR, USER_AGENT, parse_osm_object
 from .geo import BBox
 
 try:
@@ -38,8 +38,10 @@ LIFT_TYPES = (
 HUT_AMENITIES = "restaurant|bar|cafe|pub|fast_food|biergarten"
 
 
-def relation_bbox_query(relation_id: int) -> str:
-    return f"[out:json][timeout:60];relation({relation_id});out tags bb;"
+def objects_bbox_query(refs: list[str]) -> str:
+    """Bounds of OSM objects like ["relation/15072985", "way/341994406"]."""
+    parts = "".join(f"{kind}({num});" for kind, num in (parse_osm_object(r) for r in refs))
+    return f"[out:json][timeout:60];({parts});out tags bb;"
 
 
 def _query(bbox: BBox, body: str) -> str:
@@ -105,8 +107,13 @@ def run(query: str, *, use_cache: bool = True, cache_dir: Path = CACHE_DIR,
     raise RuntimeError(f"Overpass niet bereikbaar na {max_attempts} pogingen: {last_error}")
 
 
-def relation_bbox(relation_id: int, **kwargs) -> BBox:
-    data = run(relation_bbox_query(relation_id), **kwargs)
-    rel = next(e for e in data["elements"] if e["type"] == "relation")
-    b = rel["bounds"]
-    return (b["minlon"], b["minlat"], b["maxlon"], b["maxlat"])
+def objects_bbox(refs: list[str], **kwargs) -> BBox:
+    """Combined bounds of the given OSM objects. Fails if one is missing."""
+    data = run(objects_bbox_query(refs), **kwargs)
+    found = {f"{e['type']}/{e['id']}": e["bounds"] for e in data["elements"] if "bounds" in e}
+    missing = [r for r in refs if r not in found]
+    if missing:
+        raise RuntimeError(f"OSM-objecten niet gevonden: {', '.join(missing)}")
+    bs = list(found.values())
+    return (min(b["minlon"] for b in bs), min(b["minlat"] for b in bs),
+            max(b["maxlon"] for b in bs), max(b["maxlat"] for b in bs))

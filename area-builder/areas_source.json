@@ -1,12 +1,16 @@
 {
-  "_comment": "Ski areas the builder knows. The bbox comes from the OSM relation (landuse=winter_sports), plus padding_km.",
+  "_comment": "Ski areas the builder knows. The bbox is the combined bounds of osm_objects (landuse=winter_sports), plus padding_km.",
   "areas": [
     {
       "id": "snow-space-salzburg",
       "name": "Snow Space Salzburg",
       "region": "Ski amadé",
-      "places": ["Flachau", "Wagrain", "St. Johann"],
-      "osm_relation": 15072985,
+      "places": ["Flachau", "Wagrain", "St. Johann", "Flachauwinkl", "Kleinarl"],
+      "osm_objects": [
+        "relation/15072985",
+        "way/341994406"
+      ],
+      "_osm_objects": "Snow Space Salzburg (Flachau, Wagrain, St. Johann-Alpendorf) + Shuttleberg Flachauwinkl-Kleinarl",
       "padding_km": 1.0,
       "version": 1
     }

@@ -21,8 +21,8 @@ from skibuild.osm_parse import parse
 
 
 def build_osm(area, work_dir, use_cache: bool) -> tuple[tuple, dict]:
-    print(f"[1/5] bbox uit OSM-relatie {area.osm_relation}")
-    raw_bbox = overpass.relation_bbox(area.osm_relation, use_cache=use_cache)
+    print(f"[1/5] bbox uit OSM: {', '.join(area.osm_objects)}")
+    raw_bbox = overpass.objects_bbox(area.osm_objects, use_cache=use_cache)
     bbox = pad_bbox(raw_bbox, area.padding_km)
     print(f"      bbox {bbox} (incl. {area.padding_km} km marge)")
 

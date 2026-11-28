@@ -21,21 +21,35 @@ class AreaSource:
     name: str
     region: str
     places: list[str]
-    osm_relation: int
+    # OSM objects whose combined bounds make the area, e.g. "relation/15072985".
+    osm_objects: list[str]
     padding_km: float
     version: int
+
+
+OSM_OBJECT_TYPES = ("node", "way", "relation")
+
+
+def parse_osm_object(ref: str) -> tuple[str, int]:
+    kind, _, num = ref.partition("/")
+    if kind not in OSM_OBJECT_TYPES or not num.isdigit():
+        raise ValueError(f"ongeldig OSM-object: {ref!r} (verwacht bv. 'way/123')")
+    return kind, int(num)
 
 
 def load_areas(path: Path = SOURCE_FILE) -> dict[str, AreaSource]:
     data = json.loads(path.read_text(encoding="utf-8"))
     areas = {}
     for raw in data["areas"]:
+        objects = list(raw["osm_objects"])
+        for ref in objects:
+            parse_osm_object(ref)
         area = AreaSource(
             id=raw["id"],
             name=raw["name"],
             region=raw["region"],
             places=list(raw["places"]),
-            osm_relation=int(raw["osm_relation"]),
+            osm_objects=objects,
             padding_km=float(raw.get("padding_km", 1.0)),
             version=int(raw["version"]),
         )

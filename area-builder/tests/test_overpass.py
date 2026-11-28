@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from skibuild import overpass
 from skibuild.config import load_areas
 
@@ -35,19 +37,46 @@ def test_run_uses_cache_without_network(tmp_path):
     assert overpass.run(query, cache_dir=tmp_path) == {"elements": [{"id": 1}]}
 
 
-def test_relation_bbox_from_cache(tmp_path):
-    query = overpass.relation_bbox_query(42)
+def _cache(tmp_path, query, elements):
     import hashlib
     key = hashlib.sha256(query.encode()).hexdigest()[:16]
-    (tmp_path / f"overpass-{key}.json").write_text(json.dumps({"elements": [
+    (tmp_path / f"overpass-{key}.json").write_text(json.dumps({"elements": elements}))
+
+
+def test_objects_bbox_combines_relation_and_way(tmp_path):
+    refs = ["relation/42", "way/7"]
+    q = overpass.objects_bbox_query(refs)
+    assert "relation(42);way(7);" in q
+    _cache(tmp_path, q, [
         {"type": "relation", "id": 42,
-         "bounds": {"minlat": 47.1, "minlon": 13.1, "maxlat": 47.2, "maxlon": 13.3}}]}))
-    assert overpass.relation_bbox(42, cache_dir=tmp_path) == (13.1, 47.1, 13.3, 47.2)
+         "bounds": {"minlat": 47.1, "minlon": 13.1, "maxlat": 47.2, "maxlon": 13.3}},
+        {"type": "way", "id": 7,
+         "bounds": {"minlat": 47.05, "minlon": 13.2, "maxlat": 47.15, "maxlon": 13.4}},
+    ])
+    assert overpass.objects_bbox(refs, cache_dir=tmp_path) == (13.1, 47.05, 13.4, 47.2)
+
+
+def test_objects_bbox_missing_object_fails(tmp_path):
+    refs = ["relation/42", "way/8"]
+    _cache(tmp_path, overpass.objects_bbox_query(refs), [
+        {"type": "relation", "id": 42,
+         "bounds": {"minlat": 47.1, "minlon": 13.1, "maxlat": 47.2, "maxlon": 13.3}}])
+    with pytest.raises(RuntimeError, match="way/8"):
+        overpass.objects_bbox(refs, cache_dir=tmp_path)
+
+
+def test_bad_osm_object_reference():
+    from skibuild.config import parse_osm_object
+    assert parse_osm_object("way/123") == ("way", 123)
+    for bad in ("123", "street/1", "way/abc"):
+        with pytest.raises(ValueError):
+            parse_osm_object(bad)
 
 
 def test_areas_source_is_valid():
     areas = load_areas()
     ssz = areas["snow-space-salzburg"]
-    assert ssz.osm_relation == 15072985
+    # Snow Space Salzburg plus the Shuttleberg Flachauwinkl-Kleinarl.
+    assert ssz.osm_objects == ["relation/15072985", "way/341994406"]
     assert ssz.version >= 1
-    assert "Flachau" in ssz.places
+    assert {"Flachau", "Kleinarl"} <= set(ssz.places)

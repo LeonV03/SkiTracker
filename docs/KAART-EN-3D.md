@@ -71,7 +71,7 @@ De bbox hierboven is een voorbeeld. `size_mb` vult het script in.
 
 ### Zo werkt `area-builder` (fase 1)
 
-- **bbox**: uit de OSM-relatie van het gebied (`landuse=winter_sports`, in `areas_source.json`) plus 1 km marge. Snow Space Salzburg is relatie 15072985.
+- **bbox**: de gezamenlijke grenzen van de OSM-objecten van het gebied (`landuse=winter_sports`, `osm_objects` in `areas_source.json`) plus 1 km marge. Snow Space Salzburg = relatie 15072985 plus de Shuttleberg Flachauwinkl–Kleinarl (way 341994406).
 - **Overpass**: drie lichte queries (pistes, liften, hutten) in plaats van één grote. Meerdere gratis servers, met wachten en opnieuw proberen. Antwoorden komen in `cache/`; `--refresh` haalt ze opnieuw op.
 - **Hutten**: alleen restaurants, bars en hutten binnen 150 m van een piste of lift. Restaurants in het dorp vallen zo weg.
 - **Pistes**: namen en nummers komen ook van de piste-relaties (`route=piste`), want losse stukken hebben vaak geen naam.

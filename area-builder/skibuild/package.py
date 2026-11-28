@@ -98,7 +98,7 @@ def write_manifest(work_dir: Path, area, bbox: tuple, stats: dict, basemap_url: 
         "bbox": list(bbox),
         "center": list(bbox_center(bbox)),
         "created": today.isoformat(),
-        "osm_relation": area.osm_relation,
+        "osm_objects": area.osm_objects,
         "basemap_build": basemap_url.rsplit("/", 1)[-1],
         "zoom": {"basemap_max": BASEMAP_MAXZOOM, "terrain_max": TERRAIN_MAXZOOM},
         "stats": stats,
