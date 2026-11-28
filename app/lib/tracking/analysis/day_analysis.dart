@@ -250,16 +250,30 @@ class DayAnalyzer {
     return kept;
   }
 
-  /// Centered moving average over ±10 s. Barometer altitude when present.
+  /// True when the barometer altitudes are usable for this track: present on
+  /// most fixes and moving along with the GPS (a stuck sensor stays flat).
+  bool useBarometer(List<TrackPoint> pts) {
+    final baro = pts.map((p) => p.baroAlt).whereType<double>().toList();
+    if (baro.length < pts.length * 0.8) return false;
+    final gps = pts.map((p) => p.gpsAlt).whereType<double>().toList();
+    if (gps.length < 10) return true;
+    double range(List<double> v) => v.reduce(math.max) - v.reduce(math.min);
+    final gpsRange = range(gps);
+    return gpsRange < 50 || range(baro) >= 0.3 * gpsRange;
+  }
+
+  /// Centered moving average over ±10 s. Barometer altitude when usable.
   List<double?> smoothAltitude(List<TrackPoint> pts, {Duration half = const Duration(seconds: 10)}) {
     final out = List<double?>.filled(pts.length, null);
+    final baro = useBarometer(pts);
+    double? altOf(TrackPoint p) => baro ? (p.baroAlt ?? p.gpsAlt) : p.gpsAlt;
     var lo = 0, hi = 0;
     var sum = 0.0;
     var n = 0;
     for (var i = 0; i < pts.length; i++) {
       final t = pts[i].time;
       while (hi < pts.length && !pts[hi].time.isAfter(t.add(half))) {
-        final a = pts[hi].alt;
+        final a = altOf(pts[hi]);
         if (a != null) {
           sum += a;
           n++;
@@ -267,7 +281,7 @@ class DayAnalyzer {
         hi++;
       }
       while (pts[lo].time.isBefore(t.subtract(half))) {
-        final a = pts[lo].alt;
+        final a = altOf(pts[lo]);
         if (a != null) {
           sum -= a;
           n--;

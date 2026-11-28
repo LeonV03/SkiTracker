@@ -65,8 +65,12 @@ class Recorder extends ChangeNotifier {
 
   double get speedKmh => (_selector?.speedMs ?? 0) * 3.6;
 
-  Duration get elapsed =>
-      _accumulated + (_activeSince == null ? Duration.zero : DateTime.now().difference(_activeSince!));
+  /// Recording time. A replay runs faster than real time, so there it is
+  /// the time covered by the track.
+  Duration get elapsed {
+    if (isReplay && points.length > 1) return points.last.time.difference(points.first.time);
+    return _accumulated + (_activeSince == null ? Duration.zero : DateTime.now().difference(_activeSince!));
+  }
 
   DayStats get stats => analysis?.stats ?? DayStats.empty;
 
@@ -124,6 +128,7 @@ class Recorder extends ChangeNotifier {
     points
       ..clear()
       ..addAll(await db.pointsOf(open.id));
+    _accumulated = points.length < 2 ? Duration.zero : points.last.time.difference(points.first.time);
     state = RecorderState.paused;
     _scheduleAnalysis(immediately: true);
     notifyListeners();

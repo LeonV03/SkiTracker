@@ -91,6 +91,17 @@ void main() {
     }
   });
 
+  test('a stuck barometer (flat while the GPS climbs) is ignored', () {
+    final pts = parseGpx(File('$testdata/flachau-testdag.gpx').readAsStringSync());
+    final stuck = [for (final p in pts) p.copyWith(baroAlt: 0.5 + (p.time.second % 3) * 0.1)];
+    expect(analyzer.useBarometer(stuck), isFalse);
+    final d = analyzer.analyze(stuck);
+    expect(d.runs.length, expectedOf('run').length);
+    // A working barometer that follows the GPS is used.
+    final good = [for (final p in pts) p.copyWith(baroAlt: p.gpsAlt! + 12)];
+    expect(analyzer.useBarometer(good), isTrue);
+  });
+
   test('cleaning drops impossible jumps', () {
     final base = DateTime.utc(2027, 1, 15, 9);
     TrackPoint p(int s, double lat) => TrackPoint(time: base.add(Duration(seconds: s)), lat: lat, lon: 13.3);

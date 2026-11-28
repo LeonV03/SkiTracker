@@ -13,6 +13,10 @@ class BarometerAltitude {
   double? _offset;
   bool available = false;
 
+  // Plausibility: a barometer that does not move while the GPS altitude
+  // changes a lot is stuck (the emulator's fixed 1013 hPa, a broken sensor).
+  double? _rawMin, _rawMax, _gpsMin, _gpsMax;
+
   void start() {
     _sub = barometerEventStream(samplingPeriod: SensorInterval.normalInterval).listen(
       (e) {
@@ -33,16 +37,38 @@ class BarometerAltitude {
   static double pressureToAltitude(double hPa) =>
       44330 * (1 - math.pow(hPa / 1013.25, 1 / 5.255).toDouble());
 
-  /// Calibrated altitude for a fix, or null when there is no barometer yet.
+  /// Calibrated altitude for a fix, or null when there is no (working) barometer.
   double? altitudeFor({double? gpsAlt, double? accuracy}) {
     final raw = _rawAlt;
     if (raw == null) return null;
+    _rawMin = math.min(_rawMin ?? raw, raw);
+    _rawMax = math.max(_rawMax ?? raw, raw);
     if (gpsAlt != null && (accuracy ?? 99) <= 10) {
+      _gpsMin = math.min(_gpsMin ?? gpsAlt, gpsAlt);
+      _gpsMax = math.max(_gpsMax ?? gpsAlt, gpsAlt);
       final diff = gpsAlt - raw;
       _offset = _offset == null ? diff : _offset! + 0.02 * (diff - _offset!);
     }
+    if (isStuck || !hasMoved) return null;
     final o = _offset;
     return o == null ? null : raw + o;
+  }
+
+  /// The sensor has shown it measures height changes (at least 3 m). Until
+  /// then it is not trusted: the calibrated value would only be a lagging copy
+  /// of the GPS altitude.
+  bool get hasMoved => _rawMax != null && (_rawMax! - _rawMin!) >= 3;
+
+  /// GPS went up or down more than 50 m while the barometer moved less than 5 m.
+  bool get isStuck {
+    if (_gpsMax == null || _rawMax == null) return false;
+    return (_gpsMax! - _gpsMin!) > 50 && (_rawMax! - _rawMin!) < 5;
+  }
+
+  /// For tests: feed a pressure reading without the sensor.
+  void debugSetPressure(double hPa) {
+    available = true;
+    _rawAlt = pressureToAltitude(hPa);
   }
 }
 

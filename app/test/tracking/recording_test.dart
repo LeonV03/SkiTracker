@@ -11,6 +11,7 @@ import 'package:skitracker/tracking/location/gps_profile.dart';
 import 'package:skitracker/tracking/location/profile_selector.dart';
 import 'package:skitracker/tracking/location/replay_source.dart';
 import 'package:skitracker/tracking/recorder.dart';
+import 'package:skitracker/tracking/sensors/sensors.dart';
 
 import '../analysis/day_analysis_test.dart' show loadGeo, expectedOf;
 
@@ -45,6 +46,33 @@ void main() {
       }
       expect(s.profile, GpsProfile.still);
       expect(s.wake(), GpsProfile.slow);
+    });
+  });
+
+  group('barometer', () {
+    test('pressure to altitude (standard atmosphere)', () {
+      expect(BarometerAltitude.pressureToAltitude(1013.25), closeTo(0, 0.01));
+      expect(BarometerAltitude.pressureToAltitude(850), closeTo(1457, 5));
+    });
+
+    test('follows the shape of the barometer, offset from the GPS', () {
+      final b = BarometerAltitude()..debugSetPressure(850);
+      // Not trusted until the sensor itself has shown a height change.
+      expect(b.altitudeFor(gpsAlt: 1500, accuracy: 5), isNull);
+      b.debugSetPressure(845); // ~50 m higher
+      final up = b.altitudeFor(gpsAlt: 1560, accuracy: 5)!;
+      expect(b.hasMoved, isTrue);
+      final rise = BarometerAltitude.pressureToAltitude(845) - BarometerAltitude.pressureToAltitude(850);
+      // Shape from the barometer, offset (slowly) from the GPS.
+      expect(up, closeTo(1500 + rise + 0.02 * (1560 - 1500 - rise), 2));
+    });
+
+    test('a stuck barometer (emulator: fixed 1013 hPa) is ignored', () {
+      final b = BarometerAltitude()..debugSetPressure(1013.25);
+      expect(b.altitudeFor(gpsAlt: 900, accuracy: 5), isNull);
+      expect(b.altitudeFor(gpsAlt: 1400, accuracy: 5), isNull);
+      expect(b.isStuck, isTrue);
+      expect(b.hasMoved, isFalse);
     });
   });
 

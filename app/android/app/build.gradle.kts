@@ -6,7 +6,8 @@ plugins {
 
 android {
     namespace = "nl.skitracker.skitracker"
-    compileSdk = flutter.compileSdkVersion
+    // permission_handler_android needs compileSdk 37 or newer.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
