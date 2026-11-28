@@ -44,7 +44,7 @@ Gebruik ze in deze volgorde. Laat Claude Code bij elke opdracht eerst een plan m
 **Fase 1**
 - [x] "Bouw area-builder/build_area.py volgens docs/KAART-EN-3D.md. Start met het ophalen van pistes, liften, skiroutes en hutten via Overpass voor Snow Space Salzburg en sla ze op als GeoJSON."
 - [x] "Voeg toe: basiskaart en reliëf uitsnijden met pmtiles extract, manifest.json maken, alles zippen, en areas.json bijwerken."
-- [ ] "Maak een script dat een nep-skidag als GPX maakt langs echte liften en pistes uit het pakket, met lift, afdalingen en een pauze bij een hut. Sla op in testdata/."
+- [x] "Maak een script dat een nep-skidag als GPX maakt langs echte liften en pistes uit het pakket, met lift, afdalingen en een pauze bij een hut. Sla op in testdata/."
 
 **Fase 2**
 - [ ] "Bouw het gebieden-scherm: areas.json ophalen, zip downloaden met voortgang, uitpakken, status 'Offline klaar'."

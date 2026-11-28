@@ -50,8 +50,21 @@ Testbestanden in `testdata/`:
 | Bestand | Inhoud |
 | --- | --- |
 | `flachau-testdag.gpx` | Nep-skidag gemaakt door `area-builder` langs echte liften en pistes, met hutpauze |
+| `flachau-testdag.expected.json` | De juiste antwoorden voor die dag: elke lift, run, rij, pauze en hut met tijden, pistes, afstand, hoogtemeters en topsnelheid |
 | `wandeling-thuis.gpx` | Je eigen opname van een wandeling (zelf toevoegen) |
-| `gps-uitschieters.gpx` | Testdag met foute punten (sprong van 300 m, piek van 140 km/u) |
+| `gps-uitschieters.gpx` | Dezelfde testdag met foute punten: sprong van 300 m, piek van 140 km/u, 20 s slechte nauwkeurigheid |
+| `gps-uitschieters.expected.json` | Waar die foute punten zitten |
+
+De testdag opnieuw maken (na een nieuw kaartpakket):
+
+```bash
+cd area-builder
+.venv/Scripts/python make_test_gpx.py            # vaste seed: elke keer dezelfde dag
+```
+
+De dag bekijken op de kaart: start `serve.py` en open `http://localhost:8000/preview.html?gpx=flachau-testdag.gpx`.
+
+Waarden in `expected.json` zijn zonder GPS-ruis berekend. Topsnelheid is de hoogste snelheid die 3 seconden is volgehouden. Een hutbezoek splitst een afdaling in twee runs.
 
 ## Android-emulator met een route
 

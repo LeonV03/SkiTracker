@@ -16,8 +16,9 @@ from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from skibuild.config import OUTPUT_DIR
+from skibuild.config import OUTPUT_DIR, ROOT
 
+TESTDATA_DIR = ROOT.parent / "testdata"
 RANGE_RE = re.compile(r"bytes=(\d*)-(\d*)$")
 
 
@@ -29,6 +30,14 @@ class RangeHandler(SimpleHTTPRequestHandler):
         ".pbf": "application/x-protobuf",
         ".json": "application/json",
     }
+
+    def translate_path(self, path: str) -> str:
+        # /testdata/... comes from the repo's testdata/ folder (GPX files for the preview).
+        clean = path.split("?", 1)[0].split("#", 1)[0]
+        if clean.startswith("/testdata/"):
+            name = Path(clean[len("/testdata/"):]).name  # no sub-folders, no ".."
+            return str(TESTDATA_DIR / name)
+        return super().translate_path(path)
 
     def end_headers(self) -> None:
         self.send_header("Access-Control-Allow-Origin", "*")
@@ -95,6 +104,7 @@ def main() -> None:
     print(f"Serveert {args.dir} op http://localhost:{args.port}")
     print(f"  kaart bekijken: http://localhost:{args.port}/preview.html")
     print(f"  gebiedenlijst:  http://localhost:{args.port}/areas.json")
+    print(f"  testdag:        http://localhost:{args.port}/preview.html?gpx=flachau-testdag.gpx")
     server.serve_forever()
 
 

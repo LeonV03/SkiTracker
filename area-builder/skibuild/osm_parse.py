@@ -147,7 +147,7 @@ def parse(data: dict, hut_max_distance_m: float = HUT_MAX_DISTANCE_M) -> ParsedA
                 "type": tags["aerialway"],
                 "occupancy": _int(tags.get("aerialway:occupancy")),
                 "capacity": _int(tags.get("aerialway:capacity")),
-                "duration_min": _int(tags.get("aerialway:duration")),
+                "duration_min": duration_min(tags.get("aerialway:duration")),
             }
             result.lifts.append({"type": "Feature", "properties": props,
                                  "geometry": {"type": "LineString", "coordinates": coords}})
@@ -181,6 +181,24 @@ def parse(data: dict, hut_max_distance_m: float = HUT_MAX_DISTANCE_M) -> ParsedA
 
     result.huts = _huts(elements, lines_for_huts, hut_max_distance_m)
     return result
+
+
+def duration_min(v: str | None) -> float | None:
+    """aerialway:duration is minutes ("6"), or "mm:ss" / "hh:mm:ss"."""
+    if not v:
+        return None
+    v = v.split(";")[0].strip().lower().replace("min", "").strip()
+    try:
+        if ":" in v:
+            parts = [int(p) for p in v.split(":")]
+            if len(parts) == 2:
+                return round(parts[0] + parts[1] / 60, 2)
+            if len(parts) == 3:
+                return round(parts[0] * 60 + parts[1] + parts[2] / 60, 2)
+            return None
+        return float(v.replace(",", "."))
+    except ValueError:
+        return None
 
 
 def _int(v: str | None) -> int | None:

@@ -122,6 +122,17 @@ def test_stats():
     assert stats["huts"] == 2
 
 
+def test_duration_formats():
+    from skibuild.osm_parse import duration_min
+    assert duration_min("6") == 6
+    assert duration_min("04:40") == 4.67
+    assert duration_min("00:04:40") == 4.67
+    assert duration_min("7 min") == 7
+    assert duration_min("2,5") == 2.5
+    assert duration_min("fast") is None
+    assert duration_min(None) is None
+
+
 def test_piste_class_unknown_and_backcountry():
     assert piste_class({}) == "unknown"
     assert piste_class({"piste:difficulty": "easy", "piste:grooming": "backcountry"}) == "skiroute"

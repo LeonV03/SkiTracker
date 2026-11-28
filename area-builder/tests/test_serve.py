@@ -47,5 +47,16 @@ def test_open_and_suffix_ranges(server):
     assert get(server + "/data.pmtiles", "bytes=-3")[2] == bytes([97, 98, 99])
 
 
+def test_testdata_is_served_without_path_escape(server, tmp_path, monkeypatch):
+    import serve
+    td = tmp_path / "td"
+    td.mkdir()
+    (td / "dag.gpx").write_text("<gpx/>")
+    monkeypatch.setattr(serve, "TESTDATA_DIR", td)
+    assert get(server + "/testdata/dag.gpx")[2] == b"<gpx/>"
+    # "../" tricks only ever resolve to a file name inside testdata/.
+    assert get(server + "/testdata/..%2F..%2Fdata.pmtiles")[0] == 404
+
+
 def test_range_past_end_is_416(server):
     assert get(server + "/data.pmtiles", "bytes=200-300")[0] == 416

@@ -1,0 +1,471 @@
+{
+  "description": "Nep-skidag in Snow Space Salzburg, gemaakt door make_test_gpx.py. Waarden zonder GPS-ruis; topsnelheid = hoogste snelheid die 3 s is volgehouden. Een hutbezoek splitst een afdaling in twee runs.",
+  "area": "snow-space-salzburg",
+  "seed": 7,
+  "points": 14373,
+  "start": "2027-01-15T08:15:00Z",
+  "end": "2027-01-15T12:14:33Z",
+  "summary": {
+    "runs": 13,
+    "lift_rides": 17,
+    "hut_visits": 1,
+    "pauses": 1,
+    "top_speed_kmh": 64.7,
+    "ski_distance_m": 31198,
+    "vertical_down_m": 7240,
+    "vertical_up_lift_m": 7181
+  },
+  "segments": [
+    {
+      "type": "queue",
+      "start": "2027-01-15T08:15:00Z",
+      "end": "2027-01-15T08:17:22Z",
+      "duration_s": 142,
+      "name": "starjet 1"
+    },
+    {
+      "type": "lift",
+      "start": "2027-01-15T08:17:22Z",
+      "end": "2027-01-15T08:22:31Z",
+      "duration_s": 309,
+      "name": "starjet 1",
+      "osm_id": "way/30745873",
+      "lift_type": "chair_lift",
+      "vertical_m": 450
+    },
+    {
+      "type": "run",
+      "start": "2027-01-15T08:23:02Z",
+      "end": "2027-01-15T08:27:04Z",
+      "duration_s": 242,
+      "pistes": [
+        "Hermann Maier Weltcupstrecke",
+        "Verbindungs starjet - spacejet",
+        "achterjet"
+      ],
+      "distance_m": 2124,
+      "vertical_m": 478,
+      "top_speed_kmh": 52.5
+    },
+    {
+      "type": "queue",
+      "start": "2027-01-15T08:27:04Z",
+      "end": "2027-01-15T08:28:45Z",
+      "duration_s": 101,
+      "name": "achterjet"
+    },
+    {
+      "type": "lift",
+      "start": "2027-01-15T08:28:45Z",
+      "end": "2027-01-15T08:37:38Z",
+      "duration_s": 533,
+      "name": "achterjet",
+      "osm_id": "way/23149679",
+      "lift_type": "gondola",
+      "vertical_m": 741
+    },
+    {
+      "type": "pause",
+      "start": "2027-01-15T08:38:20Z",
+      "end": "2027-01-15T08:41:43Z",
+      "duration_s": 203
+    },
+    {
+      "type": "run",
+      "start": "2027-01-15T08:41:43Z",
+      "end": "2027-01-15T08:46:40Z",
+      "duration_s": 297,
+      "pistes": [
+        "achterjet"
+      ],
+      "distance_m": 2248,
+      "vertical_m": 452,
+      "top_speed_kmh": 43.2
+    },
+    {
+      "type": "queue",
+      "start": "2027-01-15T08:46:40Z",
+      "end": "2027-01-15T08:48:13Z",
+      "duration_s": 93,
+      "name": "spacejet 2"
+    },
+    {
+      "type": "lift",
+      "start": "2027-01-15T08:48:13Z",
+      "end": "2027-01-15T08:56:05Z",
+      "duration_s": 472,
+      "name": "spacejet 2",
+      "osm_id": "way/23149649",
+      "lift_type": "chair_lift",
+      "vertical_m": 487
+    },
+    {
+      "type": "run",
+      "start": "2027-01-15T08:56:32Z",
+      "end": "2027-01-15T09:03:42Z",
+      "duration_s": 430,
+      "pistes": [
+        "starjet 2",
+        "spacejet 2",
+        "achterjet",
+        "spacejet 2",
+        "spacejet 1"
+      ],
+      "distance_m": 3748,
+      "vertical_m": 783,
+      "top_speed_kmh": 51.5
+    },
+    {
+      "type": "queue",
+      "start": "2027-01-15T09:03:42Z",
+      "end": "2027-01-15T09:06:52Z",
+      "duration_s": 190,
+      "name": "spacejet 1"
+    },
+    {
+      "type": "lift",
+      "start": "2027-01-15T09:06:52Z",
+      "end": "2027-01-15T09:11:34Z",
+      "duration_s": 282,
+      "name": "spacejet 1",
+      "osm_id": "way/23149709",
+      "lift_type": "chair_lift",
+      "vertical_m": 307
+    },
+    {
+      "type": "lift",
+      "start": "2027-01-15T09:12:08Z",
+      "end": "2027-01-15T09:20:00Z",
+      "duration_s": 472,
+      "name": "spacejet 2",
+      "osm_id": "way/23149649",
+      "lift_type": "chair_lift",
+      "vertical_m": 487
+    },
+    {
+      "type": "run",
+      "start": "2027-01-15T09:20:19Z",
+      "end": "2027-01-15T09:23:12Z",
+      "duration_s": 173,
+      "pistes": [
+        "spacejet 3"
+      ],
+      "distance_m": 1602,
+      "vertical_m": 367,
+      "top_speed_kmh": 55.8
+    },
+    {
+      "type": "queue",
+      "start": "2027-01-15T09:23:12Z",
+      "end": "2027-01-15T09:24:15Z",
+      "duration_s": 63,
+      "name": "Spacejet 3"
+    },
+    {
+      "type": "lift",
+      "start": "2027-01-15T09:24:15Z",
+      "end": "2027-01-15T09:31:54Z",
+      "duration_s": 459,
+      "name": "Spacejet 3",
+      "osm_id": "way/23149642",
+      "lift_type": "chair_lift",
+      "vertical_m": 539
+    },
+    {
+      "type": "run",
+      "start": "2027-01-15T09:32:15Z",
+      "end": "2027-01-15T09:38:42Z",
+      "duration_s": 387,
+      "pistes": [
+        "spacejet 3",
+        "Abfahrt \"Rote 8er\"",
+        "12 Abfahrt \"Rote 8er\"",
+        "11 \"Rote 8er\" Talabfahrt"
+      ],
+      "distance_m": 3958,
+      "vertical_m": 907,
+      "top_speed_kmh": 64.7
+    },
+    {
+      "type": "queue",
+      "start": "2027-01-15T09:38:42Z",
+      "end": "2027-01-15T09:40:03Z",
+      "duration_s": 81,
+      "name": "Rote 8er I"
+    },
+    {
+      "type": "lift",
+      "start": "2027-01-15T09:40:03Z",
+      "end": "2027-01-15T09:43:22Z",
+      "duration_s": 199,
+      "name": "Rote 8er I",
+      "osm_id": "way/23149620",
+      "lift_type": "gondola",
+      "vertical_m": 250
+    },
+    {
+      "type": "lift",
+      "start": "2027-01-15T09:43:57Z",
+      "end": "2027-01-15T09:50:51Z",
+      "duration_s": 414,
+      "name": "Rote 8er II",
+      "osm_id": "way/199103990",
+      "lift_type": "gondola",
+      "vertical_m": 643
+    },
+    {
+      "type": "run",
+      "start": "2027-01-15T09:51:14Z",
+      "end": "2027-01-15T09:57:35Z",
+      "duration_s": 381,
+      "pistes": [
+        "Abfahrt \"Rote 8er\"",
+        "Skiweg Top Liner",
+        "Abfahrt Flying Mozart",
+        "Vordere Widmoos - FIS Strecke"
+      ],
+      "distance_m": 3575,
+      "vertical_m": 918,
+      "top_speed_kmh": 55.8
+    },
+    {
+      "type": "queue",
+      "start": "2027-01-15T09:57:35Z",
+      "end": "2027-01-15T09:59:39Z",
+      "duration_s": 124,
+      "name": "Flying Mozart I"
+    },
+    {
+      "type": "lift",
+      "start": "2027-01-15T09:59:39Z",
+      "end": "2027-01-15T10:02:46Z",
+      "duration_s": 187,
+      "name": "Flying Mozart I",
+      "osm_id": "way/23149574",
+      "lift_type": "gondola",
+      "vertical_m": 333
+    },
+    {
+      "type": "lift",
+      "start": "2027-01-15T10:03:09Z",
+      "end": "2027-01-15T10:09:22Z",
+      "duration_s": 373,
+      "name": "Flying Mozart II",
+      "osm_id": "way/199103987",
+      "lift_type": "gondola",
+      "vertical_m": 626
+    },
+    {
+      "type": "run",
+      "start": "2027-01-15T10:09:59Z",
+      "end": "2027-01-15T10:13:10Z",
+      "duration_s": 191,
+      "pistes": [
+        "starjet 3",
+        "spacejet 3",
+        "starjet 2",
+        "achterjet"
+      ],
+      "distance_m": 1433,
+      "vertical_m": 235,
+      "top_speed_kmh": 49.3
+    },
+    {
+      "type": "hut",
+      "start": "2027-01-15T10:13:10Z",
+      "end": "2027-01-15T11:04:16Z",
+      "duration_s": 3066,
+      "name": "Birkhahnalm"
+    },
+    {
+      "type": "run",
+      "start": "2027-01-15T11:04:16Z",
+      "end": "2027-01-15T11:06:41Z",
+      "duration_s": 145,
+      "pistes": [
+        "starjet 3",
+        "spacejet 3",
+        "starjet 2",
+        "achterjet"
+      ],
+      "distance_m": 1335,
+      "vertical_m": 282,
+      "top_speed_kmh": 42.9
+    },
+    {
+      "type": "queue",
+      "start": "2027-01-15T11:06:41Z",
+      "end": "2027-01-15T11:08:10Z",
+      "duration_s": 89,
+      "name": "starjet 2"
+    },
+    {
+      "type": "lift",
+      "start": "2027-01-15T11:08:10Z",
+      "end": "2027-01-15T11:14:38Z",
+      "duration_s": 388,
+      "name": "starjet 2",
+      "osm_id": "way/23149659",
+      "lift_type": "chair_lift",
+      "vertical_m": 382
+    },
+    {
+      "type": "run",
+      "start": "2027-01-15T11:15:19Z",
+      "end": "2027-01-15T11:16:27Z",
+      "duration_s": 68,
+      "pistes": [
+        "starjet 2",
+        "starjet 3"
+      ],
+      "distance_m": 602,
+      "vertical_m": 120,
+      "top_speed_kmh": 54.0
+    },
+    {
+      "type": "queue",
+      "start": "2027-01-15T11:16:27Z",
+      "end": "2027-01-15T11:18:56Z",
+      "duration_s": 149,
+      "name": "Starjet 3"
+    },
+    {
+      "type": "lift",
+      "start": "2027-01-15T11:18:56Z",
+      "end": "2027-01-15T11:23:04Z",
+      "duration_s": 248,
+      "name": "Starjet 3",
+      "osm_id": "way/23149613",
+      "lift_type": "chair_lift",
+      "vertical_m": 263
+    },
+    {
+      "type": "run",
+      "start": "2027-01-15T11:23:36Z",
+      "end": "2027-01-15T11:24:59Z",
+      "duration_s": 83,
+      "pistes": [
+        "Giftabfahrt",
+        "Kogelalmabfahrt"
+      ],
+      "distance_m": 563,
+      "vertical_m": 134,
+      "top_speed_kmh": 54.8
+    },
+    {
+      "type": "queue",
+      "start": "2027-01-15T11:24:59Z",
+      "end": "2027-01-15T11:25:59Z",
+      "duration_s": 60,
+      "name": "Top Liner"
+    },
+    {
+      "type": "lift",
+      "start": "2027-01-15T11:25:59Z",
+      "end": "2027-01-15T11:28:34Z",
+      "duration_s": 155,
+      "name": "Top Liner",
+      "osm_id": "way/23659562",
+      "lift_type": "chair_lift",
+      "vertical_m": 233
+    },
+    {
+      "type": "run",
+      "start": "2027-01-15T11:29:06Z",
+      "end": "2027-01-15T11:36:42Z",
+      "duration_s": 456,
+      "pistes": [
+        "Steilhang Mulde - Top Liner",
+        "Abfahrt Flying Mozart",
+        "Vordere Widmoos - FIS Strecke",
+        "Abfahrt Flying Mozart",
+        "Flying Mozart Talabfahrt"
+      ],
+      "distance_m": 4293,
+      "vertical_m": 1068,
+      "top_speed_kmh": 55.8
+    },
+    {
+      "type": "queue",
+      "start": "2027-01-15T11:36:42Z",
+      "end": "2027-01-15T11:39:18Z",
+      "duration_s": 156,
+      "name": "Flying Mozart I"
+    },
+    {
+      "type": "lift",
+      "start": "2027-01-15T11:39:18Z",
+      "end": "2027-01-15T11:42:25Z",
+      "duration_s": 187,
+      "name": "Flying Mozart I",
+      "osm_id": "way/23149574",
+      "lift_type": "gondola",
+      "vertical_m": 333
+    },
+    {
+      "type": "lift",
+      "start": "2027-01-15T11:42:52Z",
+      "end": "2027-01-15T11:49:05Z",
+      "duration_s": 373,
+      "name": "Flying Mozart II",
+      "osm_id": "way/199103987",
+      "lift_type": "gondola",
+      "vertical_m": 626
+    },
+    {
+      "type": "run",
+      "start": "2027-01-15T11:49:41Z",
+      "end": "2027-01-15T11:53:42Z",
+      "duration_s": 241,
+      "pistes": [
+        "Abfahrt Flying Mozart",
+        "Vordere Widmoos - FIS Strecke",
+        "Abfahrt Flying Mozart"
+      ],
+      "distance_m": 2276,
+      "vertical_m": 644,
+      "top_speed_kmh": 48.3
+    },
+    {
+      "type": "queue",
+      "start": "2027-01-15T11:53:42Z",
+      "end": "2027-01-15T11:56:42Z",
+      "duration_s": 180,
+      "name": "G-Link Wagrain"
+    },
+    {
+      "type": "lift",
+      "start": "2027-01-15T11:56:42Z",
+      "end": "2027-01-15T12:01:13Z",
+      "duration_s": 271,
+      "name": "G-Link Wagrain",
+      "osm_id": "way/227817176",
+      "lift_type": "cable_car",
+      "vertical_m": 3
+    },
+    {
+      "type": "lift",
+      "start": "2027-01-15T12:01:43Z",
+      "end": "2027-01-15T12:07:53Z",
+      "duration_s": 370,
+      "name": "Grafenbergbahn 2",
+      "osm_id": "way/1551817348",
+      "lift_type": "gondola",
+      "vertical_m": 478
+    },
+    {
+      "type": "run",
+      "start": "2027-01-15T12:08:17Z",
+      "end": "2027-01-15T12:14:33Z",
+      "duration_s": 376,
+      "pistes": [
+        "Abfahrt Grafenberg, Piste Grafenberg Schlepplift",
+        "Abfahrt Grafenberg",
+        "Vierer Abfahrt"
+      ],
+      "distance_m": 3441,
+      "vertical_m": 852,
+      "top_speed_kmh": 54.2
+    }
+  ]
+}

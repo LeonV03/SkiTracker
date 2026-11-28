@@ -24,6 +24,8 @@
   .legend .dash::before { background:repeating-linear-gradient(90deg, var(--c) 0 4px, transparent 4px 7px); }
   label { display:flex; gap:6px; align-items:center; margin-top:8px; color:var(--soft); }
   .err { color:#FCA5A5; }
+  label.file { flex-direction:column; align-items:flex-start; }
+  label.file input { max-width:100%; color:var(--soft); }
 </style>
 </head>
 <body>
@@ -38,6 +40,8 @@
     <span style="--c:#111827;">lift</span>
   </div>
   <label><input type="checkbox" id="hillshade" checked> Reliëf</label>
+  <label class="file">GPX tonen <input type="file" id="gpx" accept=".gpx"></label>
+  <p id="gpxinfo"></p>
 </div>
 <script>
 const protocol = new pmtiles.Protocol();
@@ -69,6 +73,7 @@ async function show(area) {
     attributionControl: { compact: false } });
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
   map.addControl(new maplibregl.ScaleControl({ unit: "metric" }));
+  map.once("style.load", loadGpxParam);
   map.on("click", ev => {
     const f = map.queryRenderedFeatures(ev.point, { layers: ["pistes", "skiroutes", "lifts", "huts"] })[0];
     if (!f) return;
@@ -87,6 +92,42 @@ fetch("areas.json").then(r => r.json()).then(index => {
   sel.onchange = () => show(index.areas[sel.value]).catch(fail);
   return show(index.areas[0]);
 }).catch(fail);
+
+document.getElementById("gpx").onchange = ev => {
+  const file = ev.target.files[0];
+  if (file && map) file.text().then(text => showGpx(text, file.name));
+};
+
+function showGpx(text, fileName) {
+  const doc = new DOMParser().parseFromString(text, "application/xml");
+  const file = { name: fileName };
+  const pts = [...doc.getElementsByTagName("trkpt")];
+  const coords = pts.map(p => [+p.getAttribute("lon"), +p.getAttribute("lat")]);
+  const data = { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: coords } };
+  if (map.getSource("gpx")) {
+    map.getSource("gpx").setData(data);
+  } else {
+    map.addSource("gpx", { type: "geojson", data });
+    map.addLayer({ id: "gpx", type: "line", source: "gpx",
+      paint: { "line-color": "#0284C7", "line-width": 3, "line-opacity": 0.85 } });
+  }
+  const t = tag => pts.length ? pts[tag].getElementsByTagName("time")[0]?.textContent : "";
+  document.getElementById("gpxinfo").textContent =
+    `${file.name}: ${pts.length} punten, ${t(0)?.slice(11, 16)}–${t(pts.length - 1)?.slice(11, 16)} UTC`;
+  const lons = coords.map(c => c[0]), lats = coords.map(c => c[1]);
+  map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]],
+    { padding: 60, animate: false });
+}
+
+// ?gpx=flachau-testdag.gpx loads a file from testdata/ (served by serve.py).
+const gpxParam = new URLSearchParams(location.search).get("gpx");
+function loadGpxParam() {
+  if (!gpxParam) return;
+  fetch(`testdata/${encodeURIComponent(gpxParam)}`)
+    .then(r => { if (!r.ok) throw new Error(`${gpxParam} niet gevonden`); return r.text(); })
+    .then(text => showGpx(text, gpxParam))
+    .catch(fail);
+}
 
 function fail(e) {
   const el = document.getElementById("stats");
