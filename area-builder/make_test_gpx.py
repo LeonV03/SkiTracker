@@ -102,6 +102,15 @@ def main(argv: list[str] | None = None) -> int:
     noisy = add_noise(sim.points, args.seed)
 
     TESTDATA.mkdir(exist_ok=True)
+    # The app's analysis tests need the same lifts, pistes and huts (© OpenStreetMap, ODbL).
+    geo_dir = TESTDATA / area.id
+    geo_dir.mkdir(exist_ok=True)
+    for name in ("lifts", "pistes", "huts"):
+        (geo_dir / f"{name}.geojson").write_bytes((pkg / f"{name}.geojson").read_bytes())
+    (geo_dir / "BRON.txt").write_text(
+        "Pistes, liften en hutten: © OpenStreetMap-bijdragers, ODbL 1.0 "
+        "(https://www.openstreetmap.org/copyright).\n"
+        f"Gekopieerd uit het kaartpakket {pkg.name} door make_test_gpx.py.\n", encoding="utf-8")
     segments = [s.as_json() for s in sim.segments]
     runs = [s for s in segments if s["type"] == "run"]
     lifts = [s for s in segments if s["type"] == "lift"]

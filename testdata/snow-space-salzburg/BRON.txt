@@ -1,0 +1,2 @@
+Pistes, liften en hutten: © OpenStreetMap-bijdragers, ODbL 1.0 (https://www.openstreetmap.org/copyright).
+Gekopieerd uit het kaartpakket snow-space-salzburg-v1 door make_test_gpx.py.

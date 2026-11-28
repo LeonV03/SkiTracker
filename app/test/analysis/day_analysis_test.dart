@@ -1,0 +1,129 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:skitracker/tracking/analysis/area_geo.dart';
+import 'package:skitracker/tracking/analysis/day_analysis.dart';
+import 'package:skitracker/tracking/analysis/gpx.dart';
+import 'package:skitracker/tracking/analysis/track_point.dart';
+
+const testdata = '../testdata';
+
+AreaGeo loadGeo() {
+  String read(String n) => File('$testdata/snow-space-salzburg/$n.geojson').readAsStringSync();
+  return AreaGeo.fromGeoJson(lifts: read('lifts'), pistes: read('pistes'), huts: read('huts'));
+}
+
+Map<String, dynamic> expected() => jsonDecode(
+    File('$testdata/flachau-testdag.expected.json').readAsStringSync()) as Map<String, dynamic>;
+
+List<Map<String, dynamic>> expectedOf(String type) => [
+      for (final s in expected()['segments'] as List)
+        if ((s as Map<String, dynamic>)['type'] == type) s,
+    ];
+
+DateTime t(String iso) => DateTime.parse(iso);
+
+void main() {
+  final geo = loadGeo();
+  final analyzer = DayAnalyzer(geo);
+  final day = analyzer.analyze(parseGpx(File('$testdata/flachau-testdag.gpx').readAsStringSync()));
+  final bad = analyzer.analyze(parseGpx(File('$testdata/gps-uitschieters.gpx').readAsStringSync()));
+
+  void expectSameDay(DayAnalysis d, {required String label}) {
+    final runs = d.runs.toList();
+    final lifts = d.lifts.toList();
+    final wantRuns = expectedOf('run');
+    final wantLifts = expectedOf('lift');
+
+    expect(lifts.map((l) => l.name!.toLowerCase()).toList(),
+        wantLifts.map((l) => (l['name'] as String).toLowerCase()).toList(),
+        reason: '$label: lifts in order');
+    expect(runs.length, wantRuns.length, reason: '$label: number of runs');
+
+    for (var i = 0; i < runs.length; i++) {
+      final got = runs[i], want = wantRuns[i];
+      final why = '$label run ${i + 1} (${want['start']})';
+      // Starts can differ by the time spent standing at the top station.
+      expect(got.start.difference(t(want['start'] as String)).inSeconds.abs(), lessThan(75), reason: why);
+      expect(got.end.difference(t(want['end'] as String)).inSeconds.abs(), lessThan(30), reason: why);
+      expect(got.distanceM, closeTo((want['distance_m'] as num).toDouble(), 0.08 * (want['distance_m'] as num) + 40), reason: why);
+      expect(got.verticalM, closeTo((want['vertical_m'] as num).toDouble(), 25), reason: why);
+      expect(got.topSpeedKmh, closeTo((want['top_speed_kmh'] as num).toDouble(), 4), reason: why);
+      final wantPistes = (want['pistes'] as List).cast<String>().toSet();
+      expect(got.pistes.toSet().intersection(wantPistes), isNotEmpty, reason: '$why pistes ${got.pistes}');
+    }
+
+    final huts = d.segments.where((s) => s.type == SegmentType.hut).toList();
+    expect(huts.map((h) => h.name), ['Birkhahnalm'], reason: '$label: hut');
+    final wantHut = expectedOf('hut').single;
+    expect(huts.single.duration.inSeconds, closeTo(wantHut['duration_s'] as int, 90));
+
+    final pauses = d.segments.where((s) => s.type == SegmentType.pause).toList();
+    expect(pauses.length, 1, reason: '$label: one photo stop');
+
+    final s = d.stats;
+    final sum = expected()['summary'] as Map<String, dynamic>;
+    expect(s.topSpeedKmh, closeTo((sum['top_speed_kmh'] as num).toDouble(), 4));
+    expect(s.skiDistanceM, closeTo((sum['ski_distance_m'] as num).toDouble(), 0.05 * (sum['ski_distance_m'] as num)));
+    expect(s.verticalDownM, closeTo((sum['vertical_down_m'] as num).toDouble(), 0.05 * (sum['vertical_down_m'] as num)));
+    expect(s.verticalUpM, closeTo((sum['vertical_up_lift_m'] as num).toDouble(), 0.05 * (sum['vertical_up_lift_m'] as num)));
+  }
+
+  test('test day: lifts, runs, hut, pause and totals match the truth', () {
+    expectSameDay(day, label: 'testdag');
+  });
+
+  test('outliers do not change the result', () {
+    expectSameDay(bad, label: 'uitschieters');
+    // The 140 km/h spike must not become the top speed.
+    expect(bad.stats.topSpeedKmh, lessThan(80));
+  });
+
+  test('queues are found at the bottom of the next lift', () {
+    final queues = day.segments.where((s) => s.type == SegmentType.queue).toList();
+    // Not every queue is long enough to stand out, but most are.
+    expect(queues.length, greaterThanOrEqualTo(expectedOf('queue').length - 4));
+    for (final q in queues) {
+      final next = day.segments[day.segments.indexOf(q) + 1];
+      expect(next.type, SegmentType.lift);
+      expect(q.name, next.name);
+    }
+  });
+
+  test('cleaning drops impossible jumps', () {
+    final base = DateTime.utc(2027, 1, 15, 9);
+    TrackPoint p(int s, double lat) => TrackPoint(time: base.add(Duration(seconds: s)), lat: lat, lon: 13.3);
+    final cleaned = analyzer.clean([
+      p(0, 47.30000),
+      p(1, 47.30010), // 11 m/s: fine
+      p(2, 47.30300), // 320 m in 1 s: GPS jump
+      p(3, 47.30020),
+    ]);
+    expect(cleaned.map((x) => x.lat), [47.30000, 47.30010, 47.30020]);
+  });
+
+  test('inaccurate fixes are dropped', () {
+    final base = DateTime.utc(2027);
+    final cleaned = analyzer.clean([
+      TrackPoint(time: base, lat: 47.3, lon: 13.3, accuracy: 5),
+      TrackPoint(time: base.add(const Duration(seconds: 1)), lat: 47.3, lon: 13.3, accuracy: 40),
+    ]);
+    expect(cleaned.length, 1);
+  });
+
+  test('a long GPS gap at one spot counts as standing still (GPS off to save battery)', () {
+    final base = DateTime.utc(2027, 1, 15, 10);
+    final hut = geo.huts.firstWhere((h) => h.name == 'Birkhahnalm').position;
+    final pts = [
+      for (var s = 0; s < 5; s++)
+        TrackPoint(time: base.add(Duration(seconds: s)), lat: hut.lat, lon: hut.lon, gpsAlt: 1500),
+      // 40 minutes without fixes, then the GPS comes back at the same place.
+      for (var s = 0; s < 5; s++)
+        TrackPoint(time: base.add(Duration(minutes: 40, seconds: s)), lat: hut.lat, lon: hut.lon, gpsAlt: 1500),
+    ];
+    final d = analyzer.analyze(pts);
+    expect(d.segments.map((s) => s.type), [SegmentType.hut]);
+    expect(d.segments.single.duration.inMinutes, 40);
+  });
+}

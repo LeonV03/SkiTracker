@@ -74,11 +74,16 @@ GPS-punten gaan nooit naar de server. Dat scheelt data, batterij en privacy.
 
 ## Analyse in het kort
 
-- **Lift**: je gaat gelijkmatig omhoog en ligt binnen 30 m van een liftlijn uit het kaartpakket.
-- **Afdaling**: je gaat omlaag met meer dan 8 km/u. Een run loopt van het einde van een lift tot het begin van de volgende lift.
-- **Pauze/hut**: langer dan 2 minuten stil. Binnen 40 m van een hut: hutbezoek.
-- **Piste per run**: het pistestuk waar de meeste punten van de run het dichtst bij liggen.
-- **Topsnelheid**: alleen als je die minstens 3 seconden vasthoudt en de GPS-nauwkeurigheid beter is dan 10 m.
-- **Hoogtemeters**: barometer voor het verloop, gekalibreerd op de hoogte van het liftstation uit OSM of het reliëf.
+Code: `app/lib/tracking/analysis/day_analysis.dart`. Tests: `app/test/analysis/` op `testdata/`.
+
+- **Opschonen**: punten met een nauwkeurigheid slechter dan 25 m vallen weg, net als punten die een snelheid boven 120 km/u zouden betekenen (GPS-sprong).
+- **Lift**: je ligt binnen 30 m van een liftlijn en je positie langs die lijn schuift van dal naar berg, over minstens 60 % en 100 m van de lift, en minstens 45 s. Je daalt daarbij niet meer dan 10 m. Zo telt ook een vlakke verbindingslift (G-Link), en telt een afdaling onder een lift door niet. Overstappen bij een middenstation (Spacejet 1 → 2) geeft twee ritten.
+- **Rij**: stilstaan vlak voor een liftrit, binnen 100 m van het dalstation.
+- **Pauze**: langer dan 2 minuten stil (gemeten over 20 s). Een gat zonder GPS-punten op dezelfde plek telt ook als stil: de GPS staat dan uit om stroom te sparen.
+- **Hutbezoek**: een pauze van minstens 10 minuten binnen 40 m van een hut. Korter is een pauze, ook naast een hut (bijvoorbeeld bij een bergstation).
+- **Afdaling (run)**: alles tussen die stukken dat minstens 30 m daalt en 200 m lang is. Een run loopt dus van het einde van een lift tot de rij of pauze daarna. Een hutbezoek splitst een afdaling in twee runs. Afstand telt alleen als je beweegt, zodat GPS-ruis bij stilstand niet meetelt.
+- **Piste per run**: de pistes waar de punten van de run het dichtst bij liggen (binnen 35 m), in volgorde.
+- **Topsnelheid**: de hoogste snelheid die je 3 seconden vasthoudt, alleen met punten die nauwkeuriger zijn dan 10 m.
+- **Hoogtemeters**: hoogte afgevlakt over ±10 s; barometer als die er is, anders GPS. Per run: hoogte bij het begin min hoogte aan het eind.
 
 Deze waarden zijn een startpunt. Stel ze bij met echte testdata.
