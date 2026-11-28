@@ -17,6 +17,10 @@ app/ios/.symlinks/
 area-builder/.venv/
 area-builder/__pycache__/
 area-builder/output/
+area-builder/cache/
+area-builder/bin/
+area-builder/.pytest_cache/
+**/__pycache__/
 
 # Supabase lokaal
 supabase/.temp/

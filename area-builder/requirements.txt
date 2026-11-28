@@ -1,0 +1,2 @@
+# Downloads use the Python standard library. Only the test runner is needed.
+pytest>=8
