@@ -66,6 +66,6 @@ Codes gebruiken geen tekens die op elkaar lijken (geen 0/O, 1/I/L).
 
 | Omgeving | Hoe |
 | --- | --- |
-| Lokaal | `supabase start` (Supabase CLI met Docker Desktop). Zet `enable_anonymous_sign_ins = true` in `supabase/config.toml` |
+| Lokaal | `supabase start` (Supabase CLI met Docker Desktop). Anonieme inlog staat aan in `supabase/config.jsonc` (`"enable_anonymous_sign_ins": true`) |
 | Test in de cloud | Gratis project `skitracker-test`, `supabase link` en `supabase db push` |
 | Live | Gratis project `skitracker-live`, alleen migraties via `supabase db push` |
