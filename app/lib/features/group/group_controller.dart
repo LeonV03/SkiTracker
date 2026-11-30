@@ -77,8 +77,8 @@ class GroupController extends ChangeNotifier {
 
   Future<bool> create({required String name, required String areaId, DateTime? startsOn, DateTime? endsOn}) =>
       _run(() async {
-        await _ensureProfileOnServer();
-        final g = await backend!.createGroup(name: name.trim(), areaId: areaId, startsOn: startsOn, endsOn: endsOn);
+        final g = await _withProfile(
+            () => backend!.createGroup(name: name.trim(), areaId: areaId, startsOn: startsOn, endsOn: endsOn));
         await _setGroup(g);
         members = await backend!.members(g.id);
       });
@@ -87,11 +87,24 @@ class GroupController extends ChangeNotifier {
         if (!GroupCode.isValid(code)) {
           throw const GroupException('Een groepscode heeft 6 tekens, bijvoorbeeld K7Q 4ZM.');
         }
-        await _ensureProfileOnServer();
-        final g = await backend!.joinGroup(GroupCode.normalize(code));
+        final g = await _withProfile(() => backend!.joinGroup(GroupCode.normalize(code)));
         await _setGroup(g);
         members = await backend!.members(g.id);
       });
+
+  /// Runs [call] with the profile on the server. When the server lost the
+  /// profile although the phone thinks it was sent, send it again and retry once.
+  Future<T> _withProfile<T>(Future<T> Function() call) async {
+    await _ensureProfileOnServer();
+    try {
+      return await call();
+    } on GroupException catch (e) {
+      if (e.message != GroupException.noProfile.message) rethrow;
+      await settings.writeProfileSynced(false);
+      await _ensureProfileOnServer();
+      return call();
+    }
+  }
 
   Future<bool> leave() => _run(() async {
         final g = group;
@@ -138,10 +151,12 @@ class GroupController extends ChangeNotifier {
 
   Future<void> _ensureProfileOnServer() async {
     final p = profile;
-    if (p == null) throw const GroupException('Kies eerst een naam.');
+    if (p == null) throw GroupException.noProfile;
     userId = await backend!.ensureSignedIn();
     if (await settings.readProfileSynced()) return;
     await backend!.saveProfile(p);
+    // Saving may have replaced a lost account with a fresh one.
+    userId = await backend!.ensureSignedIn();
     // Only mark synced if nothing changed meanwhile.
     if (profile == p) await settings.writeProfileSynced(true);
   }

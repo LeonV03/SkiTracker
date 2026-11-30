@@ -37,7 +37,16 @@ class SupabaseGroupBackend implements GroupBackend, LiveBackend {
 
   @override
   Future<void> saveProfile(Profile profile) => _guard(() async {
-        await _client.from('profiles').upsert({'id': _uid, ...profile.toJson()});
+        try {
+          await _client.from('profiles').upsert({'id': _uid, ...profile.toJson()});
+        } on PostgrestException catch (e) {
+          // 23503: the account behind the stored session no longer exists on
+          // the server (database reset, account removed). Start a fresh one.
+          if (e.code != '23503') rethrow;
+          await _client.auth.signOut(scope: SignOutScope.local);
+          await _client.auth.signInAnonymously();
+          await _client.from('profiles').upsert({'id': _uid, ...profile.toJson()});
+        }
       });
 
   @override
@@ -214,7 +223,7 @@ class SupabaseGroupBackend implements GroupBackend, LiveBackend {
 
   static String _postgresMessage(String message) {
     if (message.contains('groep niet gevonden')) return 'Geen groep gevonden met deze code.';
-    if (message.contains('maak eerst een profiel aan')) return 'Kies eerst een naam.';
+    if (message.contains('maak eerst een profiel aan')) return GroupException.noProfile.message;
     if (message.contains('niet ingelogd')) return 'Nog niet aangemeld. Probeer het opnieuw.';
     return 'Er ging iets mis op de server. Probeer het opnieuw.';
   }

@@ -126,6 +126,9 @@ class GroupException implements Exception {
   static const offline = GroupException('Geen bereik. Probeer het opnieuw als je verbinding hebt.');
   static const notConfigured = GroupException('Groepen zijn niet ingesteld in deze versie van de app.');
 
+  /// The server has no profile for this account (e.g. it was reset).
+  static const noProfile = GroupException('Kies eerst een naam.');
+
   @override
   String toString() => message;
 }

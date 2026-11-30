@@ -80,6 +80,19 @@ void main() {
       expect(c.members.map((m) => m.name), unorderedEquals(['Tim', 'Leon']));
     });
 
+    test('server lost the profile (database reset): it is sent again and create works', () async {
+      final backend = FakeGroupBackend();
+      // The phone thinks the profile is on the server, but the server has none.
+      final settings = MemorySettingsStore(profile: leon, profileSynced: true);
+      final c = await groupController(backend: backend, settings: settings);
+
+      expect(await c.create(name: 'Flachau 2027', areaId: 'ssz'), isTrue, reason: c.error);
+      expect(c.error, isNull);
+      expect(backend.profiles['me'], leon);
+      expect(settings.profileSynced, isTrue);
+      expect(c.members.map((m) => m.name), ['Leon']);
+    });
+
     test('unknown or malformed code gives a Dutch error and keeps no group', () async {
       final backend = FakeGroupBackend();
       final c = await groupController(backend: backend);

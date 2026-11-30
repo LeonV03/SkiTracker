@@ -10,7 +10,7 @@ Supabase is de gratis backend: anonieme inlog, de Postgres-database en Realtime 
 | Realtime-verbindingen | 200 tegelijk | Maximaal 8, alleen met kaart open |
 | Realtime-berichten | 2 miljoen per maand | Ruim genoeg, ook voor een hele week |
 | Database | 500 MB | Alleen samenvattingen, geen GPS-punten |
-| Projecten | 2 actieve projecten | Eén voor testen, één live |
+| Projecten | 2 actieve projecten | Eén (SkiTracker); testen gebeurt lokaal |
 | Slaapstand | Na 1 week zonder activiteit | Zie hieronder |
 
 Bronnen: [Supabase pricing](https://supabase.com/pricing), [Anonymous sign-ins](https://supabase.com/docs/guides/auth/auth-anonymous), [Realtime limits](https://supabase.com/docs/guides/realtime/limits).
@@ -84,5 +84,4 @@ Codes gebruiken geen tekens die op elkaar lijken (geen 0/O, 1/I/L).
 | Omgeving | Hoe |
 | --- | --- |
 | Lokaal | `supabase start` (Supabase CLI met Docker Desktop). Anonieme inlog staat aan in `supabase/config.jsonc` (`"enable_anonymous_sign_ins": true`) |
-| Test in de cloud | Gratis project `skitracker-test`, `supabase link` en `supabase db push` |
-| Live | Gratis project `skitracker-live`, alleen migraties via `supabase db push` |
+| Cloud (live) | Het bestaande gratis project **SkiTracker**. Alleen migraties via `supabase link` en `supabase db push`. Testen gebeurt lokaal, dus een tweede project is niet nodig |

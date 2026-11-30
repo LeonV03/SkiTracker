@@ -17,7 +17,7 @@ De repo moet **openbaar** zijn: anders kunnen vrienden zonder GitHub-account de 
 
 ### 1. Supabase-project
 
-1. Maak op [supabase.com](https://supabase.com) een gratis project, regio Frankfurt (of een andere EU-regio).
+1. Gebruik het bestaande gratis project **SkiTracker** op [supabase.com](https://supabase.com). Testen gebeurt lokaal (Docker), dus één cloudproject is genoeg.
 2. Authentication › Sign In / Providers › zet **Anonymous sign-ins** aan.
 3. Zet de database klaar (vanaf de projectmap):
    ```bash

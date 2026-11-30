@@ -64,6 +64,25 @@ void main() {
     expect((await a.members(g.id)).map((m) => m.name), ['Leon']);
   }, skip: skip);
 
+  test('account gone on the server (database reset): saving the profile starts a fresh one', () async {
+    final a = phone();
+    final oldId = await a.ensureSignedIn();
+    // Delete the user as `supabase db reset` would; needs the local Docker database.
+    final deleted = await Process.run('docker', [
+      'exec', 'supabase_db_skitracker', 'psql', '-U', 'postgres', '-c', "delete from auth.users where id = '$oldId'",
+    ]);
+    if (deleted.exitCode != 0) {
+      markTestSkipped('local database container not available');
+      return;
+    }
+
+    await a.saveProfile(const Profile(name: 'Leon', color: '#7DD3FC'));
+    final newId = await a.ensureSignedIn();
+    expect(newId, isNot(oldId));
+    final g = await a.createGroup(name: 'Na reset', areaId: 'snow-space-salzburg');
+    expect((await a.members(g.id)).map((m) => m.name), ['Leon']);
+  }, skip: skip);
+
   test('live sharing, runs and the leaderboard', () async {
     final a = phone(), b = phone(), outsider = phone();
     final idA = await a.ensureSignedIn();
@@ -79,7 +98,8 @@ void main() {
     final seen = <LivePosition>[];
     final removed = <String>[];
     final stop = await a.watchLivePositions(g.id, seen.add, onRemove: removed.add);
-    await Future<void>.delayed(const Duration(seconds: 2)); // let the channel join
+    // Let the channel join; under load (full test run) 2 s was sometimes too short.
+    await Future<void>.delayed(const Duration(seconds: 5));
 
     final at = DateTime.now().toUtc();
     await b.upsertLivePosition(LivePosition(
@@ -90,7 +110,7 @@ void main() {
     expect((await a.livePositions(g.id)).single.status, LiveStatus.piste, reason: 'one row per person');
     expect(await outsider.livePositions(g.id), isEmpty, reason: 'RLS');
 
-    for (var i = 0; i < 50 && seen.length < 2; i++) {
+    for (var i = 0; i < 100 && seen.length < 2; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 100));
     }
     expect(seen.map((p) => p.userId).toSet(), {idB});
@@ -99,7 +119,7 @@ void main() {
     // Pausing hides B and tells A.
     await b.setSharing(g.id, false);
     expect(await a.livePositions(g.id), isEmpty);
-    for (var i = 0; i < 50 && removed.isEmpty; i++) {
+    for (var i = 0; i < 100 && removed.isEmpty; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 100));
     }
     expect(removed, [idB]);
