@@ -7,7 +7,7 @@ import '../../widgets/format.dart';
 import 'friends_controller.dart';
 import 'leaderboard_controller.dart';
 
-/// Tabs Snelheid / Km / Hoogte / Schnaps with one row per member (design screen 5).
+/// Tabs Snelheid / Km / Hoogte with one row per member (design screen 5).
 class LeaderboardView extends StatelessWidget {
   const LeaderboardView({
     super.key,
@@ -26,7 +26,6 @@ class LeaderboardView extends StatelessWidget {
         LeaderboardMetric.speed => kmh(r.topSpeedKmh),
         LeaderboardMetric.km => km(r.distanceKm * 1000),
         LeaderboardMetric.vertical => metres(r.verticalM),
-        LeaderboardMetric.schnaps => '${r.schnaps}x',
       };
 
   @override

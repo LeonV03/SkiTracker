@@ -18,7 +18,7 @@ Donkere UI (zuinig op OLED-schermen, rustig in de sneeuw), sneeuwwitte kaart, ij
 | Accent | `#7DD3FC` | IJsblauw: knoppen, actief menu, topwaarden |
 | Accent op kaart | `#0284C7` | Jouw positie op de witte kaart |
 | Kaart | `#F4F8FB` | Sneeuw, met reliëfschaduw |
-| Hut | `#7C4A1E` | Hutten en de schnaps-knop |
+| Hut | `#7C4A1E` | Hutten |
 | Opname | `#EF4444` | Rode stip "neemt op" |
 | Goed | `#6EE7A0` op `#12351F` | "Offline klaar", delen aan |
 
@@ -32,7 +32,7 @@ Lettertypen: Space Grotesk voor koppen en grote getallen, Inter voor tekst. Beid
 2. **Skigebieden**: Ski amadé-gebieden, downloaden met voortgang, "Offline klaar".
 3. **Kaart**: reliëf, pistes, liften, hutten, jij en je vrienden met status. Knop 3D. Paneel met snelheid, opnametijd, topsnelheid, hoogtemeters, runs.
 4. **Dag**: dagtotalen, hoogteprofiel met pauzes, laatste runs.
-5. **Groep**: code en QR, delen via WhatsApp, leaderboard (snelheid, km, hoogte, schnaps), delen pauzeren, +1 Schnaps.
+5. **Groep**: code en QR, delen via WhatsApp, leaderboard (snelheid, km, hoogte), delen pauzeren.
 
 ## Regels
 

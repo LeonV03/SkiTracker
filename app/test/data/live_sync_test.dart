@@ -12,7 +12,6 @@ import 'package:skitracker/data/remote/outbox_sync.dart';
 import 'package:skitracker/features/group/friends_controller.dart';
 import 'package:skitracker/features/group/group_controller.dart';
 import 'package:skitracker/features/group/leaderboard_controller.dart';
-import 'package:skitracker/features/group/schnaps_counter.dart';
 import 'package:skitracker/tracking/analysis/track_point.dart';
 import 'package:skitracker/tracking/location/gps_profile.dart';
 import 'package:skitracker/tracking/location/location_source.dart';
@@ -174,13 +173,7 @@ void main() {
       expect(outbox.pending, 0);
     });
 
-    test('schnaps and the sharing switch go through the queue', () async {
-      final counter = SchnapsCounter(db: db, outbox: outbox, now: () => now);
-      expect(await counter.add(), 1);
-      expect(await counter.add(), 2);
-      await outbox.flush(force: true);
-      expect(server.schnaps.length, 2);
-
+    test('the sharing switch goes through the queue', () async {
       await outbox.queueSharing('g1', false);
       await outbox.queueSharing('g1', true); // replaces the waiting one
       expect(outbox.pending, 1);
@@ -360,8 +353,8 @@ void main() {
 
   group('LeaderboardController', () {
     const rows = [
-      LeaderboardRow(userId: 'me', name: 'Leon', color: '#7DD3FC', topSpeedKmh: 81, distanceKm: 38.4, verticalM: 6120, runs: 20, schnaps: 2),
-      LeaderboardRow(userId: 'tim', name: 'Tim', color: '#3B82F6', topSpeedKmh: 87, distanceKm: 41.2, verticalM: 6480, runs: 22, schnaps: 1),
+      LeaderboardRow(userId: 'me', name: 'Leon', color: '#7DD3FC', topSpeedKmh: 81, distanceKm: 38.4, verticalM: 6620, runs: 20),
+      LeaderboardRow(userId: 'tim', name: 'Tim', color: '#3B82F6', topSpeedKmh: 87, distanceKm: 41.2, verticalM: 6480, runs: 22),
     ];
 
     test('sorts per metric and keeps the last result for offline', () async {
@@ -374,7 +367,7 @@ void main() {
 
       await board.refresh();
       expect(board.rows.first.name, 'Tim');
-      board.setMetric(LeaderboardMetric.schnaps);
+      board.setMetric(LeaderboardMetric.vertical);
       expect(board.rows.first.name, 'Leon');
       expect(server.lastBoardRange, (DateTime(2027, 1, 30), DateTime(2027, 1, 31)));
 

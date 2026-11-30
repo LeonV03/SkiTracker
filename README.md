@@ -5,7 +5,7 @@ Een gratis ski- en snowboardtracker voor Android (later iPhone), gemaakt voor va
 - **Geen inlog**: de telefoon is je account. Je kiest alleen een naam en een kleur.
 - **Werkt zonder bereik**: kaart, opname en statistieken werken volledig offline.
 - **Kaartpakket per skigebied**: thuis op wifi downloaden, daarna offline. Pistes, liften, hutten en reliëf.
-- **Groepen**: groep maken met een code of QR, vrienden live volgen, leaderboard en schnaps-teller.
+- **Groepen**: groep maken met een code of QR, vrienden live volgen en een leaderboard.
 - **Zuinig**: niet meer batterij dan een gewone skitracker-app.
 
 Eerste doel: klaar voor de vakantie in Flachau (Ski amadé, Snow Space Salzburg).

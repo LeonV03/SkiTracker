@@ -9,11 +9,10 @@ import '../../tracking/recorder.dart';
 import 'friends_controller.dart';
 import 'group_controller.dart';
 import 'leaderboard_controller.dart';
-import 'schnaps_counter.dart';
 
 /// Everything that shares with the group, wired together once in main.
 class LiveServices {
-  LiveServices._(this.outbox, this.friends, this.leaderboard, this.schnaps, this._sharer);
+  LiveServices._(this.outbox, this.friends, this.leaderboard, this._sharer);
 
   factory LiveServices({
     required AppDatabase db,
@@ -42,7 +41,6 @@ class LiveServices {
       outbox,
       FriendsController(db: db, group: group, backend: backend),
       LeaderboardController(group: group, settings: settings, backend: backend),
-      SchnapsCounter(db: db, outbox: outbox, recorder: recorder),
       sharer,
     );
   }
@@ -50,7 +48,6 @@ class LiveServices {
   final OutboxSync outbox;
   final FriendsController friends;
   final LeaderboardController leaderboard;
-  final SchnapsCounter schnaps;
   final LiveSharer? _sharer;
 
   /// After start, back in the foreground or pull to refresh.

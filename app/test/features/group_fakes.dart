@@ -93,7 +93,6 @@ class FakeGroupBackend implements GroupBackend, LiveBackend {
 
   /// Server-side runs by client id, as the `runs` table would hold them.
   final Map<String, Map<String, dynamic>> runs = {};
-  final Map<String, Map<String, dynamic>> schnaps = {};
   final Map<String, LivePosition> positions = {};
   final Map<String, bool> sharingByGroup = {};
   List<LeaderboardRow> board = const [];
@@ -124,14 +123,6 @@ class FakeGroupBackend implements GroupBackend, LiveBackend {
   Future<void> deleteRuns(List<String> clientIds) async {
     _live();
     clientIds.forEach(runs.remove);
-  }
-
-  @override
-  Future<void> insertSchnaps(List<Map<String, dynamic>> rows) async {
-    _live();
-    for (final r in rows) {
-      schnaps.putIfAbsent(r['client_id'] as String, () => r);
-    }
   }
 
   @override

@@ -27,7 +27,6 @@ class HomeShell extends StatefulWidget {
     this.onShare = shareViaWhatsApp,
     this.friends,
     this.leaderboard,
-    this.onSchnaps,
     this.onSync,
   });
 
@@ -37,7 +36,6 @@ class HomeShell extends StatefulWidget {
   final GroupController group;
   final FriendsController? friends;
   final LeaderboardController? leaderboard;
-  final Future<int> Function()? onSchnaps;
 
   /// Empty the outbox now (pull to refresh, back in the foreground).
   final Future<void> Function()? onSync;
@@ -115,7 +113,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 onShare: widget.onShare,
                 leaderboard: widget.leaderboard,
                 friends: widget.friends,
-                onSchnaps: widget.onSchnaps,
                 onRefresh: () async {
                   await widget.onSync?.call();
                   await widget.friends?.refresh();

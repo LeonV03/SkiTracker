@@ -49,7 +49,6 @@ Een gratis project gaat in slaapstand als het een week weinig gebruikt wordt. De
 | `group_members` | wie in welke groep, delen aan/uit | leden van die groep |
 | `live_positions` | één rij per persoon: positie, status, tijd | leden, alleen als delen aan staat |
 | `runs` | samenvatting per run | jezelf en mensen in dezelfde groep |
-| `schnaps` | tijd en hut | jezelf en mensen in dezelfde groep |
 
 ## Functies (RPC)
 
@@ -57,7 +56,7 @@ Een gratis project gaat in slaapstand als het een week weinig gebruikt wordt. De
 | --- | --- |
 | `create_group(name, area_id, starts_on, ends_on)` | Maakt een groep met een unieke code van 6 tekens en zet jou erin |
 | `join_group(code)` | Wordt lid met een code (spaties en kleine letters mogen) |
-| `leaderboard(group_id, from, to)` | Topsnelheid, km, hoogtemeters, runs en schnaps per lid |
+| `leaderboard(group_id, from, to)` | Topsnelheid, km, hoogtemeters en runs per lid |
 
 Codes gebruiken geen tekens die op elkaar lijken (geen 0/O, 1/I/L).
 
@@ -69,10 +68,10 @@ Codes gebruiken geen tekens die op elkaar lijken (geen 0/O, 1/I/L).
 - Let op: DELETE-berichten van Realtime zijn niet te filteren en gaan niet door RLS. Ze bevatten alleen de primaire sleutel (een anonieme `user_id`). De app negeert id's die niet in de groep zitten. Een rij wordt alleen gewist bij delen pauzeren of groep verlaten.
 - Delen pauzeren zet `group_members.sharing` uit en wist je rij in `live_positions`.
 
-## Runs, schnaps en leaderboard
+## Runs en leaderboard
 
-- Runs en schnaps gaan via de wachtrij (`app/lib/data/remote/outbox_sync.dart`). Runs met een `upsert` op `(user_id, client_id)`: een run die nog groeit wordt bijgewerkt. Daarvoor is de regel "eigen runs wijzigen" (`20261130000000_runs_update.sql`).
-- Schnaps met `ignoreDuplicates`: dubbel versturen telt niet dubbel.
+- Runs gaan via de wachtrij (`app/lib/data/remote/outbox_sync.dart`), met een `upsert` op `(user_id, client_id)`: een run die nog groeit wordt bijgewerkt. Daarvoor is de regel "eigen runs wijzigen" (`20261130000000_runs_update.sql`).
+- De schnaps-teller is eruit gehaald (`20261130100000_drop_schnaps.sql` wist de tabel en haalt hem uit het leaderboard).
 - Leaderboard: `leaderboard(group, from, to)` voor "Vandaag" (lokale kalenderdag) en "Hele vakantie" (`starts_on` t/m `ends_on` van de groep, of alles als die leeg zijn). Het laatste resultaat wordt op de telefoon bewaard.
 
 ## Sleutels

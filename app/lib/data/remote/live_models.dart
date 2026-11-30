@@ -68,7 +68,6 @@ class LeaderboardRow {
     required this.distanceKm,
     required this.verticalM,
     required this.runs,
-    required this.schnaps,
   });
 
   final String userId;
@@ -78,7 +77,6 @@ class LeaderboardRow {
   final double distanceKm;
   final double verticalM;
   final int runs;
-  final int schnaps;
 
   factory LeaderboardRow.fromJson(Map<String, dynamic> j) => LeaderboardRow(
         userId: j['user_id'] as String,
@@ -88,7 +86,6 @@ class LeaderboardRow {
         distanceKm: (j['distance_km'] as num?)?.toDouble() ?? 0,
         verticalM: (j['vertical_m'] as num?)?.toDouble() ?? 0,
         runs: (j['runs'] as num?)?.toInt() ?? 0,
-        schnaps: (j['schnaps'] as num?)?.toInt() ?? 0,
       );
 
   Map<String, dynamic> toJson() => {
@@ -99,7 +96,6 @@ class LeaderboardRow {
         'distance_km': distanceKm,
         'vertical_m': verticalM,
         'runs': runs,
-        'schnaps': schnaps,
       };
 }
 
@@ -112,9 +108,6 @@ abstract interface class LiveBackend {
   Future<void> upsertRuns(List<Map<String, dynamic>> runs);
 
   Future<void> deleteRuns(List<String> clientIds);
-
-  /// Insert, duplicates (same client_id) are ignored.
-  Future<void> insertSchnaps(List<Map<String, dynamic>> rows);
 
   Future<void> setSharing(String groupId, bool sharing);
 

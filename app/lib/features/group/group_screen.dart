@@ -29,7 +29,7 @@ Future<bool> shareViaWhatsApp(String text) async {
 }
 
 /// Group tab (design screen 5): create or join; then code, QR, leaderboard,
-/// location sharing and +1 Schnaps.
+/// and location sharing.
 class GroupScreen extends StatefulWidget {
   const GroupScreen({
     super.key,
@@ -39,7 +39,6 @@ class GroupScreen extends StatefulWidget {
     this.onShare = shareViaWhatsApp,
     this.leaderboard,
     this.friends,
-    this.onSchnaps,
     this.onRefresh,
   });
 
@@ -51,9 +50,6 @@ class GroupScreen extends StatefulWidget {
   final ShareHandler onShare;
   final LeaderboardController? leaderboard;
   final FriendsController? friends;
-
-  /// Adds a schnaps and returns today's count.
-  final Future<int> Function()? onSchnaps;
 
   /// Pull to refresh: send the queue and fetch everything again.
   final Future<void> Function()? onRefresh;
@@ -168,28 +164,7 @@ class _GroupScreenState extends State<GroupScreen> {
         for (final m in controller.members) _MemberRow(member: m, isMe: m.userId == controller.userId),
       ],
       const SizedBox(height: 16),
-      Row(
-        children: [
-          Expanded(child: _SharingSwitch(controller: controller)),
-          if (widget.onSchnaps != null) ...[
-            const SizedBox(width: 10),
-            SizedBox(
-              height: 52,
-              child: FilledButton(
-                onPressed: () => _schnaps(context),
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.hut,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-                ),
-                child: const Text('+1 Schnaps'),
-              ),
-            ),
-          ],
-        ],
-      ),
+      _SharingSwitch(controller: controller),
       const SizedBox(height: 24),
       _ProfileButton(controller: controller),
       const SizedBox(height: 8),
@@ -202,13 +177,6 @@ class _GroupScreenState extends State<GroupScreen> {
         ),
       ),
     ];
-  }
-
-  Future<void> _schnaps(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final today = await widget.onSchnaps!();
-    messenger.showSnackBar(SnackBar(content: Text('Proost! Vandaag $today ${today == 1 ? 'schnaps' : 'schnapsen'}.')));
-    unawaited(widget.leaderboard?.refresh());
   }
 
   Future<void> _share(BuildContext context, Group group) async {

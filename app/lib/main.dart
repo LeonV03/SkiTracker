@@ -112,7 +112,6 @@ class SkiTrackerApp extends StatelessWidget {
             group: group,
             friends: live?.friends,
             leaderboard: live?.leaderboard,
-            onSchnaps: live?.schnaps.add,
             onSync: live?.sync,
           ),
     );

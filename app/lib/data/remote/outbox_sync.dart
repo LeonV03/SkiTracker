@@ -11,7 +11,7 @@ import 'live_models.dart';
 /// Empties the outbox when there is a connection (docs/ARCHITECTUUR.md).
 ///
 /// Everything is stored on the phone first. Sending twice is safe: the server
-/// keys runs and schnaps on (user_id, client_id). Without signal it does not
+/// keys runs on (user_id, client_id). Without signal it does not
 /// keep trying: the wait grows 1, 2, 5, 10 minutes (docs/BATTERIJ.md).
 class OutboxSync extends ChangeNotifier {
   OutboxSync({
@@ -35,7 +35,6 @@ class OutboxSync extends ChangeNotifier {
 
   static const kindRunUpsert = 'run_upsert';
   static const kindRunDelete = 'run_delete';
-  static const kindSchnaps = 'schnaps';
   static const kindSharing = 'sharing';
 
   DateTime? retryAt;
@@ -69,21 +68,6 @@ class OutboxSync extends ChangeNotifier {
     for (final gone in synced.keys.where((id) => !current.contains(id))) {
       await db.enqueue(kindRunDelete, gone, jsonEncode({'recording': recordingId}), now: _now());
     }
-    await _refreshCount();
-  }
-
-  Future<void> queueSchnaps(SchnapsRow s) async {
-    await db.enqueue(
-      kindSchnaps,
-      s.clientId,
-      jsonEncode({
-        'client_id': s.clientId,
-        'at': DateTime.fromMillisecondsSinceEpoch(s.atMs, isUtc: true).toIso8601String(),
-        'hut_osm_id': s.hutOsmId,
-        'hut_name': s.hutName,
-      }),
-      now: _now(),
-    );
     await _refreshCount();
   }
 
@@ -143,9 +127,6 @@ class OutboxSync extends ChangeNotifier {
         for (final i in batch) {
           await db.forgetSyncedRun(i.key);
         }
-      });
-      await _send(of(kindSchnaps), (batch) async {
-        await b.insertSchnaps([for (final i in batch) _inner(i)]);
       });
       for (final i in of(kindSharing)) {
         await _send([i], (batch) => b.setSharing(i.key, _inner(i)['sharing'] as bool));

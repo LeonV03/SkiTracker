@@ -112,16 +112,6 @@ class SupabaseGroupBackend implements GroupBackend, LiveBackend {
       });
 
   @override
-  Future<void> insertSchnaps(List<Map<String, dynamic>> rows) => _guard(() async {
-        if (rows.isEmpty) return;
-        await _client.from('schnaps').upsert(
-          [for (final r in rows) {...r, 'user_id': _uid}],
-          onConflict: 'user_id,client_id',
-          ignoreDuplicates: true,
-        );
-      });
-
-  @override
   Future<void> setSharing(String groupId, bool sharing) => _guard(() async {
         await _client
             .from('group_members')

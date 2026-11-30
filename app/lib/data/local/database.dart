@@ -57,7 +57,7 @@ class Runs extends Table {
 class Outbox extends Table {
   IntColumn get id => integer().autoIncrement()();
 
-  /// run_upsert, run_delete, schnaps, sharing.
+  /// run_upsert, run_delete, sharing.
   TextColumn get kind => text()();
 
   /// What the message is about, e.g. the run's client id. Unique per kind.
@@ -102,22 +102,12 @@ class FriendsCache extends Table {
   Set<Column> get primaryKey => {userId};
 }
 
-/// +1 Schnaps, sent to the group via the outbox.
-@DataClassName('SchnapsRow')
-class SchnapsLog extends Table {
-  IntColumn get id => integer().autoIncrement()();
-  TextColumn get clientId => text().unique()();
-  IntColumn get atMs => integer()();
-  TextColumn get hutOsmId => text().nullable()();
-  TextColumn get hutName => text().nullable()();
-}
-
-@DriftDatabase(tables: [Recordings, TrackPoints, Runs, Outbox, SyncedRuns, FriendsCache, SchnapsLog])
+@DriftDatabase(tables: [Recordings, TrackPoints, Runs, Outbox, SyncedRuns, FriendsCache])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _open());
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -126,7 +116,11 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(outbox);
             await m.createTable(syncedRuns);
             await m.createTable(friendsCache);
-            await m.createTable(schnapsLog);
+          }
+          if (from < 3) {
+            // The schnaps counter was removed (v2 had a schnaps_log table).
+            await customStatement('DROP TABLE IF EXISTS schnaps_log');
+            await customStatement("DELETE FROM outbox WHERE kind = 'schnaps'");
           }
         },
       );
@@ -270,16 +264,4 @@ class AppDatabase extends _$AppDatabase {
   Future<void> keepFriends(String groupId, Set<String> userIds) => (delete(friendsCache)
         ..where((f) => f.groupId.equals(groupId).not() | f.userId.isNotIn(userIds)))
       .go();
-
-  // ── Schnaps ─────────────────────────────────────────────────
-
-  Future<void> addSchnaps(SchnapsLogCompanion row) => into(schnapsLog).insert(row);
-
-  Future<int> schnapsSince(DateTime from) async {
-    final count = schnapsLog.id.count();
-    final q = selectOnly(schnapsLog)
-      ..addColumns([count])
-      ..where(schnapsLog.atMs.isBiggerOrEqualValue(from.millisecondsSinceEpoch));
-    return (await q.getSingle()).read(count) ?? 0;
-  }
 }

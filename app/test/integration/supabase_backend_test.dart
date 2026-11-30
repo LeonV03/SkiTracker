@@ -64,7 +64,7 @@ void main() {
     expect((await a.members(g.id)).map((m) => m.name), ['Leon']);
   }, skip: skip);
 
-  test('live sharing, runs, schnaps and the leaderboard', () async {
+  test('live sharing, runs and the leaderboard', () async {
     final a = phone(), b = phone(), outsider = phone();
     final idA = await a.ensureSignedIn();
     final idB = await b.ensureSignedIn();
@@ -122,20 +122,12 @@ void main() {
     await b.deleteRuns(['r2']);
     await a.upsertRuns([run('a1', 900)..['top_speed_kmh'] = 60.0]);
 
-    await b.insertSchnaps([
-      {'client_id': 's1', 'at': at.toIso8601String(), 'hut_name': 'Gamskogelhütte'},
-    ]);
-    await b.insertSchnaps([
-      {'client_id': 's1', 'at': at.toIso8601String(), 'hut_name': 'Gamskogelhütte'},
-    ]); // duplicate is ignored
-
     final board = await a.leaderboard(g.id, at.subtract(const Duration(hours: 2)), at.add(const Duration(hours: 1)));
     final tim = board.firstWhere((r) => r.userId == idB);
     final leon = board.firstWhere((r) => r.userId == idA);
     expect(tim.runs, 1);
     expect(tim.distanceKm, closeTo(1.5, 0.001));
     expect(tim.topSpeedKmh, closeTo(72.5, 0.01));
-    expect(tim.schnaps, 1);
     expect(leon.topSpeedKmh, closeTo(60, 0.01));
     expect(await outsider.leaderboard(g.id, at.subtract(const Duration(hours: 2)), at), isEmpty, reason: 'RLS');
 

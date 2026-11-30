@@ -20,8 +20,7 @@ enum LeaderboardPeriod {
 enum LeaderboardMetric {
   speed('Snelheid'),
   km('Km'),
-  vertical('Hoogte'),
-  schnaps('Schnaps');
+  vertical('Hoogte');
 
   const LeaderboardMetric(this.label);
 
@@ -31,7 +30,6 @@ enum LeaderboardMetric {
         speed => r.topSpeedKmh,
         km => r.distanceKm,
         vertical => r.verticalM,
-        schnaps => r.schnaps.toDouble(),
       };
 }
 

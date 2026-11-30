@@ -45,7 +45,7 @@ lib/
 │   ├── areas/         gebieden kiezen en downloaden
 │   ├── map/           live kaart en paneel
 │   ├── day/           dagoverzicht
-│   ├── group/         groep, leaderboard, schnaps
+│   ├── group/         groep, leaderboard
 │   └── settings/      batterijmodus, delen, gegevens
 └── widgets/           gedeelde onderdelen
 ```
@@ -57,9 +57,8 @@ lib/
 | track_points | tijd, lat, lon, gps_alt, baro_alt, snelheid, nauwkeurigheid, profiel | Nee |
 | segments | start, eind, type (lift / afdaling / pauze / hut), lift_ref, piste_ref | Nee |
 | runs | client_id, start, eind, piste, moeilijkheid, afstand, hoogtemeters, topsnelheid | Ja |
-| schnaps_log | client_id, tijd, hut_naam | Ja |
 | friends_cache | user_id, groep, naam, kleur, laatste positie, status, tijd | Komt van server |
-| outbox | id, soort (`run_upsert`, `run_delete`, `schnaps`, `sharing`), sleutel, payload (JSON), pogingen. Eén rij per soort + sleutel: een nieuwere versie vervangt de wachtende | Wordt geleegd |
+| outbox | id, soort (`run_upsert`, `run_delete`, `sharing`), sleutel, payload (JSON), pogingen. Eén rij per soort + sleutel: een nieuwere versie vervangt de wachtende | Wordt geleegd |
 | synced_runs | client_id, opname, payload zoals de server hem heeft | Nee: onthoudt wat al verstuurd is, zodat alleen gewijzigde runs opnieuw gaan |
 | profiel, actieve groep | Geen tabel: `shared_preferences` (`data/local/settings_store.dart`) | Profiel ja, groep komt van server |
 | areas | Geen tabel: de map `areas/<id>-v<versie>/` met `manifest.json` is de bron (zie hieronder) | Nee |

@@ -168,11 +168,11 @@ void main() {
       ));
     }
 
-    testWidgets('leaderboard tabs, sharing switch and +1 Schnaps', (tester) async {
+    testWidgets('leaderboard tabs and sharing switch', (tester) async {
       final backend = FakeGroupBackend()
         ..board = const [
-          LeaderboardRow(userId: 'me', name: 'Leon', color: '#7DD3FC', topSpeedKmh: 81, distanceKm: 38.4, verticalM: 6120, runs: 20, schnaps: 2),
-          LeaderboardRow(userId: 'tim', name: 'Tim', color: '#3B82F6', topSpeedKmh: 87.4, distanceKm: 41.2, verticalM: 6480, runs: 22, schnaps: 1),
+          LeaderboardRow(userId: 'me', name: 'Leon', color: '#7DD3FC', topSpeedKmh: 81, distanceKm: 38.4, verticalM: 6620, runs: 20),
+          LeaderboardRow(userId: 'tim', name: 'Tim', color: '#3B82F6', topSpeedKmh: 87.4, distanceKm: 41.2, verticalM: 6480, runs: 22),
         ];
       final settings = MemorySettingsStore(profile: leon);
       final c = await groupController(backend: backend, settings: settings);
@@ -180,7 +180,6 @@ void main() {
       final board = LeaderboardController(group: c, settings: settings, backend: backend);
       final shared = <bool>[];
       c.onSharingChanged = (_, on) async => shared.add(on);
-      var schnaps = 0;
 
       tester.view.physicalSize = const Size(390 * 3, 1400 * 3);
       tester.view.devicePixelRatio = 3;
@@ -193,7 +192,6 @@ void main() {
             areaId: 'ssz',
             areaName: (_) => 'Snow Space Salzburg',
             leaderboard: board,
-            onSchnaps: () async => ++schnaps,
           ),
         ),
       ));
@@ -204,9 +202,8 @@ void main() {
       final rowsTop = tester.getTopLeft(find.text('Tim')).dy;
       expect(rowsTop, lessThan(tester.getTopLeft(find.text('Leon (jij)')).dy), reason: 'Tim is faster');
 
-      await tester.tap(find.text('Schnaps'));
+      await tester.tap(find.text('Hoogte'));
       await tester.pump();
-      expect(find.text('2x'), findsOneWidget);
       expect(tester.getTopLeft(find.text('Leon (jij)')).dy, lessThan(tester.getTopLeft(find.text('Tim')).dy));
 
       await tester.tap(find.text('Km'));
@@ -218,11 +215,7 @@ void main() {
       expect(find.text('Locatie delen: gepauzeerd'), findsOneWidget);
       expect(shared, [false]);
       expect(settings.sharing, isFalse);
-
-      await tester.tap(find.text('+1 Schnaps'));
-      await tester.pumpAndSettle();
-      expect(schnaps, 1);
-      expect(find.text('Proost! Vandaag 1 schnaps.'), findsOneWidget);
+      expect(find.textContaining('Schnaps'), findsNothing);
     });
 
     testWidgets('create a group, then see code, QR and members', (tester) async {

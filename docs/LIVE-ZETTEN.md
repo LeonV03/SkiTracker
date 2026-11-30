@@ -52,7 +52,7 @@ Voor deze winter in Nederland verandert er nog niets. Maak voor volgend jaar een
 
 | Route | Kosten | Wat kan | Nadeel |
 | --- | --- | --- | --- |
-| Web-versie (aanrader voor nu) | Gratis | Vrienden met iPhone volgen live, zien het leaderboard, tikken +1 Schnaps, uploaden een GPX | Geen eigen opname op de achtergrond |
+| Web-versie (aanrader voor nu) | Gratis | Vrienden met iPhone volgen live, zien het leaderboard, uploaden een GPX | Geen eigen opname op de achtergrond |
 | Gratis Apple ID + Xcode | Gratis, maar een Mac nodig | De echte app op je eigen iPhone | Verloopt na 7 dagen, niet te delen met anderen |
 | Apple Developer Program | Betaald, per jaar | TestFlight naar vrienden, later App Store | Kost geld, Mac of cloud-build nodig |
 

@@ -29,7 +29,7 @@ Fase 0 tot en met 5 zijn nodig voor de vakantie. Fase 6 is extra.
 | 3. Opname en analyse | Zuinige GPS-opname, runs/lift/pauze herkennen, dagoverzicht | Testdag uit `testdata/` geeft de juiste runs en snelheden |
 | 4. Groep | Anonieme inlog, groep maken en joinen, live posities, leaderboard | Twee telefoons (of emulator + telefoon) zien elkaar |
 | 5. Live | Live Supabase-project, ondertekende APK, delen met vrienden | Vrienden installeren via een link en zien de groep |
-| 6. Extra's | 3D-terugblik, schnaps-regels, huttenkoning, web-versie voor iPhone, dagbericht | Naar wens |
+| 6. Extra's | 3D-terugblik, huttenkoning, web-versie voor iPhone, dagbericht | Naar wens |
 
 Belangrijk controlemoment na fase 3: neem thuis een wandeling of fietstocht op en controleer afstand, hoogte en batterij.
 
