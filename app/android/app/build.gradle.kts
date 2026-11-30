@@ -1,8 +1,22 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// Release signing (docs/LIVE-ZETTEN.md): android/key.properties on the PC, or
+// environment variables in the GitHub Action. Neither is in Git.
+val keyProperties = Properties().apply {
+    val file = rootProject.file("key.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
+fun signingValue(property: String, env: String): String? =
+    System.getenv(env)?.takeIf { it.isNotBlank() } ?: keyProperties.getProperty(property)
+
+val releaseStoreFile = signingValue("storeFile", "SKITRACKER_KEYSTORE_PATH")
 
 android {
     namespace = "nl.skitracker.skitracker"
@@ -31,11 +45,23 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (releaseStoreFile != null) {
+            create("release") {
+                storeFile = file(releaseStoreFile)
+                storePassword = signingValue("storePassword", "SKITRACKER_KEYSTORE_PASSWORD")
+                keyAlias = signingValue("keyAlias", "SKITRACKER_KEY_ALIAS") ?: "upload"
+                keyPassword = signingValue("keyPassword", "SKITRACKER_KEY_PASSWORD")
+                    ?: signingValue("storePassword", "SKITRACKER_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Without a release key (fresh clone) the debug key is used, so
+            // `flutter run --release` still works. Such an APK cannot update a real one.
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 }

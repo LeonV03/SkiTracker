@@ -70,6 +70,7 @@ jobs:
           VERSION="${GITHUB_REF_NAME#v}"
           flutter build apk --release \
             --dart-define-from-file=../env/prod.json \
+            --target-platform android-arm,android-arm64 \
             --build-name="$VERSION" --build-number="${{ github.run_number }}"
           cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/SkiTracker.apk"
 
