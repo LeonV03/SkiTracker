@@ -1,0 +1,82 @@
+# Builds the signed APK when you push a tag like v1.0.0 and puts it in a
+# GitHub Release as SkiTracker.apk (docs/LIVE-ZETTEN.md).
+#
+# Needed in Settings › Secrets and variables › Actions:
+#   ANDROID_KEYSTORE_BASE64    the upload keystore (.jks) as base64
+#   ANDROID_KEYSTORE_PASSWORD  its password (store and key)
+#   SUPABASE_URL               https://<project>.supabase.co
+#   SUPABASE_PUBLISHABLE_KEY   sb_publishable_... (never the secret key)
+name: Release APK
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+          cache: true
+
+      - name: Tests
+        working-directory: app
+        run: |
+          flutter pub get
+          flutter test
+
+      - name: Config and key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "::error::Secrets ontbreken, zie docs/LIVE-ZETTEN.md"; exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          cat > env/prod.json <<EOF
+          {
+            "APP_ENV": "prod",
+            "SUPABASE_URL": "$SUPABASE_URL",
+            "SUPABASE_PUBLISHABLE_KEY": "$SUPABASE_PUBLISHABLE_KEY",
+            "AREAS_INDEX_URL": "https://github.com/$REPO/releases/download/areas/areas.json",
+            "ENABLE_GPS_REPLAY": false,
+            "INVITE_URL": "https://github.com/$REPO/releases/latest/download/SkiTracker.apk"
+          }
+          EOF
+
+      - name: Build APK
+        working-directory: app
+        env:
+          SKITRACKER_KEYSTORE_PATH: ${{ runner.temp }}/upload.jks
+          SKITRACKER_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          SKITRACKER_KEY_ALIAS: upload
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          flutter build apk --release \
+            --dart-define-from-file=../env/prod.json \
+            --build-name="$VERSION" --build-number="${{ github.run_number }}"
+          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/SkiTracker.apk"
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/SkiTracker.apk" \
+            --title "SkiTracker $GITHUB_REF_NAME" --latest \
+            --notes "Download **SkiTracker.apk** op je Android-telefoon en open het bestand. Sta installeren uit deze bron één keer toe."

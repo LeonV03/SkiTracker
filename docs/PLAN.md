@@ -14,7 +14,7 @@ SkiTracker is een gratis Android-app die zonder inlog en zonder bereik werkt. Je
 | Weinig batterij | GPS past zich aan (piste, lift, stilstand), zuinig delen | [BATTERIJ.md](BATTERIJ.md) |
 | 3D-gevoel | Reliëfschaduw op de live kaart, aparte 3D-terugblik | [KAART-EN-3D.md](KAART-EN-3D.md) |
 | Testen op de PC | Chrome, Android-emulator met GPX-route, lokale Supabase | [TESTEN.md](TESTEN.md) |
-| Live zetten en delen | APK via GitHub Releases + Obtainium, Supabase live-project | [LIVE-ZETTEN.md](LIVE-ZETTEN.md) |
+| Live zetten en delen | Eén APK-link via GitHub Releases in het WhatsApp-bericht, Supabase-project in de cloud | [LIVE-ZETTEN.md](LIVE-ZETTEN.md) |
 | iPhone | Eerst web-versie om mee te kijken, later een echte app | [LIVE-ZETTEN.md](LIVE-ZETTEN.md) |
 
 ## Fases
