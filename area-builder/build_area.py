@@ -3,6 +3,8 @@
     python build_area.py --area snow-space-salzburg
     python build_area.py --area snow-space-salzburg --only osm     # just GeoJSON
     python build_area.py --area snow-space-salzburg --refresh      # ignore Overpass cache
+    python build_area.py --area snow-space-salzburg --osm-from ../testdata/snow-space-salzburg
+                                                                    # Overpass down: reuse GeoJSON
 
 Result in output/: <id>-v<version>.zip and areas.json. Serve that folder with
 `python -m http.server 8000` to test the app against it.
@@ -13,6 +15,8 @@ import argparse
 import json
 import shutil
 import sys
+from collections import Counter
+from pathlib import Path
 
 from skibuild import overpass, package, pmtiles_tool
 from skibuild.config import OUTPUT_DIR, ROOT, load_areas
@@ -35,6 +39,44 @@ def build_osm(area, work_dir, use_cache: bool) -> tuple[tuple, dict]:
         (work_dir / f"{name}.geojson").write_text(
             json.dumps(fc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     return bbox, parsed.stats()
+
+
+def osm_from_dir(area, source_dir, work_dir) -> tuple[tuple, dict]:
+    """Reuse pistes/lifts/huts GeoJSON from an earlier build (e.g. testdata/) when Overpass is down."""
+    print(f"[1-2/5] pistes, liften en hutten uit {source_dir} (geen Overpass)")
+    work_dir.mkdir(parents=True, exist_ok=True)
+    collections = {}
+    for name in ("pistes", "lifts", "huts"):
+        src = source_dir / f"{name}.geojson"
+        collections[name] = json.loads(src.read_text(encoding="utf-8"))
+        shutil.copy(src, work_dir / f"{name}.geojson")
+
+    points: list[tuple[float, float]] = []
+
+    def walk(c):
+        if isinstance(c[0], (int, float)):
+            points.append((c[0], c[1]))
+        else:
+            for x in c:
+                walk(x)
+
+    for fc in collections.values():
+        for f in fc["features"]:
+            walk(f["geometry"]["coordinates"])
+    raw_bbox = (min(p[0] for p in points), min(p[1] for p in points),
+                max(p[0] for p in points), max(p[1] for p in points))
+    bbox = pad_bbox(raw_bbox, area.padding_km)
+    print(f"      bbox {bbox} (incl. {area.padding_km} km marge)")
+
+    pistes, lifts = collections["pistes"]["features"], collections["lifts"]["features"]
+    stats = {
+        "pistes": len(pistes),
+        "pistes_per_class": dict(sorted(Counter(f["properties"]["class"] for f in pistes).items())),
+        "lifts": len(lifts),
+        "lift_types": dict(sorted(Counter(f["properties"]["type"] for f in lifts).items())),
+        "huts": len(collections["huts"]["features"]),
+    }
+    return bbox, stats
 
 
 def build_tiles(work_dir, bbox) -> str:
@@ -77,11 +119,16 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--area", required=True, choices=sorted(areas))
     ap.add_argument("--only", choices=["osm"], help="alleen deze stap uitvoeren")
     ap.add_argument("--refresh", action="store_true", help="Overpass-cache negeren")
+    ap.add_argument("--osm-from", metavar="MAP",
+                    help="pistes/liften/hutten-GeoJSON uit deze map gebruiken in plaats van Overpass")
     args = ap.parse_args(argv)
 
     area = areas[args.area]
     work_dir = OUTPUT_DIR / f"{area.id}-v{area.version}"
-    bbox, stats = build_osm(area, work_dir, use_cache=not args.refresh)
+    if args.osm_from:
+        bbox, stats = osm_from_dir(area, Path(args.osm_from), work_dir)
+    else:
+        bbox, stats = build_osm(area, work_dir, use_cache=not args.refresh)
     print_stats(stats)
     if args.only == "osm":
         return 0
