@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+﻿import 'package:material_ui/material_ui.dart';
 
 import '../../config/app_colors.dart';
 import '../../tracking/recorder.dart';
@@ -6,39 +6,72 @@ import '../../widgets/app_nav_bar.dart';
 import '../areas/areas_controller.dart';
 import '../areas/areas_screen.dart';
 import '../day/day_screen.dart';
+import '../group/group_controller.dart';
+import '../group/group_screen.dart';
 import '../map/map_screen.dart';
 import '../map/recording_launcher.dart';
+import '../welcome/welcome_screen.dart';
 
 /// Main screen with the bottom menu. Opens on the map when an area is downloaded.
+/// On the very first start it shows the welcome screen (name and color) first.
 class HomeShell extends StatefulWidget {
   const HomeShell({
     super.key,
     required this.areas,
     required this.recorder,
     required this.launcher,
+    required this.group,
     this.mapBuilder,
+    this.onShare = shareViaWhatsApp,
   });
 
   final AreasController areas;
   final Recorder recorder;
   final RecordingLauncher launcher;
+  final GroupController group;
 
   /// Replaced in widget tests: the real map needs a platform view.
   final Widget Function(BuildContext context, AreaState area)? mapBuilder;
+  final ShareHandler onShare;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   AppTab? _tab;
   String? _areaId;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Back in the foreground: maybe there is a connection again.
+    if (state == AppLifecycleState.resumed) widget.group.sync();
+  }
+
+  String? _areaName(String? id) => widget.areas.areas.where((a) => a.id == id).firstOrNull?.name;
+
+  @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: widget.areas,
+      listenable: Listenable.merge([widget.areas, widget.group]),
       builder: (context, _) {
+        if (!widget.group.loaded) return const Scaffold(body: SizedBox.shrink());
+        if (widget.group.needsProfile) {
+          return WelcomeScreen(onSave: widget.group.saveProfile);
+        }
+
         final ready = widget.areas.areas.where((a) => a.canOpen).toList();
         final tab = _tab ?? (ready.isEmpty ? AppTab.areas : AppTab.map);
         final area = ready.where((a) => a.id == _areaId).firstOrNull ?? ready.firstOrNull;
@@ -55,11 +88,13 @@ class _HomeShellState extends State<HomeShell> {
                       recorder: widget.recorder,
                       onStartRecording: () => widget.launcher.start(context, area.installed!),
                     )),
-            AppTab.day => DayScreen(
-                recorder: widget.recorder,
-                areaName: (id) => widget.areas.areas.where((a) => a.id == id).firstOrNull?.name,
+            AppTab.day => DayScreen(recorder: widget.recorder, areaName: _areaName),
+            AppTab.group => GroupScreen(
+                controller: widget.group,
+                areaId: area?.id,
+                areaName: _areaName,
+                onShare: widget.onShare,
               ),
-            AppTab.group => const _ComingSoon(title: 'Groep', text: 'Hier volg je straks je vrienden en het leaderboard.'),
             AppTab.areas => AreasScreen(
                 controller: widget.areas,
                 onOpenMap: (id) => setState(() {
@@ -99,31 +134,6 @@ class _NoMap extends StatelessWidget {
               FilledButton(onPressed: onChoose, child: const Text('Kies een gebied')),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ComingSoon extends StatelessWidget {
-  const _ComingSoon({required this.title, required this.text});
-
-  final String title;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title,
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 8),
-            Text(text, style: const TextStyle(fontSize: 15, color: AppColors.textSoft)),
-          ],
         ),
       ),
     );

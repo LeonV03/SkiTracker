@@ -1,0 +1,239 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+import 'package:skitracker/config/app_theme.dart';
+import 'package:skitracker/data/local/settings_store.dart';
+import 'package:skitracker/data/remote/group_models.dart';
+import 'package:skitracker/features/group/group_controller.dart';
+import 'package:skitracker/features/group/group_screen.dart';
+
+import 'group_fakes.dart';
+
+const tim = Profile(name: 'Tim', color: '#3B82F6');
+
+void main() {
+  group('GroupCode', () {
+    test('accepts spaces, dashes and lower case', () {
+      expect(GroupCode.normalize(' k7q 4zm '), 'K7Q4ZM');
+      expect(GroupCode.normalize('K7Q-4ZM'), 'K7Q4ZM');
+      expect(GroupCode.isValid('k7q 4zm'), isTrue);
+    });
+
+    test('rejects wrong length and look-alike characters', () {
+      expect(GroupCode.isValid('K7Q4Z'), isFalse);
+      expect(GroupCode.isValid('K7Q4ZMX'), isFalse);
+      for (final c in ['0', 'O', '1', 'I', 'L']) {
+        expect(GroupCode.isValid('K7Q4Z$c'), isFalse, reason: c);
+      }
+    });
+
+    test('formats in two halves', () {
+      expect(GroupCode.format('K7Q4ZM'), 'K7Q 4ZM');
+      expect(GroupCode.format('abc'), 'ABC');
+    });
+
+    test('alphabet matches the migration', () {
+      expect(GroupCode.alphabet, 'ABCDEFGHJKMNPQRSTUVWXYZ23456789');
+    });
+  });
+
+  test('invite text has name, readable code and optional download link', () {
+    const g = Group(id: 'g', code: 'K7Q4ZM', name: 'Flachau 2027', areaId: 'ssz');
+    final plain = inviteText(g);
+    expect(plain, contains('"Flachau 2027"'));
+    expect(plain, contains('Groepscode: K7Q 4ZM'));
+    expect(plain, isNot(contains('downloaden')));
+    expect(inviteText(g, inviteUrl: 'https://example.org/ski'), contains('App downloaden: https://example.org/ski'));
+  });
+
+  test('group dates survive the local store as plain dates', () {
+    final g = Group.fromJson(
+        {'id': 'g', 'code': 'K7Q4ZM', 'name': 'X', 'area_id': 'ssz', 'starts_on': '2027-01-30', 'ends_on': null});
+    expect(g.toJson()['starts_on'], '2027-01-30');
+    expect(Group.fromJson(g.toJson()).startsOn, DateTime(2027, 1, 30));
+  });
+
+  group('GroupController', () {
+    test('creating a group sends the profile first and stores the group locally', () async {
+      final backend = FakeGroupBackend();
+      final settings = MemorySettingsStore(profile: leon);
+      final c = await groupController(backend: backend, settings: settings);
+
+      expect(await c.create(name: ' Flachau 2027 ', areaId: 'ssz'), isTrue);
+      expect(backend.profiles['me'], leon);
+      expect(settings.profileSynced, isTrue);
+      expect(c.group!.name, 'Flachau 2027');
+      expect(settings.group!.code, 'K7Q4ZM');
+      expect(c.members.map((m) => m.name), ['Leon']);
+      expect(c.userId, 'me');
+    });
+
+    test('joining works with a sloppy code and lists the members', () async {
+      final backend = FakeGroupBackend();
+      backend.addGroup('ABC234', 'Wagrain', members: {'tim': tim});
+      final c = await groupController(backend: backend);
+
+      expect(await c.join('abc 234'), isTrue);
+      expect(c.group!.name, 'Wagrain');
+      expect(c.members.map((m) => m.name), unorderedEquals(['Tim', 'Leon']));
+    });
+
+    test('unknown or malformed code gives a Dutch error and keeps no group', () async {
+      final backend = FakeGroupBackend();
+      final c = await groupController(backend: backend);
+
+      expect(await c.join('ZZZ999'), isFalse);
+      expect(c.error, 'Geen groep gevonden met deze code.');
+      expect(await c.join('12'), isFalse);
+      expect(c.error, contains('6 tekens'));
+      expect(c.group, isNull);
+    });
+
+    test('offline: create fails with a clear message, profile stays local', () async {
+      final backend = FakeGroupBackend()..offline = true;
+      final settings = MemorySettingsStore(profile: leon);
+      final c = await groupController(backend: backend, settings: settings);
+
+      await c.sync(); // must not throw
+      expect(await c.create(name: 'X', areaId: 'ssz'), isFalse);
+      expect(c.error, GroupException.offline.message);
+      expect(settings.profileSynced, isFalse);
+
+      backend.offline = false;
+      await c.sync();
+      expect(backend.profiles['me'], leon);
+      expect(settings.profileSynced, isTrue);
+    });
+
+    test('changing the profile uploads it again', () async {
+      final backend = FakeGroupBackend();
+      final c = await groupController(backend: backend);
+      await c.sync();
+      await c.saveProfile(tim);
+      expect(backend.profiles['me'], tim);
+    });
+
+    test('a saved group shows offline and is dropped when removed on the server', () async {
+      final backend = FakeGroupBackend();
+      final g = backend.addGroup('ABC234', 'Wagrain', members: {'me': leon});
+      final settings = MemorySettingsStore(profile: leon, group: g, profileSynced: true);
+      backend.offline = true;
+      final c = await groupController(backend: backend, settings: settings);
+      expect(c.group!.name, 'Wagrain');
+
+      await c.sync();
+      expect(c.group, isNotNull, reason: 'offline keeps the group');
+
+      backend.offline = false;
+      backend.memberships[g.id]!.remove('me');
+      await c.sync();
+      expect(c.group, isNull);
+      expect(settings.group, isNull);
+    });
+
+    test('leaving clears the group', () async {
+      final backend = FakeGroupBackend();
+      final c = await groupController(backend: backend);
+      await c.create(name: 'X', areaId: 'ssz');
+      expect(await c.leave(), isTrue);
+      expect(c.group, isNull);
+      expect(backend.memberships.values.first, isEmpty);
+    });
+
+    test('without Supabase configured nothing is sent and the user is told', () async {
+      final c = await groupController();
+      expect(c.hasBackend, isFalse);
+      expect(await c.join('ABC234'), isFalse);
+      expect(c.error, GroupException.notConfigured.message);
+    });
+  });
+
+  group('GroupScreen', () {
+    Future<void> pump(WidgetTester tester, GroupController c, {String? areaId = 'ssz', ShareHandler? onShare}) async {
+      tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.dark(),
+        home: Scaffold(
+          body: GroupScreen(
+            controller: c,
+            areaId: areaId,
+            areaName: (id) => id == 'ssz' ? 'Snow Space Salzburg' : null,
+            onShare: onShare ?? (_) async => true,
+          ),
+        ),
+      ));
+    }
+
+    testWidgets('create a group, then see code, QR and members', (tester) async {
+      final c = await groupController(backend: FakeGroupBackend());
+      await pump(tester, c);
+      expect(find.text('Voor Snow Space Salzburg'), findsOneWidget);
+
+      await tester.enterText(find.byKey(const Key('group-name')), 'Flachau 2027');
+      await tester.pump();
+      await tester.tap(find.text('Groep maken'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Flachau 2027'), findsOneWidget);
+      expect(find.text('1 lid · Snow Space Salzburg'), findsOneWidget);
+      expect(find.text('K7Q 4ZM'), findsOneWidget);
+      expect(find.byType(QrImageView), findsOneWidget);
+      expect(find.text('Leon (jij)'), findsOneWidget);
+    });
+
+    testWidgets('join button waits for a valid code', (tester) async {
+      final backend = FakeGroupBackend();
+      backend.addGroup('ABC234', 'Wagrain', members: {'tim': tim});
+      final c = await groupController(backend: backend);
+      await pump(tester, c);
+
+      FilledButton joinButton() => tester.widget(find.widgetWithText(FilledButton, 'Lid worden'));
+      await tester.enterText(find.byKey(const Key('join-code')), 'abc');
+      await tester.pump();
+      expect(joinButton().onPressed, isNull);
+
+      await tester.enterText(find.byKey(const Key('join-code')), 'abc 234');
+      await tester.pump();
+      await tester.tap(find.widgetWithText(FilledButton, 'Lid worden'));
+      await tester.pumpAndSettle();
+      expect(find.text('Wagrain'), findsOneWidget);
+      expect(find.text('Tim'), findsOneWidget);
+    });
+
+    testWidgets('without a downloaded area a group cannot be made', (tester) async {
+      final c = await groupController(backend: FakeGroupBackend());
+      await pump(tester, c, areaId: null);
+      expect(find.textContaining('Download eerst een skigebied'), findsOneWidget);
+      expect(tester.widget<OutlinedButton>(find.widgetWithText(OutlinedButton, 'Groep maken')).onPressed, isNull);
+    });
+
+    testWidgets('share sends the invite text; falls back to the clipboard', (tester) async {
+      final backend = FakeGroupBackend();
+      final c = await groupController(backend: backend);
+      await c.create(name: 'Flachau 2027', areaId: 'ssz');
+
+      String? shared;
+      await pump(tester, c, onShare: (text) async {
+        shared = text;
+        return false;
+      });
+      await tester.tap(find.text('Deel via WhatsApp'));
+      await tester.pumpAndSettle();
+      expect(shared, contains('Groepscode: K7Q 4ZM'));
+      expect(find.textContaining('klembord'), findsOneWidget);
+    });
+
+    testWidgets('offline error is shown on the screen', (tester) async {
+      final backend = FakeGroupBackend()..offline = true;
+      final c = await groupController(backend: backend);
+      await pump(tester, c);
+      await tester.enterText(find.byKey(const Key('join-code')), 'ABC234');
+      await tester.pump();
+      await tester.tap(find.widgetWithText(FilledButton, 'Lid worden'));
+      await tester.pumpAndSettle();
+      expect(find.text(GroupException.offline.message), findsOneWidget);
+    });
+  });
+}

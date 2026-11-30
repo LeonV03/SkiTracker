@@ -56,7 +56,7 @@ Gebruik ze in deze volgorde. Laat Claude Code bij elke opdracht eerst een plan m
 - [x] "Bouw het dagoverzicht en het live paneel onder de kaart volgens het ontwerp."
 
 **Fase 4**
-- [ ] "Koppel Supabase: anonieme inlog bij eerste start, profiel met naam en kleur, groep maken en joinen via de functies uit de migratie, QR en WhatsApp-deeltekst."
+- [x] "Koppel Supabase: anonieme inlog bij eerste start, profiel met naam en kleur, groep maken en joinen via de functies uit de migratie, QR en WhatsApp-deeltekst."
 - [ ] "Bouw live delen volgens docs/BATTERIJ.md (upsert elke 30 s, Realtime alleen in de voorgrond) en het leaderboard via de leaderboard-functie. Uploads van runs via de wachtrij."
 
 **Fase 5**

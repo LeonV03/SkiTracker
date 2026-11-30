@@ -118,6 +118,17 @@ python -m pytest               # Overpass-parser, manifest, bbox
 supabase db reset              # migratie opnieuw toepassen en controleren
 ```
 
+Groepen tegen de echte lokale database (na `supabase start`). Drie anonieme "telefoons" maken een groep, joinen met een slordig getypte code, en controleren dat iemand buiten de groep niets ziet (RLS):
+
+```powershell
+cd app
+$env:SUPABASE_TEST_URL = "http://127.0.0.1:54321"
+$env:SUPABASE_TEST_KEY = "<publishable key uit supabase status>"
+flutter test test/integration
+```
+
+Zonder die variabelen wordt deze test overgeslagen.
+
 ## Op je telefoon
 
 ```bash

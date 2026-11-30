@@ -1,0 +1,520 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../config/app_colors.dart';
+import '../../config/app_theme.dart';
+import '../../data/remote/group_models.dart';
+import '../welcome/welcome_screen.dart';
+import 'group_controller.dart';
+
+/// Opens WhatsApp with the text; false when that did not work.
+typedef ShareHandler = Future<bool> Function(String text);
+
+Future<bool> shareViaWhatsApp(String text) async {
+  try {
+    return await launchUrl(
+      Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}'),
+      mode: LaunchMode.externalApplication,
+    );
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Group tab (design screen 5): create or join, then code, QR and members.
+/// The leaderboard and live sharing follow in the next step of phase 4.
+class GroupScreen extends StatelessWidget {
+  const GroupScreen({
+    super.key,
+    required this.controller,
+    required this.areaId,
+    required this.areaName,
+    this.onShare = shareViaWhatsApp,
+  });
+
+  final GroupController controller;
+
+  /// Area a new group is made for: the one on the map. Null when none is downloaded.
+  final String? areaId;
+  final String? Function(String areaId) areaName;
+  final ShareHandler onShare;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) {
+        final group = controller.group;
+        return SafeArea(
+          child: RefreshIndicator(
+            onRefresh: controller.sync,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+              children: group == null ? _noGroup(context) : _withGroup(context, group),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  List<Widget> _noGroup(BuildContext context) {
+    return [
+      _Title('Groep'),
+      const SizedBox(height: 6),
+      const Text('Maak een groep en deel de code, of word lid met de code van een vriend.',
+          style: TextStyle(fontSize: 15, height: 1.4, color: AppColors.textSoft)),
+      if (!controller.hasBackend) ...[
+        const SizedBox(height: 16),
+        _Notice(GroupException.notConfigured.message),
+      ],
+      if (controller.error != null) ...[
+        const SizedBox(height: 16),
+        _Notice(controller.error!, isError: true),
+      ],
+      const SizedBox(height: 20),
+      _JoinCard(controller: controller),
+      const SizedBox(height: 16),
+      _CreateCard(controller: controller, areaId: areaId, areaName: areaId == null ? null : areaName(areaId!)),
+      const SizedBox(height: 24),
+      _ProfileButton(controller: controller),
+    ];
+  }
+
+  List<Widget> _withGroup(BuildContext context, Group group) {
+    final area = areaName(group.areaId) ?? group.areaId;
+    final count = controller.members.length;
+    return [
+      _Title(group.name),
+      const SizedBox(height: 4),
+      Text(count == 0 ? area : '$count ${count == 1 ? 'lid' : 'leden'} · $area',
+          style: const TextStyle(fontSize: 14, color: AppColors.textSoft)),
+      if (controller.error != null) ...[
+        const SizedBox(height: 16),
+        _Notice(controller.error!, isError: true),
+      ],
+      const SizedBox(height: 16),
+      _CodeCard(group: group, onShare: () => _share(context, group)),
+      const SizedBox(height: 20),
+      const Text('Leden', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textSoft)),
+      const SizedBox(height: 4),
+      if (controller.members.isEmpty)
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: 12),
+          child: Text('De ledenlijst verschijnt als je weer bereik hebt.',
+              style: TextStyle(fontSize: 14, color: AppColors.textQuiet)),
+        ),
+      for (final m in controller.members) _MemberRow(member: m, isMe: m.userId == controller.userId),
+      const SizedBox(height: 24),
+      _ProfileButton(controller: controller),
+      const SizedBox(height: 8),
+      SizedBox(
+        height: AppTheme.largeTapTarget,
+        child: TextButton(
+          onPressed: controller.busy ? null : () => _confirmLeave(context, group),
+          style: TextButton.styleFrom(foregroundColor: AppColors.textQuiet),
+          child: const Text('Groep verlaten'),
+        ),
+      ),
+    ];
+  }
+
+  Future<void> _share(BuildContext context, Group group) async {
+    final text = inviteText(group, inviteUrl: controller.inviteUrl);
+    if (await onShare(text)) return;
+    unawaited(Clipboard.setData(ClipboardData(text: text)));
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('WhatsApp niet gevonden. De uitnodiging staat op je klembord.')),
+      );
+    }
+  }
+
+  Future<void> _confirmLeave(BuildContext context, Group group) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('"${group.name}" verlaten?'),
+        content: const Text('Je vrienden zien je dan niet meer. Met de code kun je later weer lid worden.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Annuleren')),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Verlaten')),
+        ],
+      ),
+    );
+    if (ok == true) await controller.leave();
+  }
+}
+
+class _Title extends StatelessWidget {
+  const _Title(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(text,
+      style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700, fontSize: 28));
+}
+
+class _Notice extends StatelessWidget {
+  const _Notice(this.text, {this.isError = false});
+
+  final String text;
+  final bool isError;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: isError ? AppColors.recording : AppColors.border),
+      ),
+      child: Row(
+        children: [
+          Icon(isError ? Icons.error_outline : Icons.info_outline,
+              color: isError ? AppColors.recording : AppColors.accent),
+          const SizedBox(width: 12),
+          Expanded(child: Text(text, style: const TextStyle(fontSize: 14, color: AppColors.text))),
+        ],
+      ),
+    );
+  }
+}
+
+class _Card extends StatelessWidget {
+  const _Card({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+    );
+  }
+}
+
+class _JoinCard extends StatefulWidget {
+  const _JoinCard({required this.controller});
+
+  final GroupController controller;
+
+  @override
+  State<_JoinCard> createState() => _JoinCardState();
+}
+
+class _JoinCardState extends State<_JoinCard> {
+  final _code = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _code.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _code.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.controller;
+    final ready = GroupCode.isValid(_code.text) && !c.busy && c.hasBackend;
+    return _Card(children: [
+      const Text('Lid worden', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.text)),
+      const SizedBox(height: 12),
+      TextField(
+        key: const Key('join-code'),
+        controller: _code,
+        textCapitalization: TextCapitalization.characters,
+        autocorrect: false,
+        enableSuggestions: false,
+        textInputAction: TextInputAction.go,
+        onSubmitted: (_) => ready ? c.join(_code.text) : null,
+        style: const TextStyle(
+            fontFamily: AppTheme.displayFont, fontSize: 22, letterSpacing: 3, color: AppColors.text),
+        decoration: inputDecoration(hint: 'K7Q 4ZM'),
+      ),
+      const SizedBox(height: 12),
+      SizedBox(
+        height: AppTheme.largeTapTarget,
+        child: FilledButton(
+          onPressed: ready ? () => c.join(_code.text) : null,
+          child: Text(c.busy ? 'Even geduld…' : 'Lid worden'),
+        ),
+      ),
+    ]);
+  }
+}
+
+class _CreateCard extends StatefulWidget {
+  const _CreateCard({required this.controller, required this.areaId, required this.areaName});
+
+  final GroupController controller;
+  final String? areaId;
+  final String? areaName;
+
+  @override
+  State<_CreateCard> createState() => _CreateCardState();
+}
+
+class _CreateCardState extends State<_CreateCard> {
+  final _name = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _name.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  void _create() {
+    widget.controller.create(name: _name.text, areaId: widget.areaId!);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.controller;
+    final areaId = widget.areaId;
+    final ready = areaId != null && _name.text.trim().isNotEmpty && !c.busy && c.hasBackend;
+    return _Card(children: [
+      const Text('Nieuwe groep', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.text)),
+      const SizedBox(height: 4),
+      Text(
+        areaId == null
+            ? 'Download eerst een skigebied. De groep hoort bij dat gebied.'
+            : 'Voor ${widget.areaName ?? areaId}',
+        style: const TextStyle(fontSize: 14, color: AppColors.textQuiet),
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        key: const Key('group-name'),
+        controller: _name,
+        enabled: areaId != null,
+        maxLength: Group.maxNameLength,
+        textCapitalization: TextCapitalization.sentences,
+        textInputAction: TextInputAction.done,
+        onSubmitted: (_) => ready ? _create() : null,
+        style: const TextStyle(fontSize: 18, color: AppColors.text),
+        decoration: inputDecoration(hint: 'Bijvoorbeeld Flachau 2027'),
+      ),
+      const SizedBox(height: 12),
+      SizedBox(
+        height: AppTheme.largeTapTarget,
+        child: OutlinedButton(
+          onPressed: ready ? _create : null,
+          style: OutlinedButton.styleFrom(
+            foregroundColor: AppColors.accent,
+            side: const BorderSide(color: AppColors.border),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            textStyle: const TextStyle(fontFamily: AppTheme.displayFont, fontWeight: FontWeight.w600, fontSize: 17),
+          ),
+          child: const Text('Groep maken'),
+        ),
+      ),
+    ]);
+  }
+}
+
+class _CodeCard extends StatelessWidget {
+  const _CodeCard({required this.group, required this.onShare});
+
+  final Group group;
+  final VoidCallback onShare;
+
+  @override
+  Widget build(BuildContext context) {
+    final code = GroupCode.format(group.code);
+    return _Card(children: [
+      Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Groepscode', style: TextStyle(fontSize: 13, color: AppColors.textQuiet)),
+                const SizedBox(height: 2),
+                SelectableText(code,
+                    style: const TextStyle(
+                        fontFamily: AppTheme.displayFont,
+                        fontSize: 28,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 3,
+                        color: AppColors.text)),
+              ],
+            ),
+          ),
+          Semantics(
+            button: true,
+            label: 'QR-code groot tonen',
+            child: InkWell(
+              onTap: () => _showQr(context),
+              borderRadius: BorderRadius.circular(8),
+              child: _Qr(data: group.code, size: 64),
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 12),
+      SizedBox(
+        height: 52,
+        child: FilledButton.icon(
+          onPressed: onShare,
+          icon: const Icon(Icons.share, size: 20),
+          label: const Text('Deel via WhatsApp'),
+        ),
+      ),
+      const SizedBox(height: 8),
+      SizedBox(
+        height: AppTheme.minTapTarget,
+        child: TextButton.icon(
+          onPressed: () {
+            unawaited(Clipboard.setData(ClipboardData(text: group.code)));
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Code $code gekopieerd')));
+          },
+          icon: const Icon(Icons.copy, size: 18),
+          label: const Text('Code kopiëren'),
+        ),
+      ),
+    ]);
+  }
+
+  void _showQr(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => Dialog(
+        backgroundColor: AppColors.surface,
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _Qr(data: group.code, size: 240),
+              const SizedBox(height: 16),
+              Text(GroupCode.format(group.code),
+                  style: const TextStyle(
+                      fontFamily: AppTheme.displayFont,
+                      fontSize: 32,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 4,
+                      color: AppColors.text)),
+              const SizedBox(height: 4),
+              Text(group.name, style: const TextStyle(color: AppColors.textSoft)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Dark modules on a snow-white tile so phone cameras read it easily.
+class _Qr extends StatelessWidget {
+  const _Qr({required this.data, required this.size});
+
+  final String data;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(color: AppColors.text, borderRadius: BorderRadius.circular(8)),
+      padding: EdgeInsets.all(size / 16),
+      child: QrImageView(
+        data: data,
+        size: size - size / 8,
+        padding: EdgeInsets.zero,
+        backgroundColor: AppColors.text,
+        eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: AppColors.background),
+        dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: AppColors.background),
+        semanticsLabel: 'QR-code om lid te worden',
+      ),
+    );
+  }
+}
+
+class _MemberRow extends StatelessWidget {
+  const _MemberRow({required this.member, required this.isMe});
+
+  final GroupMember member;
+  final bool isMe;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 54,
+      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.surface2))),
+      child: Row(
+        children: [
+          Container(
+            width: 12,
+            height: 12,
+            decoration: BoxDecoration(color: colorFromHex(member.color), shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(isMe ? '${member.name} (jij)' : member.name,
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.text)),
+          ),
+          if (!member.sharing)
+            const Text('Delen gepauzeerd', style: TextStyle(fontSize: 13, color: AppColors.textQuiet)),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProfileButton extends StatelessWidget {
+  const _ProfileButton({required this.controller});
+
+  final GroupController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = controller.profile;
+    return SizedBox(
+      height: AppTheme.largeTapTarget,
+      child: OutlinedButton.icon(
+        onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (context) => WelcomeScreen(
+            initial: p,
+            onSave: (profile) async {
+              await controller.saveProfile(profile);
+              if (context.mounted) Navigator.of(context).pop();
+            },
+          ),
+        )),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.text,
+          side: const BorderSide(color: AppColors.border),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        ),
+        icon: Container(
+          width: 14,
+          height: 14,
+          decoration: BoxDecoration(color: colorFromHex(p?.color ?? '#7DD3FC'), shape: BoxShape.circle),
+        ),
+        label: Text(p == null ? 'Naam en kleur' : '${p.name} · naam en kleur wijzigen'),
+      ),
+    );
+  }
+}

@@ -30,6 +30,16 @@ Een gratis project gaat in slaapstand als het een week weinig gebruikt wordt. De
 - Zet in het dashboard aan: Authentication › Sign In / Providers › Anonymous sign-ins.
 - Zet ook CAPTCHA aan voor anonieme inlog als de app openbaar te downloaden is. Zo voorkom je dat iemand massaal accounts aanmaakt.
 
+## In de app (fase 4)
+
+- Code: `app/lib/data/remote/` (`GroupBackend`-interface, `SupabaseGroupBackend`) en `app/lib/features/group/group_controller.dart`.
+- Naam en kleur worden eerst op de telefoon bewaard (`shared_preferences`) en gaan met een `upsert` naar `profiles` zodra er bereik is: bij de start, als de app weer op de voorgrond komt, en vlak voor groep maken of joinen.
+- De actieve groep staat ook lokaal, zodat je hem zonder bereik ziet. Bij een sync controleert de app of je nog lid bent.
+- Groep maken, joinen en verlaten vragen bereik. Zonder bereik krijg je een Nederlandse melding; er gaat niets half mis.
+- Een nieuwe groep hoort bij het gebied dat op de kaart staat. Je moet dus eerst een gebied downloaden.
+- De QR-code bevat alleen de groepscode. Delen gaat via `https://wa.me/?text=...`; lukt dat niet, dan staat de uitnodiging op het klembord. `INVITE_URL` in `env/*.json` (downloadpagina, fase 5) komt in de deeltekst.
+- Groep verlaten wist ook je rij in `live_positions`.
+
 ## Tabellen
 
 | Tabel | Inhoud | Wie mag lezen |

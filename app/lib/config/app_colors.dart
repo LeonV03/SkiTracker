@@ -22,3 +22,9 @@ abstract final class AppColors {
   static const pisteRed = Color(0xFFDC2626);
   static const pisteBlack = Color(0xFF111827);
 }
+
+/// `#RRGGBB` → [Color]; falls back to the accent for anything else.
+Color colorFromHex(String hex) {
+  final v = int.tryParse(hex.replaceFirst('#', ''), radix: 16);
+  return v == null || hex.length != 7 ? AppColors.accent : Color(0xFF000000 | v);
+}

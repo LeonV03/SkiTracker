@@ -60,6 +60,7 @@ lib/
 | schnaps | client_id, tijd, hut_osm_id, hut_naam | Ja |
 | friends_cache | user_id, naam, kleur, laatste positie, status, tijd | Komt van server |
 | outbox | id, soort, payload (JSON), pogingen, volgende_poging | Wordt geleegd |
+| profiel, actieve groep | Geen tabel: `shared_preferences` (`data/local/settings_store.dart`) | Profiel ja, groep komt van server |
 | areas | Geen tabel: de map `areas/<id>-v<versie>/` met `manifest.json` is de bron (zie hieronder) | Nee |
 
 GPS-punten gaan nooit naar de server. Dat scheelt data, batterij en privacy.

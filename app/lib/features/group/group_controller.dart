@@ -1,0 +1,138 @@
+import 'package:flutter/foundation.dart';
+
+import '../../data/local/settings_store.dart';
+import '../../data/remote/group_backend.dart';
+import '../../data/remote/group_models.dart';
+
+/// Profile and active group. Local first: everything works without a
+/// connection except creating, joining and leaving a group.
+class GroupController extends ChangeNotifier {
+  GroupController({required this.settings, this.backend, this.inviteUrl});
+
+  final SettingsStore settings;
+
+  /// Null when this build has no Supabase configured.
+  final GroupBackend? backend;
+
+  /// Download page for the invite text (phase 5); may be null.
+  final String? inviteUrl;
+
+  Profile? profile;
+  Group? group;
+  List<GroupMember> members = const [];
+
+  /// Anonymous user id, known after the first successful sign-in.
+  String? userId;
+
+  bool loaded = false;
+  bool busy = false;
+  String? error;
+
+  bool get hasBackend => backend != null;
+  bool get needsProfile => loaded && profile == null;
+
+  Future<void> load() async {
+    profile = await settings.readProfile();
+    group = await settings.readGroup();
+    loaded = true;
+    notifyListeners();
+  }
+
+  /// Background sync when the app starts or comes online. Never throws.
+  Future<void> sync() async {
+    if (backend == null || profile == null) return;
+    try {
+      await _ensureProfileOnServer();
+      final g = group;
+      if (g != null) {
+        final fresh = await backend!.fetchGroup(g.id);
+        if (fresh == null) {
+          // Removed from the group (or it was deleted) while we were away.
+          await _setGroup(null);
+        } else {
+          await _setGroup(fresh);
+          members = await backend!.members(fresh.id);
+        }
+        notifyListeners();
+      }
+    } on GroupException {
+      // Offline: try again later.
+    }
+  }
+
+  Future<void> saveProfile(Profile p) async {
+    profile = p;
+    await settings.writeProfile(p);
+    await settings.writeProfileSynced(false);
+    notifyListeners();
+    await sync();
+  }
+
+  Future<bool> create({required String name, required String areaId, DateTime? startsOn, DateTime? endsOn}) =>
+      _run(() async {
+        await _ensureProfileOnServer();
+        final g = await backend!.createGroup(name: name.trim(), areaId: areaId, startsOn: startsOn, endsOn: endsOn);
+        await _setGroup(g);
+        members = await backend!.members(g.id);
+      });
+
+  Future<bool> join(String code) => _run(() async {
+        if (!GroupCode.isValid(code)) {
+          throw const GroupException('Een groepscode heeft 6 tekens, bijvoorbeeld K7Q 4ZM.');
+        }
+        await _ensureProfileOnServer();
+        final g = await backend!.joinGroup(GroupCode.normalize(code));
+        await _setGroup(g);
+        members = await backend!.members(g.id);
+      });
+
+  Future<bool> leave() => _run(() async {
+        final g = group;
+        if (g == null) return;
+        await backend!.leaveGroup(g.id);
+        await _setGroup(null);
+      });
+
+  void clearError() {
+    error = null;
+    notifyListeners();
+  }
+
+  Future<bool> _run(Future<void> Function() action) async {
+    if (busy) return false;
+    if (backend == null) {
+      error = GroupException.notConfigured.message;
+      notifyListeners();
+      return false;
+    }
+    busy = true;
+    error = null;
+    notifyListeners();
+    try {
+      await action();
+      return true;
+    } on GroupException catch (e) {
+      error = e.message;
+      return false;
+    } finally {
+      busy = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _ensureProfileOnServer() async {
+    final p = profile;
+    if (p == null) throw const GroupException('Kies eerst een naam.');
+    userId = await backend!.ensureSignedIn();
+    if (await settings.readProfileSynced()) return;
+    await backend!.saveProfile(p);
+    // Only mark synced if nothing changed meanwhile.
+    if (profile == p) await settings.writeProfileSynced(true);
+  }
+
+  Future<void> _setGroup(Group? g) async {
+    group = g;
+    if (g == null) members = const [];
+    await settings.writeGroup(g);
+  }
+}

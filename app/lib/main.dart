@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:maplibre_gl/maplibre_gl.dart';
@@ -8,7 +10,10 @@ import 'config/app_theme.dart';
 import 'data/areas/area_store_platform.dart';
 import 'data/areas/areas_repository.dart';
 import 'data/local/database.dart';
+import 'data/local/settings_store.dart';
+import 'data/remote/supabase_backend.dart';
 import 'features/areas/areas_controller.dart';
+import 'features/group/group_controller.dart';
 import 'features/home/home_shell.dart';
 import 'features/map/recording_launcher.dart';
 import 'tracking/analysis/area_geo.dart';
@@ -37,9 +42,20 @@ Future<void> main() async {
     motion: kIsWeb ? null : MotionWatcher(),
   );
   final launcher = RecordingLauncher(recorder: recorder, repository: repository, config: config);
+  final group = GroupController(
+    settings: PrefsSettingsStore(),
+    // Starting the client needs no connection; signing in waits until there is one.
+    backend: config.hasSupabase
+        ? await SupabaseGroupBackend.initialize(
+            url: config.supabaseUrl, publishableKey: config.supabasePublishableKey)
+        : null,
+    inviteUrl: config.inviteUrl,
+  );
 
-  runApp(SkiTrackerApp(config: config, areas: areas, recorder: recorder, launcher: launcher));
+  runApp(SkiTrackerApp(config: config, areas: areas, recorder: recorder, launcher: launcher, group: group));
 
+  await group.load();
+  unawaited(group.sync());
   await areas.load();
   Future<AreaGeo?> geoFor(String areaId) async {
     final installed = areas.areas.where((a) => a.id == areaId && a.installed != null).firstOrNull;
@@ -58,6 +74,7 @@ class SkiTrackerApp extends StatelessWidget {
     required this.areas,
     required this.recorder,
     required this.launcher,
+    required this.group,
     this.home,
   });
 
@@ -65,6 +82,7 @@ class SkiTrackerApp extends StatelessWidget {
   final AreasController areas;
   final Recorder recorder;
   final RecordingLauncher launcher;
+  final GroupController group;
 
   /// Replaced in widget tests.
   final Widget? home;
@@ -75,7 +93,7 @@ class SkiTrackerApp extends StatelessWidget {
       title: 'SkiTracker',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.dark(),
-      home: home ?? HomeShell(areas: areas, recorder: recorder, launcher: launcher),
+      home: home ?? HomeShell(areas: areas, recorder: recorder, launcher: launcher, group: group),
     );
   }
 }

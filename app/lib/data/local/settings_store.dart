@@ -1,0 +1,84 @@
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../remote/group_models.dart';
+
+/// Small key-value settings on the phone: profile and active group.
+/// The phone is the source of truth; the server copy follows when online.
+abstract interface class SettingsStore {
+  Future<Profile?> readProfile();
+  Future<void> writeProfile(Profile profile);
+
+  /// Whether the current profile has reached the server.
+  Future<bool> readProfileSynced();
+  Future<void> writeProfileSynced(bool synced);
+
+  Future<Group?> readGroup();
+  Future<void> writeGroup(Group? group);
+}
+
+class PrefsSettingsStore implements SettingsStore {
+  PrefsSettingsStore([SharedPreferencesAsync? prefs]) : _prefs = prefs ?? SharedPreferencesAsync();
+
+  final SharedPreferencesAsync _prefs;
+
+  static const _profileKey = 'profile';
+  static const _profileSyncedKey = 'profile_synced';
+  static const _groupKey = 'active_group';
+
+  @override
+  Future<Profile?> readProfile() async => _decode(await _prefs.getString(_profileKey), Profile.fromJson);
+
+  @override
+  Future<void> writeProfile(Profile profile) => _prefs.setString(_profileKey, jsonEncode(profile.toJson()));
+
+  @override
+  Future<bool> readProfileSynced() async => await _prefs.getBool(_profileSyncedKey) ?? false;
+
+  @override
+  Future<void> writeProfileSynced(bool synced) => _prefs.setBool(_profileSyncedKey, synced);
+
+  @override
+  Future<Group?> readGroup() async => _decode(await _prefs.getString(_groupKey), Group.fromJson);
+
+  @override
+  Future<void> writeGroup(Group? group) =>
+      group == null ? _prefs.remove(_groupKey) : _prefs.setString(_groupKey, jsonEncode(group.toJson()));
+
+  static T? _decode<T>(String? raw, T Function(Map<String, dynamic>) fromJson) {
+    if (raw == null) return null;
+    try {
+      return fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    } catch (_) {
+      return null; // Unreadable after an app update: start fresh.
+    }
+  }
+}
+
+/// For tests and for platforms without storage.
+class MemorySettingsStore implements SettingsStore {
+  MemorySettingsStore({this.profile, this.group, this.profileSynced = false});
+
+  Profile? profile;
+  Group? group;
+  bool profileSynced;
+
+  @override
+  Future<Profile?> readProfile() async => profile;
+
+  @override
+  Future<void> writeProfile(Profile profile) async => this.profile = profile;
+
+  @override
+  Future<bool> readProfileSynced() async => profileSynced;
+
+  @override
+  Future<void> writeProfileSynced(bool synced) async => profileSynced = synced;
+
+  @override
+  Future<Group?> readGroup() async => group;
+
+  @override
+  Future<void> writeGroup(Group? group) async => this.group = group;
+}

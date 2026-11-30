@@ -3,5 +3,6 @@
   "SUPABASE_URL": "https://JOUW-PROJECT.supabase.co",
   "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_VUL_IN",
   "AREAS_INDEX_URL": "https://github.com/JOUW-NAAM/skitracker/releases/download/areas/areas.json",
-  "ENABLE_GPS_REPLAY": false
+  "ENABLE_GPS_REPLAY": false,
+  "INVITE_URL": "https://JOUW-NAAM.github.io/skitracker/"
 }
