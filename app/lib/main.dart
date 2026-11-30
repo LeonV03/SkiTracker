@@ -14,6 +14,7 @@ import 'data/local/settings_store.dart';
 import 'data/remote/supabase_backend.dart';
 import 'features/areas/areas_controller.dart';
 import 'features/group/group_controller.dart';
+import 'features/group/live_services.dart';
 import 'features/home/home_shell.dart';
 import 'features/map/recording_launcher.dart';
 import 'tracking/analysis/area_geo.dart';
@@ -36,25 +37,32 @@ Future<void> main() async {
     indexUrl: config.areasIndexUri,
   );
   final areas = AreasController(repository);
+  final db = AppDatabase();
   final recorder = Recorder(
-    db: AppDatabase(),
+    db: db,
     barometer: kIsWeb ? null : BarometerAltitude(),
     motion: kIsWeb ? null : MotionWatcher(),
   );
   final launcher = RecordingLauncher(recorder: recorder, repository: repository, config: config);
-  final group = GroupController(
-    settings: PrefsSettingsStore(),
-    // Starting the client needs no connection; signing in waits until there is one.
-    backend: config.hasSupabase
-        ? await SupabaseGroupBackend.initialize(
-            url: config.supabaseUrl, publishableKey: config.supabasePublishableKey)
-        : null,
-    inviteUrl: config.inviteUrl,
-  );
+  final settings = PrefsSettingsStore();
+  // Starting the client needs no connection; signing in waits until there is one.
+  final backend = config.hasSupabase
+      ? await SupabaseGroupBackend.initialize(url: config.supabaseUrl, publishableKey: config.supabasePublishableKey)
+      : null;
+  final group = GroupController(settings: settings, backend: backend, inviteUrl: config.inviteUrl);
+  final live = LiveServices(db: db, settings: settings, group: group, recorder: recorder, backend: backend);
 
-  runApp(SkiTrackerApp(config: config, areas: areas, recorder: recorder, launcher: launcher, group: group));
+  runApp(SkiTrackerApp(
+    config: config,
+    areas: areas,
+    recorder: recorder,
+    launcher: launcher,
+    group: group,
+    live: live,
+  ));
 
   await group.load();
+  flushWhenSignedIn(group, live);
   unawaited(group.sync());
   await areas.load();
   Future<AreaGeo?> geoFor(String areaId) async {
@@ -75,8 +83,12 @@ class SkiTrackerApp extends StatelessWidget {
     required this.recorder,
     required this.launcher,
     required this.group,
+    this.live,
     this.home,
   });
+
+  /// Sharing with the group; null in widget tests that do not need it.
+  final LiveServices? live;
 
   final AppConfig config;
   final AreasController areas;
@@ -93,7 +105,16 @@ class SkiTrackerApp extends StatelessWidget {
       title: 'SkiTracker',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.dark(),
-      home: home ?? HomeShell(areas: areas, recorder: recorder, launcher: launcher, group: group),
+      home: home ?? HomeShell(
+            areas: areas,
+            recorder: recorder,
+            launcher: launcher,
+            group: group,
+            friends: live?.friends,
+            leaderboard: live?.leaderboard,
+            onSchnaps: live?.schnaps.add,
+            onSync: live?.sync,
+          ),
     );
   }
 }

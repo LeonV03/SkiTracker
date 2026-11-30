@@ -16,6 +16,14 @@ abstract interface class SettingsStore {
 
   Future<Group?> readGroup();
   Future<void> writeGroup(Group? group);
+
+  /// Location sharing with the group; on by default.
+  Future<bool> readSharing();
+  Future<void> writeSharing(bool sharing);
+
+  /// Last leaderboard per period, shown when offline. Raw JSON.
+  Future<String?> readLeaderboard(String key);
+  Future<void> writeLeaderboard(String key, String json);
 }
 
 class PrefsSettingsStore implements SettingsStore {
@@ -45,6 +53,20 @@ class PrefsSettingsStore implements SettingsStore {
   @override
   Future<void> writeGroup(Group? group) =>
       group == null ? _prefs.remove(_groupKey) : _prefs.setString(_groupKey, jsonEncode(group.toJson()));
+
+  @override
+  Future<bool> readSharing() async => await _prefs.getBool(_sharingKey) ?? true;
+
+  @override
+  Future<void> writeSharing(bool sharing) => _prefs.setBool(_sharingKey, sharing);
+
+  @override
+  Future<String?> readLeaderboard(String key) => _prefs.getString('leaderboard_$key');
+
+  @override
+  Future<void> writeLeaderboard(String key, String json) => _prefs.setString('leaderboard_$key', json);
+
+  static const _sharingKey = 'sharing';
 
   static T? _decode<T>(String? raw, T Function(Map<String, dynamic>) fromJson) {
     if (raw == null) return null;
@@ -81,4 +103,19 @@ class MemorySettingsStore implements SettingsStore {
 
   @override
   Future<void> writeGroup(Group? group) async => this.group = group;
+
+  bool sharing = true;
+  final Map<String, String> leaderboards = {};
+
+  @override
+  Future<bool> readSharing() async => sharing;
+
+  @override
+  Future<void> writeSharing(bool sharing) async => this.sharing = sharing;
+
+  @override
+  Future<String?> readLeaderboard(String key) async => leaderboards[key];
+
+  @override
+  Future<void> writeLeaderboard(String key, String json) async => leaderboards[key] = json;
 }

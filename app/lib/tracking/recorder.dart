@@ -25,6 +25,9 @@ class Recorder extends ChangeNotifier {
     this.flushEvery = 20,
   });
 
+  /// Called after the run summaries of a recording were stored (outbox hook).
+  void Function(int recordingId)? onRunsSaved;
+
   final AppDatabase db;
   final BarometerAltitude? barometer;
   final MotionWatcher? motion;
@@ -292,6 +295,7 @@ class Recorder extends ChangeNotifier {
             topSpeedKmh: r.topSpeedKmh,
           ),
       ]);
+      onRunsSaved?.call(id);
       notifyListeners();
     }
   }

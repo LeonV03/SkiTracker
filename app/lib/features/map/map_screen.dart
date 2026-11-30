@@ -9,6 +9,7 @@ import '../../data/areas/area_store.dart';
 import '../../data/areas/areas_repository.dart';
 import '../../tracking/recorder.dart';
 import '../../widgets/attribution_bar.dart';
+import '../group/friends_controller.dart';
 import 'live_panel.dart';
 
 /// Live map of one downloaded area: basemap, hillshade, pistes, lifts, huts,
@@ -21,6 +22,7 @@ class MapScreen extends StatefulWidget {
     required this.worksOffline,
     required this.recorder,
     required this.onStartRecording,
+    this.friends,
   });
 
   final InstalledArea area;
@@ -28,6 +30,9 @@ class MapScreen extends StatefulWidget {
   final bool worksOffline;
   final Recorder recorder;
   final VoidCallback onStartRecording;
+
+  /// Friends of the active group. Realtime is open only while this screen is.
+  final FriendsController? friends;
 
   @override
   State<MapScreen> createState() => _MapScreenState();
@@ -49,13 +54,56 @@ class _MapScreenState extends State<MapScreen> {
     super.initState();
     _style = widget.repository.style(widget.area);
     widget.recorder.addListener(_onRecorder);
+    widget.friends?.addListener(_onFriends);
+    widget.friends?.setMapVisible(true);
+    // Re-fade friends whose position gets old while you look at the map.
+    _friendsClock = Timer.periodic(const Duration(minutes: 1), (_) => _drawFriends());
   }
 
   @override
   void dispose() {
     widget.recorder.removeListener(_onRecorder);
+    widget.friends?.removeListener(_onFriends);
+    widget.friends?.setMapVisible(false);
     _throttle?.cancel();
+    _friendsThrottle?.cancel();
+    _friendsClock?.cancel();
     super.dispose();
+  }
+
+  Timer? _friendsThrottle;
+  Timer? _friendsClock;
+
+  void _onFriends() {
+    if (_friendsThrottle?.isActive ?? false) return;
+    _friendsThrottle = Timer(const Duration(milliseconds: 500), _drawFriends);
+  }
+
+  /// Friends as colored dots with their name; old positions are faded.
+  Future<void> _drawFriends() async {
+    final map = _map;
+    final friends = widget.friends;
+    if (map == null || !_styleReady || friends == null) return;
+    final now = DateTime.now();
+    await map.setGeoJsonSource('friends', {
+      'type': 'FeatureCollection',
+      'features': [
+        for (final f in friends.friends)
+          if (f.hasPosition)
+            {
+              'type': 'Feature',
+              'properties': {
+                'name': f.name,
+                'color': f.color,
+                'opacity': f.isStale(now) ? 0.45 : 1.0,
+              },
+              'geometry': {
+                'type': 'Point',
+                'coordinates': [f.lon, f.lat],
+              },
+            },
+      ],
+    });
   }
 
   /// Your own position: a dot plus the trail of this recording.
@@ -63,6 +111,7 @@ class _MapScreenState extends State<MapScreen> {
     final map = _map;
     if (map == null) return;
     await map.addGeoJsonSource('trail', _empty);
+    await map.addGeoJsonSource('friends', _empty);
     await map.addGeoJsonSource('me', _empty);
     await map.addLineLayer(
       'trail',
@@ -73,6 +122,34 @@ class _MapScreenState extends State<MapScreen> {
         lineOpacity: 0.55,
         lineJoin: 'round',
         lineCap: 'round',
+      ),
+    );
+    await map.addCircleLayer(
+      'friends',
+      'friends-dot',
+      const CircleLayerProperties(
+        circleRadius: 8,
+        circleColor: ['get', 'color'],
+        circleOpacity: ['get', 'opacity'],
+        circleStrokeColor: '#0A1A2F',
+        circleStrokeWidth: 2.5,
+        circleStrokeOpacity: ['get', 'opacity'],
+      ),
+    );
+    await map.addSymbolLayer(
+      'friends',
+      'friends-name',
+      const SymbolLayerProperties(
+        textField: ['get', 'name'],
+        textFont: ['Noto Sans Medium'],
+        textSize: 13,
+        textOffset: [0, 1.3],
+        textAnchor: 'top',
+        textColor: '#0A1A2F',
+        textHaloColor: '#FFFFFF',
+        textHaloWidth: 1.6,
+        textOpacity: ['get', 'opacity'],
+        textAllowOverlap: true,
       ),
     );
     await map.addCircleLayer(
@@ -97,6 +174,7 @@ class _MapScreenState extends State<MapScreen> {
     _styleReady = true;
     _drawnPoints = -1;
     await _drawPosition();
+    await _drawFriends();
   }
 
   /// At most one redraw per second: the map does not need every fix.

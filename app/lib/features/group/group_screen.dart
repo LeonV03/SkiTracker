@@ -9,7 +9,10 @@ import '../../config/app_colors.dart';
 import '../../config/app_theme.dart';
 import '../../data/remote/group_models.dart';
 import '../welcome/welcome_screen.dart';
+import 'friends_controller.dart';
 import 'group_controller.dart';
+import 'leaderboard_controller.dart';
+import 'leaderboard_view.dart';
 
 /// Opens WhatsApp with the text; false when that did not work.
 typedef ShareHandler = Future<bool> Function(String text);
@@ -25,15 +28,19 @@ Future<bool> shareViaWhatsApp(String text) async {
   }
 }
 
-/// Group tab (design screen 5): create or join, then code, QR and members.
-/// The leaderboard and live sharing follow in the next step of phase 4.
-class GroupScreen extends StatelessWidget {
+/// Group tab (design screen 5): create or join; then code, QR, leaderboard,
+/// location sharing and +1 Schnaps.
+class GroupScreen extends StatefulWidget {
   const GroupScreen({
     super.key,
     required this.controller,
     required this.areaId,
     required this.areaName,
     this.onShare = shareViaWhatsApp,
+    this.leaderboard,
+    this.friends,
+    this.onSchnaps,
+    this.onRefresh,
   });
 
   final GroupController controller;
@@ -42,6 +49,49 @@ class GroupScreen extends StatelessWidget {
   final String? areaId;
   final String? Function(String areaId) areaName;
   final ShareHandler onShare;
+  final LeaderboardController? leaderboard;
+  final FriendsController? friends;
+
+  /// Adds a schnaps and returns today's count.
+  final Future<int> Function()? onSchnaps;
+
+  /// Pull to refresh: send the queue and fetch everything again.
+  final Future<void> Function()? onRefresh;
+
+  @override
+  State<GroupScreen> createState() => _GroupScreenState();
+}
+
+class _GroupScreenState extends State<GroupScreen> {
+  GroupController get controller => widget.controller;
+  String? _shownGroup;
+
+  @override
+  void initState() {
+    super.initState();
+    controller.addListener(_onGroup);
+    _onGroup();
+  }
+
+  @override
+  void dispose() {
+    controller.removeListener(_onGroup);
+    super.dispose();
+  }
+
+  /// Fetch the leaderboard when the tab opens or the group changes.
+  void _onGroup() {
+    final id = controller.group?.id;
+    if (id == _shownGroup) return;
+    _shownGroup = id;
+    if (id != null) unawaited(widget.leaderboard?.refresh());
+  }
+
+  Future<void> _refresh() async {
+    await controller.sync();
+    await widget.onRefresh?.call();
+    await widget.leaderboard?.refresh();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +101,7 @@ class GroupScreen extends StatelessWidget {
         final group = controller.group;
         return SafeArea(
           child: RefreshIndicator(
-            onRefresh: controller.sync,
+            onRefresh: _refresh,
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
               children: group == null ? _noGroup(context) : _withGroup(context, group),
@@ -79,15 +129,19 @@ class GroupScreen extends StatelessWidget {
       const SizedBox(height: 20),
       _JoinCard(controller: controller),
       const SizedBox(height: 16),
-      _CreateCard(controller: controller, areaId: areaId, areaName: areaId == null ? null : areaName(areaId!)),
+      _CreateCard(
+          controller: controller,
+          areaId: widget.areaId,
+          areaName: widget.areaId == null ? null : widget.areaName(widget.areaId!)),
       const SizedBox(height: 24),
       _ProfileButton(controller: controller),
     ];
   }
 
   List<Widget> _withGroup(BuildContext context, Group group) {
-    final area = areaName(group.areaId) ?? group.areaId;
+    final area = widget.areaName(group.areaId) ?? group.areaId;
     final count = controller.members.length;
+    final board = widget.leaderboard;
     return [
       _Title(group.name),
       const SizedBox(height: 4),
@@ -100,15 +154,42 @@ class GroupScreen extends StatelessWidget {
       const SizedBox(height: 16),
       _CodeCard(group: group, onShare: () => _share(context, group)),
       const SizedBox(height: 20),
-      const Text('Leden', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textSoft)),
-      const SizedBox(height: 4),
-      if (controller.members.isEmpty)
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 12),
-          child: Text('De ledenlijst verschijnt als je weer bereik hebt.',
-              style: TextStyle(fontSize: 14, color: AppColors.textQuiet)),
-        ),
-      for (final m in controller.members) _MemberRow(member: m, isMe: m.userId == controller.userId),
+      if (board != null)
+        LeaderboardView(board: board, myId: controller.userId, friends: widget.friends)
+      else ...[
+        const Text('Leden', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textSoft)),
+        const SizedBox(height: 4),
+        if (controller.members.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: Text('De ledenlijst verschijnt als je weer bereik hebt.',
+                style: TextStyle(fontSize: 14, color: AppColors.textQuiet)),
+          ),
+        for (final m in controller.members) _MemberRow(member: m, isMe: m.userId == controller.userId),
+      ],
+      const SizedBox(height: 16),
+      Row(
+        children: [
+          Expanded(child: _SharingSwitch(controller: controller)),
+          if (widget.onSchnaps != null) ...[
+            const SizedBox(width: 10),
+            SizedBox(
+              height: 52,
+              child: FilledButton(
+                onPressed: () => _schnaps(context),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.hut,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                ),
+                child: const Text('+1 Schnaps'),
+              ),
+            ),
+          ],
+        ],
+      ),
       const SizedBox(height: 24),
       _ProfileButton(controller: controller),
       const SizedBox(height: 8),
@@ -123,9 +204,16 @@ class GroupScreen extends StatelessWidget {
     ];
   }
 
+  Future<void> _schnaps(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final today = await widget.onSchnaps!();
+    messenger.showSnackBar(SnackBar(content: Text('Proost! Vandaag $today ${today == 1 ? 'schnaps' : 'schnapsen'}.')));
+    unawaited(widget.leaderboard?.refresh());
+  }
+
   Future<void> _share(BuildContext context, Group group) async {
     final text = inviteText(group, inviteUrl: controller.inviteUrl);
-    if (await onShare(text)) return;
+    if (await widget.onShare(text)) return;
     unawaited(Clipboard.setData(ClipboardData(text: text)));
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -147,6 +235,61 @@ class GroupScreen extends StatelessWidget {
       ),
     );
     if (ok == true) await controller.leave();
+  }
+}
+
+/// "Locatie delen: aan / gepauzeerd" with a switch, as in the design.
+class _SharingSwitch extends StatelessWidget {
+  const _SharingSwitch({required this.controller});
+
+  final GroupController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final on = controller.sharing;
+    return Semantics(
+      toggled: on,
+      button: true,
+      label: 'Locatie delen',
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: () => controller.setSharing(!on),
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          height: 52,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(on ? 'Locatie delen: aan' : 'Locatie delen: gepauzeerd',
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.text)),
+              ),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                width: 44,
+                height: 26,
+                padding: const EdgeInsets.all(3),
+                alignment: on ? Alignment.centerRight : Alignment.centerLeft,
+                decoration: BoxDecoration(
+                  color: on ? const Color(0xFF22C55E) : const Color(0xFF2B4A6B),
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Container(
+                  width: 20,
+                  height: 20,
+                  decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 

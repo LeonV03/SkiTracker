@@ -24,6 +24,12 @@ class GroupController extends ChangeNotifier {
   /// Anonymous user id, known after the first successful sign-in.
   String? userId;
 
+  /// Location sharing; changing it works offline (sent via the outbox).
+  bool sharing = true;
+
+  /// Set by main: sends the sharing switch when there is a connection.
+  Future<void> Function(String groupId, bool sharing)? onSharingChanged;
+
   bool loaded = false;
   bool busy = false;
   String? error;
@@ -34,6 +40,7 @@ class GroupController extends ChangeNotifier {
   Future<void> load() async {
     profile = await settings.readProfile();
     group = await settings.readGroup();
+    sharing = await settings.readSharing();
     loaded = true;
     notifyListeners();
   }
@@ -93,6 +100,15 @@ class GroupController extends ChangeNotifier {
         await _setGroup(null);
       });
 
+  Future<void> setSharing(bool on) async {
+    if (on == sharing) return;
+    sharing = on;
+    await settings.writeSharing(on);
+    notifyListeners();
+    final g = group;
+    if (g != null) await onSharingChanged?.call(g.id, on);
+  }
+
   void clearError() {
     error = null;
     notifyListeners();
@@ -131,6 +147,11 @@ class GroupController extends ChangeNotifier {
   }
 
   Future<void> _setGroup(Group? g) async {
+    // A new group starts with sharing on, as on the server.
+    if (g != null && g.id != group?.id && !sharing) {
+      sharing = true;
+      await settings.writeSharing(true);
+    }
     group = g;
     if (g == null) members = const [];
     await settings.writeGroup(g);

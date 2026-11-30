@@ -51,12 +51,85 @@ class Runs extends Table {
   RealColumn get topSpeedKmh => real()();
 }
 
-@DriftDatabase(tables: [Recordings, TrackPoints, Runs])
+/// Messages waiting for a connection (docs/ARCHITECTUUR.md, offline-first).
+/// One row per [key]: a newer version of the same thing replaces the old one.
+@DataClassName('OutboxItem')
+class Outbox extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  /// run_upsert, run_delete, schnaps, sharing.
+  TextColumn get kind => text()();
+
+  /// What the message is about, e.g. the run's client id. Unique per kind.
+  TextColumn get key => text()();
+  TextColumn get payload => text()();
+  IntColumn get attempts => integer().withDefault(const Constant(0))();
+  IntColumn get createdAtMs => integer()();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+        {kind, key},
+      ];
+}
+
+/// What the server has of our runs, so only changed runs are sent again.
+@DataClassName('SyncedRun')
+class SyncedRuns extends Table {
+  TextColumn get clientId => text()();
+  IntColumn get recordingId => integer()();
+
+  /// The exact payload that was accepted by the server.
+  TextColumn get payload => text()();
+
+  @override
+  Set<Column> get primaryKey => {clientId};
+}
+
+/// Last known position of each friend, so the map shows them without signal.
+@DataClassName('FriendRow')
+class FriendsCache extends Table {
+  TextColumn get userId => text()();
+  TextColumn get groupId => text()();
+  TextColumn get name => text()();
+  TextColumn get color => text()();
+  RealColumn get lat => real().nullable()();
+  RealColumn get lon => real().nullable()();
+  TextColumn get status => text().nullable()();
+  RealColumn get speedKmh => real().nullable()();
+  IntColumn get recordedAtMs => integer().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {userId};
+}
+
+/// +1 Schnaps, sent to the group via the outbox.
+@DataClassName('SchnapsRow')
+class SchnapsLog extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get clientId => text().unique()();
+  IntColumn get atMs => integer()();
+  TextColumn get hutOsmId => text().nullable()();
+  TextColumn get hutName => text().nullable()();
+}
+
+@DriftDatabase(tables: [Recordings, TrackPoints, Runs, Outbox, SyncedRuns, FriendsCache, SchnapsLog])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _open());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            await m.createTable(outbox);
+            await m.createTable(syncedRuns);
+            await m.createTable(friendsCache);
+            await m.createTable(schnapsLog);
+          }
+        },
+      );
 
   static QueryExecutor _open() => driftDatabase(
         name: 'skitracker',
@@ -143,4 +216,70 @@ class AppDatabase extends _$AppDatabase {
         ..where((r) => r.recordingId.equals(recordingId))
         ..orderBy([(r) => OrderingTerm(expression: r.startedAtMs)]))
       .get();
+
+  // ── Outbox ──────────────────────────────────────────────────
+
+  /// Queues a message; replaces a waiting one with the same kind and key.
+  Future<void> enqueue(String kind, String key, String payload, {DateTime? now}) =>
+      into(outbox).insert(
+        OutboxCompanion.insert(
+          kind: kind,
+          key: key,
+          payload: payload,
+          createdAtMs: (now ?? DateTime.now()).millisecondsSinceEpoch,
+        ),
+        onConflict: DoUpdate(
+          (_) => OutboxCompanion(payload: Value(payload), attempts: const Value(0)),
+          target: [outbox.kind, outbox.key],
+        ),
+      );
+
+  Future<List<OutboxItem>> pendingOutbox() =>
+      (select(outbox)..orderBy([(o) => OrderingTerm(expression: o.id)])).get();
+
+  Stream<int> watchOutboxCount() => outbox.count().watchSingle();
+
+  /// Removes a sent message, unless it was replaced by a newer version meanwhile.
+  Future<void> removeSent(OutboxItem item) =>
+      (delete(outbox)..where((o) => o.id.equals(item.id) & o.payload.equals(item.payload))).go();
+
+  Future<void> markAttempt(OutboxItem item) => (update(outbox)..where((o) => o.id.equals(item.id)))
+      .write(OutboxCompanion(attempts: Value(item.attempts + 1)));
+
+  Future<List<SyncedRun>> syncedRunsOf(int recordingId) =>
+      (select(syncedRuns)..where((s) => s.recordingId.equals(recordingId))).get();
+
+  Future<void> markRunSynced(String clientId, int recordingId, String payload) =>
+      into(syncedRuns).insertOnConflictUpdate(
+          SyncedRunsCompanion.insert(clientId: clientId, recordingId: recordingId, payload: payload));
+
+  Future<void> forgetSyncedRun(String clientId) =>
+      (delete(syncedRuns)..where((s) => s.clientId.equals(clientId))).go();
+
+  // ── Friends ─────────────────────────────────────────────────
+
+  Future<List<FriendRow>> friendsOf(String groupId) =>
+      (select(friendsCache)..where((f) => f.groupId.equals(groupId))).get();
+
+  Stream<List<FriendRow>> watchFriends(String groupId) =>
+      (select(friendsCache)..where((f) => f.groupId.equals(groupId))).watch();
+
+  Future<void> saveFriend(FriendsCacheCompanion row) => into(friendsCache).insertOnConflictUpdate(row);
+
+  /// Keeps only these members of the group; positions of others are dropped.
+  Future<void> keepFriends(String groupId, Set<String> userIds) => (delete(friendsCache)
+        ..where((f) => f.groupId.equals(groupId).not() | f.userId.isNotIn(userIds)))
+      .go();
+
+  // ── Schnaps ─────────────────────────────────────────────────
+
+  Future<void> addSchnaps(SchnapsLogCompanion row) => into(schnapsLog).insert(row);
+
+  Future<int> schnapsSince(DateTime from) async {
+    final count = schnapsLog.id.count();
+    final q = selectOnly(schnapsLog)
+      ..addColumns([count])
+      ..where(schnapsLog.atMs.isBiggerOrEqualValue(from.millisecondsSinceEpoch));
+    return (await q.getSingle()).read(count) ?? 0;
+  }
 }

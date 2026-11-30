@@ -34,8 +34,8 @@ Code: `app/lib/tracking/location/gps_profile.dart` (de tabel), `profile_selector
 
 ## Zuinig delen met de groep
 
-- **Versturen**: elke 30 s één kleine `upsert` van je positie via HTTP. Geen open WebSocket als de app op de achtergrond staat.
-- **Ontvangen**: Supabase Realtime alleen zolang het kaartscherm open is. Daarna sluit de app de verbinding.
+- **Versturen**: elke 30 s één kleine `upsert` van je positie via HTTP (Zuinig 60 s, Precies 15 s), alleen tijdens een opname. Geen open WebSocket als de app op de achtergrond staat. Bij stilstand of in een hut maar eens per 5 minuten, of meteen als je status verandert.
+- **Ontvangen**: Supabase Realtime alleen zolang het kaartscherm open is en de app op de voorgrond staat. Daarna sluit de app de verbinding.
 - **Runs**: één samenvatting per run, gebundeld met andere wachtende berichten.
 - **Geen bereik**: niet steeds opnieuw proberen. Wachttijd loopt op: 1, 2, 5, 10 minuten.
 - **Delen gepauzeerd**: er wordt dan niets verstuurd, alleen lokaal opgenomen.

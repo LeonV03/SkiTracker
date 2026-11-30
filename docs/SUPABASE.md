@@ -63,9 +63,17 @@ Codes gebruiken geen tekens die op elkaar lijken (geen 0/O, 1/I/L).
 
 ## Live posities
 
-- De app doet elke 30 s een `upsert` op `live_positions` (één rij per persoon, wordt overschreven).
-- Met het kaartscherm open luistert de app via Realtime naar wijzigingen in `live_positions` voor de actieve groep.
-- Realtime volgt de RLS-regels: je krijgt alleen posities van je eigen groep.
+- Tijdens een opname doet de app elke 30 s een `upsert` op `live_positions` (één rij per persoon, wordt overschreven). Code: `app/lib/data/remote/live_sharer.dart`.
+- Met het kaartscherm open (en de app op de voorgrond) luistert de app via Realtime naar wijzigingen in `live_positions` voor de actieve groep. Eerst één keer alles ophalen, daarna alleen wijzigingen. Code: `app/lib/features/group/friends_controller.dart`.
+- Realtime volgt de RLS-regels voor nieuwe en gewijzigde rijen: je krijgt alleen posities van je eigen groep.
+- Let op: DELETE-berichten van Realtime zijn niet te filteren en gaan niet door RLS. Ze bevatten alleen de primaire sleutel (een anonieme `user_id`). De app negeert id's die niet in de groep zitten. Een rij wordt alleen gewist bij delen pauzeren of groep verlaten.
+- Delen pauzeren zet `group_members.sharing` uit en wist je rij in `live_positions`.
+
+## Runs, schnaps en leaderboard
+
+- Runs en schnaps gaan via de wachtrij (`app/lib/data/remote/outbox_sync.dart`). Runs met een `upsert` op `(user_id, client_id)`: een run die nog groeit wordt bijgewerkt. Daarvoor is de regel "eigen runs wijzigen" (`20261130000000_runs_update.sql`).
+- Schnaps met `ignoreDuplicates`: dubbel versturen telt niet dubbel.
+- Leaderboard: `leaderboard(group, from, to)` voor "Vandaag" (lokale kalenderdag) en "Hele vakantie" (`starts_on` t/m `ends_on` van de groep, of alles als die leeg zijn). Het laatste resultaat wordt op de telefoon bewaard.
 
 ## Sleutels
 

@@ -1,0 +1,135 @@
+/// Status shown to friends; matches the check on `live_positions.status`.
+enum LiveStatus {
+  piste('In de afdaling'),
+  lift('In de lift'),
+  hut('In een hut'),
+  pauze('Pauze');
+
+  const LiveStatus(this.label);
+
+  final String label;
+
+  static LiveStatus? parse(String? s) => values.where((v) => v.name == s).firstOrNull;
+}
+
+/// One row of `live_positions`.
+class LivePosition {
+  const LivePosition({
+    required this.userId,
+    required this.groupId,
+    required this.lat,
+    required this.lon,
+    required this.status,
+    required this.recordedAt,
+    this.speedKmh,
+  });
+
+  final String userId;
+  final String groupId;
+  final double lat;
+  final double lon;
+  final LiveStatus status;
+  final double? speedKmh;
+  final DateTime recordedAt;
+
+  Map<String, dynamic> toJson() => {
+        'user_id': userId,
+        'group_id': groupId,
+        'lat': lat,
+        'lon': lon,
+        'status': status.name,
+        'speed_kmh': speedKmh,
+        'recorded_at': recordedAt.toUtc().toIso8601String(),
+      };
+
+  static LivePosition? fromJson(Map<String, dynamic> j) {
+    final status = LiveStatus.parse(j['status'] as String?);
+    final at = DateTime.tryParse(j['recorded_at'] as String? ?? '');
+    if (status == null || at == null || j['lat'] == null || j['lon'] == null) return null;
+    return LivePosition(
+      userId: j['user_id'] as String,
+      groupId: j['group_id'] as String,
+      lat: (j['lat'] as num).toDouble(),
+      lon: (j['lon'] as num).toDouble(),
+      status: status,
+      speedKmh: (j['speed_kmh'] as num?)?.toDouble(),
+      recordedAt: at,
+    );
+  }
+}
+
+/// One row of the `leaderboard` function.
+class LeaderboardRow {
+  const LeaderboardRow({
+    required this.userId,
+    required this.name,
+    required this.color,
+    required this.topSpeedKmh,
+    required this.distanceKm,
+    required this.verticalM,
+    required this.runs,
+    required this.schnaps,
+  });
+
+  final String userId;
+  final String name;
+  final String color;
+  final double topSpeedKmh;
+  final double distanceKm;
+  final double verticalM;
+  final int runs;
+  final int schnaps;
+
+  factory LeaderboardRow.fromJson(Map<String, dynamic> j) => LeaderboardRow(
+        userId: j['user_id'] as String,
+        name: j['name'] as String,
+        color: j['color'] as String,
+        topSpeedKmh: (j['top_speed_kmh'] as num?)?.toDouble() ?? 0,
+        distanceKm: (j['distance_km'] as num?)?.toDouble() ?? 0,
+        verticalM: (j['vertical_m'] as num?)?.toDouble() ?? 0,
+        runs: (j['runs'] as num?)?.toInt() ?? 0,
+        schnaps: (j['schnaps'] as num?)?.toInt() ?? 0,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'user_id': userId,
+        'name': name,
+        'color': color,
+        'top_speed_kmh': topSpeedKmh,
+        'distance_km': distanceKm,
+        'vertical_m': verticalM,
+        'runs': runs,
+        'schnaps': schnaps,
+      };
+}
+
+/// Stops a Realtime subscription.
+typedef Unsubscribe = Future<void> Function();
+
+/// Server calls for sharing with the group. All throw GroupException on failure.
+abstract interface class LiveBackend {
+  /// Upsert on (user_id, client_id); sending twice is safe.
+  Future<void> upsertRuns(List<Map<String, dynamic>> runs);
+
+  Future<void> deleteRuns(List<String> clientIds);
+
+  /// Insert, duplicates (same client_id) are ignored.
+  Future<void> insertSchnaps(List<Map<String, dynamic>> rows);
+
+  Future<void> setSharing(String groupId, bool sharing);
+
+  Future<void> upsertLivePosition(LivePosition position);
+
+  /// Positions of the group that you may see (RLS: only members who share).
+  Future<List<LivePosition>> livePositions(String groupId);
+
+  /// Realtime changes to `live_positions` of the group. Only while the map is open.
+  /// [onRemove] gets the user id of a deleted row (sharing paused, left the group).
+  Future<Unsubscribe> watchLivePositions(
+    String groupId,
+    void Function(LivePosition) onChange, {
+    void Function(String userId)? onRemove,
+  });
+
+  Future<List<LeaderboardRow>> leaderboard(String groupId, DateTime from, DateTime to);
+}

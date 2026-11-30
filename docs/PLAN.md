@@ -57,7 +57,7 @@ Gebruik ze in deze volgorde. Laat Claude Code bij elke opdracht eerst een plan m
 
 **Fase 4**
 - [x] "Koppel Supabase: anonieme inlog bij eerste start, profiel met naam en kleur, groep maken en joinen via de functies uit de migratie, QR en WhatsApp-deeltekst."
-- [ ] "Bouw live delen volgens docs/BATTERIJ.md (upsert elke 30 s, Realtime alleen in de voorgrond) en het leaderboard via de leaderboard-functie. Uploads van runs via de wachtrij."
+- [x] "Bouw live delen volgens docs/BATTERIJ.md (upsert elke 30 s, Realtime alleen in de voorgrond) en het leaderboard via de leaderboard-functie. Uploads van runs via de wachtrij."
 
 **Fase 5**
 - [ ] "Volg docs/LIVE-ZETTEN.md: release-signing, GitHub Action die bij een tag de APK bouwt en in een Release zet, en een uitnodigingspagina op GitHub Pages."
@@ -66,4 +66,4 @@ Gebruik ze in deze volgorde. Laat Claude Code bij elke opdracht eerst een plan m
 
 - Wanneer is de vakantie? Dat bepaalt hoeveel van fase 6 haalbaar is.
 - Hoeveel vrienden doen mee, en hoeveel hebben een iPhone?
-- Leaderboard per dag, per vakantie, of allebei? (De database ondersteunt beide.)
+- ~~Leaderboard per dag, per vakantie, of allebei?~~ Allebei: keuze "Vandaag" / "Hele vakantie" op het groepsscherm.

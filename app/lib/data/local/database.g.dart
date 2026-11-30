@@ -1631,12 +1631,1601 @@ class RunsCompanion extends UpdateCompanion<Run> {
   }
 }
 
+class $OutboxTable extends Outbox with TableInfo<$OutboxTable, OutboxItem> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OutboxTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _keyMeta = const VerificationMeta('key');
+  @override
+  late final GeneratedColumn<String> key = GeneratedColumn<String>(
+    'key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _payloadMeta = const VerificationMeta(
+    'payload',
+  );
+  @override
+  late final GeneratedColumn<String> payload = GeneratedColumn<String>(
+    'payload',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _attemptsMeta = const VerificationMeta(
+    'attempts',
+  );
+  @override
+  late final GeneratedColumn<int> attempts = GeneratedColumn<int>(
+    'attempts',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _createdAtMsMeta = const VerificationMeta(
+    'createdAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> createdAtMs = GeneratedColumn<int>(
+    'created_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    kind,
+    key,
+    payload,
+    attempts,
+    createdAtMs,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'outbox';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<OutboxItem> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('key')) {
+      context.handle(
+        _keyMeta,
+        key.isAcceptableOrUnknown(data['key']!, _keyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_keyMeta);
+    }
+    if (data.containsKey('payload')) {
+      context.handle(
+        _payloadMeta,
+        payload.isAcceptableOrUnknown(data['payload']!, _payloadMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadMeta);
+    }
+    if (data.containsKey('attempts')) {
+      context.handle(
+        _attemptsMeta,
+        attempts.isAcceptableOrUnknown(data['attempts']!, _attemptsMeta),
+      );
+    }
+    if (data.containsKey('created_at_ms')) {
+      context.handle(
+        _createdAtMsMeta,
+        createdAtMs.isAcceptableOrUnknown(
+          data['created_at_ms']!,
+          _createdAtMsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMsMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {kind, key},
+  ];
+  @override
+  OutboxItem map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OutboxItem(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      key: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}key'],
+      )!,
+      payload: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload'],
+      )!,
+      attempts: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}attempts'],
+      )!,
+      createdAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at_ms'],
+      )!,
+    );
+  }
+
+  @override
+  $OutboxTable createAlias(String alias) {
+    return $OutboxTable(attachedDatabase, alias);
+  }
+}
+
+class OutboxItem extends DataClass implements Insertable<OutboxItem> {
+  final int id;
+
+  /// run_upsert, run_delete, schnaps, sharing.
+  final String kind;
+
+  /// What the message is about, e.g. the run's client id. Unique per kind.
+  final String key;
+  final String payload;
+  final int attempts;
+  final int createdAtMs;
+  const OutboxItem({
+    required this.id,
+    required this.kind,
+    required this.key,
+    required this.payload,
+    required this.attempts,
+    required this.createdAtMs,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['kind'] = Variable<String>(kind);
+    map['key'] = Variable<String>(key);
+    map['payload'] = Variable<String>(payload);
+    map['attempts'] = Variable<int>(attempts);
+    map['created_at_ms'] = Variable<int>(createdAtMs);
+    return map;
+  }
+
+  OutboxCompanion toCompanion(bool nullToAbsent) {
+    return OutboxCompanion(
+      id: Value(id),
+      kind: Value(kind),
+      key: Value(key),
+      payload: Value(payload),
+      attempts: Value(attempts),
+      createdAtMs: Value(createdAtMs),
+    );
+  }
+
+  factory OutboxItem.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OutboxItem(
+      id: serializer.fromJson<int>(json['id']),
+      kind: serializer.fromJson<String>(json['kind']),
+      key: serializer.fromJson<String>(json['key']),
+      payload: serializer.fromJson<String>(json['payload']),
+      attempts: serializer.fromJson<int>(json['attempts']),
+      createdAtMs: serializer.fromJson<int>(json['createdAtMs']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'kind': serializer.toJson<String>(kind),
+      'key': serializer.toJson<String>(key),
+      'payload': serializer.toJson<String>(payload),
+      'attempts': serializer.toJson<int>(attempts),
+      'createdAtMs': serializer.toJson<int>(createdAtMs),
+    };
+  }
+
+  OutboxItem copyWith({
+    int? id,
+    String? kind,
+    String? key,
+    String? payload,
+    int? attempts,
+    int? createdAtMs,
+  }) => OutboxItem(
+    id: id ?? this.id,
+    kind: kind ?? this.kind,
+    key: key ?? this.key,
+    payload: payload ?? this.payload,
+    attempts: attempts ?? this.attempts,
+    createdAtMs: createdAtMs ?? this.createdAtMs,
+  );
+  OutboxItem copyWithCompanion(OutboxCompanion data) {
+    return OutboxItem(
+      id: data.id.present ? data.id.value : this.id,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      key: data.key.present ? data.key.value : this.key,
+      payload: data.payload.present ? data.payload.value : this.payload,
+      attempts: data.attempts.present ? data.attempts.value : this.attempts,
+      createdAtMs: data.createdAtMs.present
+          ? data.createdAtMs.value
+          : this.createdAtMs,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OutboxItem(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('key: $key, ')
+          ..write('payload: $payload, ')
+          ..write('attempts: $attempts, ')
+          ..write('createdAtMs: $createdAtMs')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, kind, key, payload, attempts, createdAtMs);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OutboxItem &&
+          other.id == this.id &&
+          other.kind == this.kind &&
+          other.key == this.key &&
+          other.payload == this.payload &&
+          other.attempts == this.attempts &&
+          other.createdAtMs == this.createdAtMs);
+}
+
+class OutboxCompanion extends UpdateCompanion<OutboxItem> {
+  final Value<int> id;
+  final Value<String> kind;
+  final Value<String> key;
+  final Value<String> payload;
+  final Value<int> attempts;
+  final Value<int> createdAtMs;
+  const OutboxCompanion({
+    this.id = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.key = const Value.absent(),
+    this.payload = const Value.absent(),
+    this.attempts = const Value.absent(),
+    this.createdAtMs = const Value.absent(),
+  });
+  OutboxCompanion.insert({
+    this.id = const Value.absent(),
+    required String kind,
+    required String key,
+    required String payload,
+    this.attempts = const Value.absent(),
+    required int createdAtMs,
+  }) : kind = Value(kind),
+       key = Value(key),
+       payload = Value(payload),
+       createdAtMs = Value(createdAtMs);
+  static Insertable<OutboxItem> custom({
+    Expression<int>? id,
+    Expression<String>? kind,
+    Expression<String>? key,
+    Expression<String>? payload,
+    Expression<int>? attempts,
+    Expression<int>? createdAtMs,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (kind != null) 'kind': kind,
+      if (key != null) 'key': key,
+      if (payload != null) 'payload': payload,
+      if (attempts != null) 'attempts': attempts,
+      if (createdAtMs != null) 'created_at_ms': createdAtMs,
+    });
+  }
+
+  OutboxCompanion copyWith({
+    Value<int>? id,
+    Value<String>? kind,
+    Value<String>? key,
+    Value<String>? payload,
+    Value<int>? attempts,
+    Value<int>? createdAtMs,
+  }) {
+    return OutboxCompanion(
+      id: id ?? this.id,
+      kind: kind ?? this.kind,
+      key: key ?? this.key,
+      payload: payload ?? this.payload,
+      attempts: attempts ?? this.attempts,
+      createdAtMs: createdAtMs ?? this.createdAtMs,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (key.present) {
+      map['key'] = Variable<String>(key.value);
+    }
+    if (payload.present) {
+      map['payload'] = Variable<String>(payload.value);
+    }
+    if (attempts.present) {
+      map['attempts'] = Variable<int>(attempts.value);
+    }
+    if (createdAtMs.present) {
+      map['created_at_ms'] = Variable<int>(createdAtMs.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OutboxCompanion(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('key: $key, ')
+          ..write('payload: $payload, ')
+          ..write('attempts: $attempts, ')
+          ..write('createdAtMs: $createdAtMs')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SyncedRunsTable extends SyncedRuns
+    with TableInfo<$SyncedRunsTable, SyncedRun> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncedRunsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _clientIdMeta = const VerificationMeta(
+    'clientId',
+  );
+  @override
+  late final GeneratedColumn<String> clientId = GeneratedColumn<String>(
+    'client_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _recordingIdMeta = const VerificationMeta(
+    'recordingId',
+  );
+  @override
+  late final GeneratedColumn<int> recordingId = GeneratedColumn<int>(
+    'recording_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _payloadMeta = const VerificationMeta(
+    'payload',
+  );
+  @override
+  late final GeneratedColumn<String> payload = GeneratedColumn<String>(
+    'payload',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [clientId, recordingId, payload];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'synced_runs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncedRun> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('client_id')) {
+      context.handle(
+        _clientIdMeta,
+        clientId.isAcceptableOrUnknown(data['client_id']!, _clientIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_clientIdMeta);
+    }
+    if (data.containsKey('recording_id')) {
+      context.handle(
+        _recordingIdMeta,
+        recordingId.isAcceptableOrUnknown(
+          data['recording_id']!,
+          _recordingIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_recordingIdMeta);
+    }
+    if (data.containsKey('payload')) {
+      context.handle(
+        _payloadMeta,
+        payload.isAcceptableOrUnknown(data['payload']!, _payloadMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {clientId};
+  @override
+  SyncedRun map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncedRun(
+      clientId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}client_id'],
+      )!,
+      recordingId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}recording_id'],
+      )!,
+      payload: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload'],
+      )!,
+    );
+  }
+
+  @override
+  $SyncedRunsTable createAlias(String alias) {
+    return $SyncedRunsTable(attachedDatabase, alias);
+  }
+}
+
+class SyncedRun extends DataClass implements Insertable<SyncedRun> {
+  final String clientId;
+  final int recordingId;
+
+  /// The exact payload that was accepted by the server.
+  final String payload;
+  const SyncedRun({
+    required this.clientId,
+    required this.recordingId,
+    required this.payload,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['client_id'] = Variable<String>(clientId);
+    map['recording_id'] = Variable<int>(recordingId);
+    map['payload'] = Variable<String>(payload);
+    return map;
+  }
+
+  SyncedRunsCompanion toCompanion(bool nullToAbsent) {
+    return SyncedRunsCompanion(
+      clientId: Value(clientId),
+      recordingId: Value(recordingId),
+      payload: Value(payload),
+    );
+  }
+
+  factory SyncedRun.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncedRun(
+      clientId: serializer.fromJson<String>(json['clientId']),
+      recordingId: serializer.fromJson<int>(json['recordingId']),
+      payload: serializer.fromJson<String>(json['payload']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'clientId': serializer.toJson<String>(clientId),
+      'recordingId': serializer.toJson<int>(recordingId),
+      'payload': serializer.toJson<String>(payload),
+    };
+  }
+
+  SyncedRun copyWith({String? clientId, int? recordingId, String? payload}) =>
+      SyncedRun(
+        clientId: clientId ?? this.clientId,
+        recordingId: recordingId ?? this.recordingId,
+        payload: payload ?? this.payload,
+      );
+  SyncedRun copyWithCompanion(SyncedRunsCompanion data) {
+    return SyncedRun(
+      clientId: data.clientId.present ? data.clientId.value : this.clientId,
+      recordingId: data.recordingId.present
+          ? data.recordingId.value
+          : this.recordingId,
+      payload: data.payload.present ? data.payload.value : this.payload,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncedRun(')
+          ..write('clientId: $clientId, ')
+          ..write('recordingId: $recordingId, ')
+          ..write('payload: $payload')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(clientId, recordingId, payload);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncedRun &&
+          other.clientId == this.clientId &&
+          other.recordingId == this.recordingId &&
+          other.payload == this.payload);
+}
+
+class SyncedRunsCompanion extends UpdateCompanion<SyncedRun> {
+  final Value<String> clientId;
+  final Value<int> recordingId;
+  final Value<String> payload;
+  final Value<int> rowid;
+  const SyncedRunsCompanion({
+    this.clientId = const Value.absent(),
+    this.recordingId = const Value.absent(),
+    this.payload = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SyncedRunsCompanion.insert({
+    required String clientId,
+    required int recordingId,
+    required String payload,
+    this.rowid = const Value.absent(),
+  }) : clientId = Value(clientId),
+       recordingId = Value(recordingId),
+       payload = Value(payload);
+  static Insertable<SyncedRun> custom({
+    Expression<String>? clientId,
+    Expression<int>? recordingId,
+    Expression<String>? payload,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (clientId != null) 'client_id': clientId,
+      if (recordingId != null) 'recording_id': recordingId,
+      if (payload != null) 'payload': payload,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SyncedRunsCompanion copyWith({
+    Value<String>? clientId,
+    Value<int>? recordingId,
+    Value<String>? payload,
+    Value<int>? rowid,
+  }) {
+    return SyncedRunsCompanion(
+      clientId: clientId ?? this.clientId,
+      recordingId: recordingId ?? this.recordingId,
+      payload: payload ?? this.payload,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (clientId.present) {
+      map['client_id'] = Variable<String>(clientId.value);
+    }
+    if (recordingId.present) {
+      map['recording_id'] = Variable<int>(recordingId.value);
+    }
+    if (payload.present) {
+      map['payload'] = Variable<String>(payload.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncedRunsCompanion(')
+          ..write('clientId: $clientId, ')
+          ..write('recordingId: $recordingId, ')
+          ..write('payload: $payload, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $FriendsCacheTable extends FriendsCache
+    with TableInfo<$FriendsCacheTable, FriendRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FriendsCacheTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _groupIdMeta = const VerificationMeta(
+    'groupId',
+  );
+  @override
+  late final GeneratedColumn<String> groupId = GeneratedColumn<String>(
+    'group_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _colorMeta = const VerificationMeta('color');
+  @override
+  late final GeneratedColumn<String> color = GeneratedColumn<String>(
+    'color',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _latMeta = const VerificationMeta('lat');
+  @override
+  late final GeneratedColumn<double> lat = GeneratedColumn<double>(
+    'lat',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lonMeta = const VerificationMeta('lon');
+  @override
+  late final GeneratedColumn<double> lon = GeneratedColumn<double>(
+    'lon',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _speedKmhMeta = const VerificationMeta(
+    'speedKmh',
+  );
+  @override
+  late final GeneratedColumn<double> speedKmh = GeneratedColumn<double>(
+    'speed_kmh',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _recordedAtMsMeta = const VerificationMeta(
+    'recordedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> recordedAtMs = GeneratedColumn<int>(
+    'recorded_at_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    userId,
+    groupId,
+    name,
+    color,
+    lat,
+    lon,
+    status,
+    speedKmh,
+    recordedAtMs,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'friends_cache';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FriendRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_userIdMeta);
+    }
+    if (data.containsKey('group_id')) {
+      context.handle(
+        _groupIdMeta,
+        groupId.isAcceptableOrUnknown(data['group_id']!, _groupIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_groupIdMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('color')) {
+      context.handle(
+        _colorMeta,
+        color.isAcceptableOrUnknown(data['color']!, _colorMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_colorMeta);
+    }
+    if (data.containsKey('lat')) {
+      context.handle(
+        _latMeta,
+        lat.isAcceptableOrUnknown(data['lat']!, _latMeta),
+      );
+    }
+    if (data.containsKey('lon')) {
+      context.handle(
+        _lonMeta,
+        lon.isAcceptableOrUnknown(data['lon']!, _lonMeta),
+      );
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('speed_kmh')) {
+      context.handle(
+        _speedKmhMeta,
+        speedKmh.isAcceptableOrUnknown(data['speed_kmh']!, _speedKmhMeta),
+      );
+    }
+    if (data.containsKey('recorded_at_ms')) {
+      context.handle(
+        _recordedAtMsMeta,
+        recordedAtMs.isAcceptableOrUnknown(
+          data['recorded_at_ms']!,
+          _recordedAtMsMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {userId};
+  @override
+  FriendRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FriendRow(
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      )!,
+      groupId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}group_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      color: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}color'],
+      )!,
+      lat: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}lat'],
+      ),
+      lon: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}lon'],
+      ),
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      ),
+      speedKmh: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}speed_kmh'],
+      ),
+      recordedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}recorded_at_ms'],
+      ),
+    );
+  }
+
+  @override
+  $FriendsCacheTable createAlias(String alias) {
+    return $FriendsCacheTable(attachedDatabase, alias);
+  }
+}
+
+class FriendRow extends DataClass implements Insertable<FriendRow> {
+  final String userId;
+  final String groupId;
+  final String name;
+  final String color;
+  final double? lat;
+  final double? lon;
+  final String? status;
+  final double? speedKmh;
+  final int? recordedAtMs;
+  const FriendRow({
+    required this.userId,
+    required this.groupId,
+    required this.name,
+    required this.color,
+    this.lat,
+    this.lon,
+    this.status,
+    this.speedKmh,
+    this.recordedAtMs,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['user_id'] = Variable<String>(userId);
+    map['group_id'] = Variable<String>(groupId);
+    map['name'] = Variable<String>(name);
+    map['color'] = Variable<String>(color);
+    if (!nullToAbsent || lat != null) {
+      map['lat'] = Variable<double>(lat);
+    }
+    if (!nullToAbsent || lon != null) {
+      map['lon'] = Variable<double>(lon);
+    }
+    if (!nullToAbsent || status != null) {
+      map['status'] = Variable<String>(status);
+    }
+    if (!nullToAbsent || speedKmh != null) {
+      map['speed_kmh'] = Variable<double>(speedKmh);
+    }
+    if (!nullToAbsent || recordedAtMs != null) {
+      map['recorded_at_ms'] = Variable<int>(recordedAtMs);
+    }
+    return map;
+  }
+
+  FriendsCacheCompanion toCompanion(bool nullToAbsent) {
+    return FriendsCacheCompanion(
+      userId: Value(userId),
+      groupId: Value(groupId),
+      name: Value(name),
+      color: Value(color),
+      lat: lat == null && nullToAbsent ? const Value.absent() : Value(lat),
+      lon: lon == null && nullToAbsent ? const Value.absent() : Value(lon),
+      status: status == null && nullToAbsent
+          ? const Value.absent()
+          : Value(status),
+      speedKmh: speedKmh == null && nullToAbsent
+          ? const Value.absent()
+          : Value(speedKmh),
+      recordedAtMs: recordedAtMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(recordedAtMs),
+    );
+  }
+
+  factory FriendRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FriendRow(
+      userId: serializer.fromJson<String>(json['userId']),
+      groupId: serializer.fromJson<String>(json['groupId']),
+      name: serializer.fromJson<String>(json['name']),
+      color: serializer.fromJson<String>(json['color']),
+      lat: serializer.fromJson<double?>(json['lat']),
+      lon: serializer.fromJson<double?>(json['lon']),
+      status: serializer.fromJson<String?>(json['status']),
+      speedKmh: serializer.fromJson<double?>(json['speedKmh']),
+      recordedAtMs: serializer.fromJson<int?>(json['recordedAtMs']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'userId': serializer.toJson<String>(userId),
+      'groupId': serializer.toJson<String>(groupId),
+      'name': serializer.toJson<String>(name),
+      'color': serializer.toJson<String>(color),
+      'lat': serializer.toJson<double?>(lat),
+      'lon': serializer.toJson<double?>(lon),
+      'status': serializer.toJson<String?>(status),
+      'speedKmh': serializer.toJson<double?>(speedKmh),
+      'recordedAtMs': serializer.toJson<int?>(recordedAtMs),
+    };
+  }
+
+  FriendRow copyWith({
+    String? userId,
+    String? groupId,
+    String? name,
+    String? color,
+    Value<double?> lat = const Value.absent(),
+    Value<double?> lon = const Value.absent(),
+    Value<String?> status = const Value.absent(),
+    Value<double?> speedKmh = const Value.absent(),
+    Value<int?> recordedAtMs = const Value.absent(),
+  }) => FriendRow(
+    userId: userId ?? this.userId,
+    groupId: groupId ?? this.groupId,
+    name: name ?? this.name,
+    color: color ?? this.color,
+    lat: lat.present ? lat.value : this.lat,
+    lon: lon.present ? lon.value : this.lon,
+    status: status.present ? status.value : this.status,
+    speedKmh: speedKmh.present ? speedKmh.value : this.speedKmh,
+    recordedAtMs: recordedAtMs.present ? recordedAtMs.value : this.recordedAtMs,
+  );
+  FriendRow copyWithCompanion(FriendsCacheCompanion data) {
+    return FriendRow(
+      userId: data.userId.present ? data.userId.value : this.userId,
+      groupId: data.groupId.present ? data.groupId.value : this.groupId,
+      name: data.name.present ? data.name.value : this.name,
+      color: data.color.present ? data.color.value : this.color,
+      lat: data.lat.present ? data.lat.value : this.lat,
+      lon: data.lon.present ? data.lon.value : this.lon,
+      status: data.status.present ? data.status.value : this.status,
+      speedKmh: data.speedKmh.present ? data.speedKmh.value : this.speedKmh,
+      recordedAtMs: data.recordedAtMs.present
+          ? data.recordedAtMs.value
+          : this.recordedAtMs,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FriendRow(')
+          ..write('userId: $userId, ')
+          ..write('groupId: $groupId, ')
+          ..write('name: $name, ')
+          ..write('color: $color, ')
+          ..write('lat: $lat, ')
+          ..write('lon: $lon, ')
+          ..write('status: $status, ')
+          ..write('speedKmh: $speedKmh, ')
+          ..write('recordedAtMs: $recordedAtMs')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    userId,
+    groupId,
+    name,
+    color,
+    lat,
+    lon,
+    status,
+    speedKmh,
+    recordedAtMs,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FriendRow &&
+          other.userId == this.userId &&
+          other.groupId == this.groupId &&
+          other.name == this.name &&
+          other.color == this.color &&
+          other.lat == this.lat &&
+          other.lon == this.lon &&
+          other.status == this.status &&
+          other.speedKmh == this.speedKmh &&
+          other.recordedAtMs == this.recordedAtMs);
+}
+
+class FriendsCacheCompanion extends UpdateCompanion<FriendRow> {
+  final Value<String> userId;
+  final Value<String> groupId;
+  final Value<String> name;
+  final Value<String> color;
+  final Value<double?> lat;
+  final Value<double?> lon;
+  final Value<String?> status;
+  final Value<double?> speedKmh;
+  final Value<int?> recordedAtMs;
+  final Value<int> rowid;
+  const FriendsCacheCompanion({
+    this.userId = const Value.absent(),
+    this.groupId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.color = const Value.absent(),
+    this.lat = const Value.absent(),
+    this.lon = const Value.absent(),
+    this.status = const Value.absent(),
+    this.speedKmh = const Value.absent(),
+    this.recordedAtMs = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FriendsCacheCompanion.insert({
+    required String userId,
+    required String groupId,
+    required String name,
+    required String color,
+    this.lat = const Value.absent(),
+    this.lon = const Value.absent(),
+    this.status = const Value.absent(),
+    this.speedKmh = const Value.absent(),
+    this.recordedAtMs = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : userId = Value(userId),
+       groupId = Value(groupId),
+       name = Value(name),
+       color = Value(color);
+  static Insertable<FriendRow> custom({
+    Expression<String>? userId,
+    Expression<String>? groupId,
+    Expression<String>? name,
+    Expression<String>? color,
+    Expression<double>? lat,
+    Expression<double>? lon,
+    Expression<String>? status,
+    Expression<double>? speedKmh,
+    Expression<int>? recordedAtMs,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (userId != null) 'user_id': userId,
+      if (groupId != null) 'group_id': groupId,
+      if (name != null) 'name': name,
+      if (color != null) 'color': color,
+      if (lat != null) 'lat': lat,
+      if (lon != null) 'lon': lon,
+      if (status != null) 'status': status,
+      if (speedKmh != null) 'speed_kmh': speedKmh,
+      if (recordedAtMs != null) 'recorded_at_ms': recordedAtMs,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FriendsCacheCompanion copyWith({
+    Value<String>? userId,
+    Value<String>? groupId,
+    Value<String>? name,
+    Value<String>? color,
+    Value<double?>? lat,
+    Value<double?>? lon,
+    Value<String?>? status,
+    Value<double?>? speedKmh,
+    Value<int?>? recordedAtMs,
+    Value<int>? rowid,
+  }) {
+    return FriendsCacheCompanion(
+      userId: userId ?? this.userId,
+      groupId: groupId ?? this.groupId,
+      name: name ?? this.name,
+      color: color ?? this.color,
+      lat: lat ?? this.lat,
+      lon: lon ?? this.lon,
+      status: status ?? this.status,
+      speedKmh: speedKmh ?? this.speedKmh,
+      recordedAtMs: recordedAtMs ?? this.recordedAtMs,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (groupId.present) {
+      map['group_id'] = Variable<String>(groupId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (color.present) {
+      map['color'] = Variable<String>(color.value);
+    }
+    if (lat.present) {
+      map['lat'] = Variable<double>(lat.value);
+    }
+    if (lon.present) {
+      map['lon'] = Variable<double>(lon.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (speedKmh.present) {
+      map['speed_kmh'] = Variable<double>(speedKmh.value);
+    }
+    if (recordedAtMs.present) {
+      map['recorded_at_ms'] = Variable<int>(recordedAtMs.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FriendsCacheCompanion(')
+          ..write('userId: $userId, ')
+          ..write('groupId: $groupId, ')
+          ..write('name: $name, ')
+          ..write('color: $color, ')
+          ..write('lat: $lat, ')
+          ..write('lon: $lon, ')
+          ..write('status: $status, ')
+          ..write('speedKmh: $speedKmh, ')
+          ..write('recordedAtMs: $recordedAtMs, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SchnapsLogTable extends SchnapsLog
+    with TableInfo<$SchnapsLogTable, SchnapsRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SchnapsLogTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _clientIdMeta = const VerificationMeta(
+    'clientId',
+  );
+  @override
+  late final GeneratedColumn<String> clientId = GeneratedColumn<String>(
+    'client_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _atMsMeta = const VerificationMeta('atMs');
+  @override
+  late final GeneratedColumn<int> atMs = GeneratedColumn<int>(
+    'at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _hutOsmIdMeta = const VerificationMeta(
+    'hutOsmId',
+  );
+  @override
+  late final GeneratedColumn<String> hutOsmId = GeneratedColumn<String>(
+    'hut_osm_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _hutNameMeta = const VerificationMeta(
+    'hutName',
+  );
+  @override
+  late final GeneratedColumn<String> hutName = GeneratedColumn<String>(
+    'hut_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, clientId, atMs, hutOsmId, hutName];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'schnaps_log';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SchnapsRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('client_id')) {
+      context.handle(
+        _clientIdMeta,
+        clientId.isAcceptableOrUnknown(data['client_id']!, _clientIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_clientIdMeta);
+    }
+    if (data.containsKey('at_ms')) {
+      context.handle(
+        _atMsMeta,
+        atMs.isAcceptableOrUnknown(data['at_ms']!, _atMsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_atMsMeta);
+    }
+    if (data.containsKey('hut_osm_id')) {
+      context.handle(
+        _hutOsmIdMeta,
+        hutOsmId.isAcceptableOrUnknown(data['hut_osm_id']!, _hutOsmIdMeta),
+      );
+    }
+    if (data.containsKey('hut_name')) {
+      context.handle(
+        _hutNameMeta,
+        hutName.isAcceptableOrUnknown(data['hut_name']!, _hutNameMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SchnapsRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SchnapsRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      clientId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}client_id'],
+      )!,
+      atMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}at_ms'],
+      )!,
+      hutOsmId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hut_osm_id'],
+      ),
+      hutName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hut_name'],
+      ),
+    );
+  }
+
+  @override
+  $SchnapsLogTable createAlias(String alias) {
+    return $SchnapsLogTable(attachedDatabase, alias);
+  }
+}
+
+class SchnapsRow extends DataClass implements Insertable<SchnapsRow> {
+  final int id;
+  final String clientId;
+  final int atMs;
+  final String? hutOsmId;
+  final String? hutName;
+  const SchnapsRow({
+    required this.id,
+    required this.clientId,
+    required this.atMs,
+    this.hutOsmId,
+    this.hutName,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['client_id'] = Variable<String>(clientId);
+    map['at_ms'] = Variable<int>(atMs);
+    if (!nullToAbsent || hutOsmId != null) {
+      map['hut_osm_id'] = Variable<String>(hutOsmId);
+    }
+    if (!nullToAbsent || hutName != null) {
+      map['hut_name'] = Variable<String>(hutName);
+    }
+    return map;
+  }
+
+  SchnapsLogCompanion toCompanion(bool nullToAbsent) {
+    return SchnapsLogCompanion(
+      id: Value(id),
+      clientId: Value(clientId),
+      atMs: Value(atMs),
+      hutOsmId: hutOsmId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(hutOsmId),
+      hutName: hutName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(hutName),
+    );
+  }
+
+  factory SchnapsRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SchnapsRow(
+      id: serializer.fromJson<int>(json['id']),
+      clientId: serializer.fromJson<String>(json['clientId']),
+      atMs: serializer.fromJson<int>(json['atMs']),
+      hutOsmId: serializer.fromJson<String?>(json['hutOsmId']),
+      hutName: serializer.fromJson<String?>(json['hutName']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'clientId': serializer.toJson<String>(clientId),
+      'atMs': serializer.toJson<int>(atMs),
+      'hutOsmId': serializer.toJson<String?>(hutOsmId),
+      'hutName': serializer.toJson<String?>(hutName),
+    };
+  }
+
+  SchnapsRow copyWith({
+    int? id,
+    String? clientId,
+    int? atMs,
+    Value<String?> hutOsmId = const Value.absent(),
+    Value<String?> hutName = const Value.absent(),
+  }) => SchnapsRow(
+    id: id ?? this.id,
+    clientId: clientId ?? this.clientId,
+    atMs: atMs ?? this.atMs,
+    hutOsmId: hutOsmId.present ? hutOsmId.value : this.hutOsmId,
+    hutName: hutName.present ? hutName.value : this.hutName,
+  );
+  SchnapsRow copyWithCompanion(SchnapsLogCompanion data) {
+    return SchnapsRow(
+      id: data.id.present ? data.id.value : this.id,
+      clientId: data.clientId.present ? data.clientId.value : this.clientId,
+      atMs: data.atMs.present ? data.atMs.value : this.atMs,
+      hutOsmId: data.hutOsmId.present ? data.hutOsmId.value : this.hutOsmId,
+      hutName: data.hutName.present ? data.hutName.value : this.hutName,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SchnapsRow(')
+          ..write('id: $id, ')
+          ..write('clientId: $clientId, ')
+          ..write('atMs: $atMs, ')
+          ..write('hutOsmId: $hutOsmId, ')
+          ..write('hutName: $hutName')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, clientId, atMs, hutOsmId, hutName);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SchnapsRow &&
+          other.id == this.id &&
+          other.clientId == this.clientId &&
+          other.atMs == this.atMs &&
+          other.hutOsmId == this.hutOsmId &&
+          other.hutName == this.hutName);
+}
+
+class SchnapsLogCompanion extends UpdateCompanion<SchnapsRow> {
+  final Value<int> id;
+  final Value<String> clientId;
+  final Value<int> atMs;
+  final Value<String?> hutOsmId;
+  final Value<String?> hutName;
+  const SchnapsLogCompanion({
+    this.id = const Value.absent(),
+    this.clientId = const Value.absent(),
+    this.atMs = const Value.absent(),
+    this.hutOsmId = const Value.absent(),
+    this.hutName = const Value.absent(),
+  });
+  SchnapsLogCompanion.insert({
+    this.id = const Value.absent(),
+    required String clientId,
+    required int atMs,
+    this.hutOsmId = const Value.absent(),
+    this.hutName = const Value.absent(),
+  }) : clientId = Value(clientId),
+       atMs = Value(atMs);
+  static Insertable<SchnapsRow> custom({
+    Expression<int>? id,
+    Expression<String>? clientId,
+    Expression<int>? atMs,
+    Expression<String>? hutOsmId,
+    Expression<String>? hutName,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (clientId != null) 'client_id': clientId,
+      if (atMs != null) 'at_ms': atMs,
+      if (hutOsmId != null) 'hut_osm_id': hutOsmId,
+      if (hutName != null) 'hut_name': hutName,
+    });
+  }
+
+  SchnapsLogCompanion copyWith({
+    Value<int>? id,
+    Value<String>? clientId,
+    Value<int>? atMs,
+    Value<String?>? hutOsmId,
+    Value<String?>? hutName,
+  }) {
+    return SchnapsLogCompanion(
+      id: id ?? this.id,
+      clientId: clientId ?? this.clientId,
+      atMs: atMs ?? this.atMs,
+      hutOsmId: hutOsmId ?? this.hutOsmId,
+      hutName: hutName ?? this.hutName,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (clientId.present) {
+      map['client_id'] = Variable<String>(clientId.value);
+    }
+    if (atMs.present) {
+      map['at_ms'] = Variable<int>(atMs.value);
+    }
+    if (hutOsmId.present) {
+      map['hut_osm_id'] = Variable<String>(hutOsmId.value);
+    }
+    if (hutName.present) {
+      map['hut_name'] = Variable<String>(hutName.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SchnapsLogCompanion(')
+          ..write('id: $id, ')
+          ..write('clientId: $clientId, ')
+          ..write('atMs: $atMs, ')
+          ..write('hutOsmId: $hutOsmId, ')
+          ..write('hutName: $hutName')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $RecordingsTable recordings = $RecordingsTable(this);
   late final $TrackPointsTable trackPoints = $TrackPointsTable(this);
   late final $RunsTable runs = $RunsTable(this);
+  late final $OutboxTable outbox = $OutboxTable(this);
+  late final $SyncedRunsTable syncedRuns = $SyncedRunsTable(this);
+  late final $FriendsCacheTable friendsCache = $FriendsCacheTable(this);
+  late final $SchnapsLogTable schnapsLog = $SchnapsLogTable(this);
   late final Index trackPointsRecordingTime = Index(
     'track_points_recording_time',
     'CREATE INDEX track_points_recording_time ON track_points (recording_id, time_ms)',
@@ -1649,6 +3238,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     recordings,
     trackPoints,
     runs,
+    outbox,
+    syncedRuns,
+    friendsCache,
+    schnapsLog,
     trackPointsRecordingTime,
   ];
   @override
@@ -2883,6 +4476,872 @@ typedef $$RunsTableProcessedTableManager =
       Run,
       PrefetchHooks Function({bool recordingId})
     >;
+typedef $$OutboxTableCreateCompanionBuilder = OutboxCompanion Function({
+  Value<int> id,
+  required String kind,
+  required String key,
+  required String payload,
+  Value<int> attempts,
+  required int createdAtMs,
+});
+typedef $$OutboxTableUpdateCompanionBuilder = OutboxCompanion Function({
+  Value<int> id,
+  Value<String> kind,
+  Value<String> key,
+  Value<String> payload,
+  Value<int> attempts,
+  Value<int> createdAtMs,
+});
+
+class $$OutboxTableFilterComposer
+    extends Composer<_$AppDatabase, $OutboxTable> {
+  $$OutboxTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get attempts => $composableBuilder(
+    column: $table.attempts,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAtMs => $composableBuilder(
+    column: $table.createdAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$OutboxTableOrderingComposer
+    extends Composer<_$AppDatabase, $OutboxTable> {
+  $$OutboxTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get attempts => $composableBuilder(
+    column: $table.attempts,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAtMs => $composableBuilder(
+    column: $table.createdAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$OutboxTableAnnotationComposer
+    extends Composer<_$AppDatabase, $OutboxTable> {
+  $$OutboxTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => column);
+
+  GeneratedColumn<String> get payload =>
+      $composableBuilder(column: $table.payload, builder: (column) => column);
+
+  GeneratedColumn<int> get attempts =>
+      $composableBuilder(column: $table.attempts, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAtMs => $composableBuilder(
+    column: $table.createdAtMs,
+    builder: (column) => column,
+  );
+}
+
+class $$OutboxTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $OutboxTable,
+          OutboxItem,
+          $$OutboxTableFilterComposer,
+          $$OutboxTableOrderingComposer,
+          $$OutboxTableAnnotationComposer,
+          $$OutboxTableCreateCompanionBuilder,
+          $$OutboxTableUpdateCompanionBuilder,
+          (OutboxItem, BaseReferences<_$AppDatabase, $OutboxTable, OutboxItem>),
+          OutboxItem,
+          PrefetchHooks Function()
+        > {
+  $$OutboxTableTableManager(_$AppDatabase db, $OutboxTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$OutboxTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$OutboxTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$OutboxTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> key = const Value.absent(),
+                Value<String> payload = const Value.absent(),
+                Value<int> attempts = const Value.absent(),
+                Value<int> createdAtMs = const Value.absent(),
+              }) => OutboxCompanion(
+                id: id,
+                kind: kind,
+                key: key,
+                payload: payload,
+                attempts: attempts,
+                createdAtMs: createdAtMs,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String kind,
+                required String key,
+                required String payload,
+                Value<int> attempts = const Value.absent(),
+                required int createdAtMs,
+              }) => OutboxCompanion.insert(
+                id: id,
+                kind: kind,
+                key: key,
+                payload: payload,
+                attempts: attempts,
+                createdAtMs: createdAtMs,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$OutboxTable, OutboxItem>(table),
+                  BaseReferences<_$AppDatabase, $OutboxTable, OutboxItem>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$OutboxTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $OutboxTable,
+      OutboxItem,
+      $$OutboxTableFilterComposer,
+      $$OutboxTableOrderingComposer,
+      $$OutboxTableAnnotationComposer,
+      $$OutboxTableCreateCompanionBuilder,
+      $$OutboxTableUpdateCompanionBuilder,
+      (OutboxItem, BaseReferences<_$AppDatabase, $OutboxTable, OutboxItem>),
+      OutboxItem,
+      PrefetchHooks Function()
+    >;
+typedef $$SyncedRunsTableCreateCompanionBuilder = SyncedRunsCompanion Function({
+  required String clientId,
+  required int recordingId,
+  required String payload,
+  Value<int> rowid,
+});
+typedef $$SyncedRunsTableUpdateCompanionBuilder = SyncedRunsCompanion Function({
+  Value<String> clientId,
+  Value<int> recordingId,
+  Value<String> payload,
+  Value<int> rowid,
+});
+
+class $$SyncedRunsTableFilterComposer
+    extends Composer<_$AppDatabase, $SyncedRunsTable> {
+  $$SyncedRunsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get clientId => $composableBuilder(
+    column: $table.clientId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get recordingId => $composableBuilder(
+    column: $table.recordingId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SyncedRunsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SyncedRunsTable> {
+  $$SyncedRunsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get clientId => $composableBuilder(
+    column: $table.clientId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get recordingId => $composableBuilder(
+    column: $table.recordingId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SyncedRunsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SyncedRunsTable> {
+  $$SyncedRunsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get clientId =>
+      $composableBuilder(column: $table.clientId, builder: (column) => column);
+
+  GeneratedColumn<int> get recordingId => $composableBuilder(
+    column: $table.recordingId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get payload =>
+      $composableBuilder(column: $table.payload, builder: (column) => column);
+}
+
+class $$SyncedRunsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SyncedRunsTable,
+          SyncedRun,
+          $$SyncedRunsTableFilterComposer,
+          $$SyncedRunsTableOrderingComposer,
+          $$SyncedRunsTableAnnotationComposer,
+          $$SyncedRunsTableCreateCompanionBuilder,
+          $$SyncedRunsTableUpdateCompanionBuilder,
+          (
+            SyncedRun,
+            BaseReferences<_$AppDatabase, $SyncedRunsTable, SyncedRun>,
+          ),
+          SyncedRun,
+          PrefetchHooks Function()
+        > {
+  $$SyncedRunsTableTableManager(_$AppDatabase db, $SyncedRunsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncedRunsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncedRunsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncedRunsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> clientId = const Value.absent(),
+                Value<int> recordingId = const Value.absent(),
+                Value<String> payload = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncedRunsCompanion(
+                clientId: clientId,
+                recordingId: recordingId,
+                payload: payload,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String clientId,
+                required int recordingId,
+                required String payload,
+                Value<int> rowid = const Value.absent(),
+              }) => SyncedRunsCompanion.insert(
+                clientId: clientId,
+                recordingId: recordingId,
+                payload: payload,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SyncedRunsTable, SyncedRun>(table),
+                  BaseReferences<_$AppDatabase, $SyncedRunsTable, SyncedRun>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SyncedRunsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SyncedRunsTable,
+      SyncedRun,
+      $$SyncedRunsTableFilterComposer,
+      $$SyncedRunsTableOrderingComposer,
+      $$SyncedRunsTableAnnotationComposer,
+      $$SyncedRunsTableCreateCompanionBuilder,
+      $$SyncedRunsTableUpdateCompanionBuilder,
+      (SyncedRun, BaseReferences<_$AppDatabase, $SyncedRunsTable, SyncedRun>),
+      SyncedRun,
+      PrefetchHooks Function()
+    >;
+typedef $$FriendsCacheTableCreateCompanionBuilder =
+    FriendsCacheCompanion Function({
+      required String userId,
+      required String groupId,
+      required String name,
+      required String color,
+      Value<double?> lat,
+      Value<double?> lon,
+      Value<String?> status,
+      Value<double?> speedKmh,
+      Value<int?> recordedAtMs,
+      Value<int> rowid,
+    });
+typedef $$FriendsCacheTableUpdateCompanionBuilder =
+    FriendsCacheCompanion Function({
+      Value<String> userId,
+      Value<String> groupId,
+      Value<String> name,
+      Value<String> color,
+      Value<double?> lat,
+      Value<double?> lon,
+      Value<String?> status,
+      Value<double?> speedKmh,
+      Value<int?> recordedAtMs,
+      Value<int> rowid,
+    });
+
+class $$FriendsCacheTableFilterComposer
+    extends Composer<_$AppDatabase, $FriendsCacheTable> {
+  $$FriendsCacheTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get groupId => $composableBuilder(
+    column: $table.groupId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get lat => $composableBuilder(
+    column: $table.lat,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get lon => $composableBuilder(
+    column: $table.lon,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get speedKmh => $composableBuilder(
+    column: $table.speedKmh,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get recordedAtMs => $composableBuilder(
+    column: $table.recordedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$FriendsCacheTableOrderingComposer
+    extends Composer<_$AppDatabase, $FriendsCacheTable> {
+  $$FriendsCacheTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get groupId => $composableBuilder(
+    column: $table.groupId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get lat => $composableBuilder(
+    column: $table.lat,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get lon => $composableBuilder(
+    column: $table.lon,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get speedKmh => $composableBuilder(
+    column: $table.speedKmh,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get recordedAtMs => $composableBuilder(
+    column: $table.recordedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$FriendsCacheTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FriendsCacheTable> {
+  $$FriendsCacheTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<String> get groupId =>
+      $composableBuilder(column: $table.groupId, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get color =>
+      $composableBuilder(column: $table.color, builder: (column) => column);
+
+  GeneratedColumn<double> get lat =>
+      $composableBuilder(column: $table.lat, builder: (column) => column);
+
+  GeneratedColumn<double> get lon =>
+      $composableBuilder(column: $table.lon, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<double> get speedKmh =>
+      $composableBuilder(column: $table.speedKmh, builder: (column) => column);
+
+  GeneratedColumn<int> get recordedAtMs => $composableBuilder(
+    column: $table.recordedAtMs,
+    builder: (column) => column,
+  );
+}
+
+class $$FriendsCacheTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FriendsCacheTable,
+          FriendRow,
+          $$FriendsCacheTableFilterComposer,
+          $$FriendsCacheTableOrderingComposer,
+          $$FriendsCacheTableAnnotationComposer,
+          $$FriendsCacheTableCreateCompanionBuilder,
+          $$FriendsCacheTableUpdateCompanionBuilder,
+          (
+            FriendRow,
+            BaseReferences<_$AppDatabase, $FriendsCacheTable, FriendRow>,
+          ),
+          FriendRow,
+          PrefetchHooks Function()
+        > {
+  $$FriendsCacheTableTableManager(_$AppDatabase db, $FriendsCacheTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FriendsCacheTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FriendsCacheTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FriendsCacheTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> userId = const Value.absent(),
+                Value<String> groupId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> color = const Value.absent(),
+                Value<double?> lat = const Value.absent(),
+                Value<double?> lon = const Value.absent(),
+                Value<String?> status = const Value.absent(),
+                Value<double?> speedKmh = const Value.absent(),
+                Value<int?> recordedAtMs = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FriendsCacheCompanion(
+                userId: userId,
+                groupId: groupId,
+                name: name,
+                color: color,
+                lat: lat,
+                lon: lon,
+                status: status,
+                speedKmh: speedKmh,
+                recordedAtMs: recordedAtMs,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String userId,
+                required String groupId,
+                required String name,
+                required String color,
+                Value<double?> lat = const Value.absent(),
+                Value<double?> lon = const Value.absent(),
+                Value<String?> status = const Value.absent(),
+                Value<double?> speedKmh = const Value.absent(),
+                Value<int?> recordedAtMs = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FriendsCacheCompanion.insert(
+                userId: userId,
+                groupId: groupId,
+                name: name,
+                color: color,
+                lat: lat,
+                lon: lon,
+                status: status,
+                speedKmh: speedKmh,
+                recordedAtMs: recordedAtMs,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$FriendsCacheTable, FriendRow>(table),
+                  BaseReferences<_$AppDatabase, $FriendsCacheTable, FriendRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$FriendsCacheTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FriendsCacheTable,
+      FriendRow,
+      $$FriendsCacheTableFilterComposer,
+      $$FriendsCacheTableOrderingComposer,
+      $$FriendsCacheTableAnnotationComposer,
+      $$FriendsCacheTableCreateCompanionBuilder,
+      $$FriendsCacheTableUpdateCompanionBuilder,
+      (FriendRow, BaseReferences<_$AppDatabase, $FriendsCacheTable, FriendRow>),
+      FriendRow,
+      PrefetchHooks Function()
+    >;
+typedef $$SchnapsLogTableCreateCompanionBuilder = SchnapsLogCompanion Function({
+  Value<int> id,
+  required String clientId,
+  required int atMs,
+  Value<String?> hutOsmId,
+  Value<String?> hutName,
+});
+typedef $$SchnapsLogTableUpdateCompanionBuilder = SchnapsLogCompanion Function({
+  Value<int> id,
+  Value<String> clientId,
+  Value<int> atMs,
+  Value<String?> hutOsmId,
+  Value<String?> hutName,
+});
+
+class $$SchnapsLogTableFilterComposer
+    extends Composer<_$AppDatabase, $SchnapsLogTable> {
+  $$SchnapsLogTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get clientId => $composableBuilder(
+    column: $table.clientId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get atMs => $composableBuilder(
+    column: $table.atMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get hutOsmId => $composableBuilder(
+    column: $table.hutOsmId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get hutName => $composableBuilder(
+    column: $table.hutName,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SchnapsLogTableOrderingComposer
+    extends Composer<_$AppDatabase, $SchnapsLogTable> {
+  $$SchnapsLogTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get clientId => $composableBuilder(
+    column: $table.clientId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get atMs => $composableBuilder(
+    column: $table.atMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get hutOsmId => $composableBuilder(
+    column: $table.hutOsmId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get hutName => $composableBuilder(
+    column: $table.hutName,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SchnapsLogTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SchnapsLogTable> {
+  $$SchnapsLogTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get clientId =>
+      $composableBuilder(column: $table.clientId, builder: (column) => column);
+
+  GeneratedColumn<int> get atMs =>
+      $composableBuilder(column: $table.atMs, builder: (column) => column);
+
+  GeneratedColumn<String> get hutOsmId =>
+      $composableBuilder(column: $table.hutOsmId, builder: (column) => column);
+
+  GeneratedColumn<String> get hutName =>
+      $composableBuilder(column: $table.hutName, builder: (column) => column);
+}
+
+class $$SchnapsLogTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SchnapsLogTable,
+          SchnapsRow,
+          $$SchnapsLogTableFilterComposer,
+          $$SchnapsLogTableOrderingComposer,
+          $$SchnapsLogTableAnnotationComposer,
+          $$SchnapsLogTableCreateCompanionBuilder,
+          $$SchnapsLogTableUpdateCompanionBuilder,
+          (
+            SchnapsRow,
+            BaseReferences<_$AppDatabase, $SchnapsLogTable, SchnapsRow>,
+          ),
+          SchnapsRow,
+          PrefetchHooks Function()
+        > {
+  $$SchnapsLogTableTableManager(_$AppDatabase db, $SchnapsLogTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SchnapsLogTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SchnapsLogTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SchnapsLogTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> clientId = const Value.absent(),
+                Value<int> atMs = const Value.absent(),
+                Value<String?> hutOsmId = const Value.absent(),
+                Value<String?> hutName = const Value.absent(),
+              }) => SchnapsLogCompanion(
+                id: id,
+                clientId: clientId,
+                atMs: atMs,
+                hutOsmId: hutOsmId,
+                hutName: hutName,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String clientId,
+                required int atMs,
+                Value<String?> hutOsmId = const Value.absent(),
+                Value<String?> hutName = const Value.absent(),
+              }) => SchnapsLogCompanion.insert(
+                id: id,
+                clientId: clientId,
+                atMs: atMs,
+                hutOsmId: hutOsmId,
+                hutName: hutName,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SchnapsLogTable, SchnapsRow>(table),
+                  BaseReferences<_$AppDatabase, $SchnapsLogTable, SchnapsRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SchnapsLogTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SchnapsLogTable,
+      SchnapsRow,
+      $$SchnapsLogTableFilterComposer,
+      $$SchnapsLogTableOrderingComposer,
+      $$SchnapsLogTableAnnotationComposer,
+      $$SchnapsLogTableCreateCompanionBuilder,
+      $$SchnapsLogTableUpdateCompanionBuilder,
+      (SchnapsRow, BaseReferences<_$AppDatabase, $SchnapsLogTable, SchnapsRow>),
+      SchnapsRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -2892,4 +5351,12 @@ class $AppDatabaseManager {
   $$TrackPointsTableTableManager get trackPoints =>
       $$TrackPointsTableTableManager(_db, _db.trackPoints);
   $$RunsTableTableManager get runs => $$RunsTableTableManager(_db, _db.runs);
+  $$OutboxTableTableManager get outbox =>
+      $$OutboxTableTableManager(_db, _db.outbox);
+  $$SyncedRunsTableTableManager get syncedRuns =>
+      $$SyncedRunsTableTableManager(_db, _db.syncedRuns);
+  $$FriendsCacheTableTableManager get friendsCache =>
+      $$FriendsCacheTableTableManager(_db, _db.friendsCache);
+  $$SchnapsLogTableTableManager get schnapsLog =>
+      $$SchnapsLogTableTableManager(_db, _db.schnapsLog);
 }

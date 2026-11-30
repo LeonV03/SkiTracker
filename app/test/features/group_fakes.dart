@@ -1,11 +1,12 @@
 import 'package:skitracker/data/local/settings_store.dart';
 import 'package:skitracker/data/remote/group_backend.dart';
 import 'package:skitracker/data/remote/group_models.dart';
+import 'package:skitracker/data/remote/live_models.dart';
 import 'package:skitracker/features/group/group_controller.dart';
 
 /// In-memory server with the same rules as the migration: a profile is
 /// needed first, codes are matched without spaces, unknown codes fail.
-class FakeGroupBackend implements GroupBackend {
+class FakeGroupBackend implements GroupBackend, LiveBackend {
   FakeGroupBackend({this.uid = 'me'});
 
   final String uid;
@@ -87,6 +88,91 @@ class FakeGroupBackend implements GroupBackend {
     _check();
     memberships[groupId]?.remove(uid);
   }
+
+  // ── LiveBackend ──
+
+  /// Server-side runs by client id, as the `runs` table would hold them.
+  final Map<String, Map<String, dynamic>> runs = {};
+  final Map<String, Map<String, dynamic>> schnaps = {};
+  final Map<String, LivePosition> positions = {};
+  final Map<String, bool> sharingByGroup = {};
+  List<LeaderboardRow> board = const [];
+  int calls = 0;
+
+  /// Refuses calls with a server error (not offline).
+  String? refuse;
+
+  /// Realtime listeners, to push changes in tests.
+  final List<void Function(LivePosition)> listeners = [];
+  final List<void Function(String)> removeListeners = [];
+
+  void _live() {
+    _check();
+    calls++;
+    if (refuse != null) throw GroupException(refuse!);
+  }
+
+  @override
+  Future<void> upsertRuns(List<Map<String, dynamic>> rows) async {
+    _live();
+    for (final r in rows) {
+      runs[r['client_id'] as String] = r;
+    }
+  }
+
+  @override
+  Future<void> deleteRuns(List<String> clientIds) async {
+    _live();
+    clientIds.forEach(runs.remove);
+  }
+
+  @override
+  Future<void> insertSchnaps(List<Map<String, dynamic>> rows) async {
+    _live();
+    for (final r in rows) {
+      schnaps.putIfAbsent(r['client_id'] as String, () => r);
+    }
+  }
+
+  @override
+  Future<void> setSharing(String groupId, bool sharing) async {
+    _live();
+    sharingByGroup[groupId] = sharing;
+    if (!sharing) positions.remove(uid);
+  }
+
+  @override
+  Future<void> upsertLivePosition(LivePosition position) async {
+    _live();
+    positions[position.userId] = position;
+  }
+
+  @override
+  Future<List<LivePosition>> livePositions(String groupId) async {
+    _live();
+    return positions.values.where((p) => p.groupId == groupId).toList();
+  }
+
+  @override
+  Future<Unsubscribe> watchLivePositions(String groupId, void Function(LivePosition) onChange,
+      {void Function(String userId)? onRemove}) async {
+    _check();
+    listeners.add(onChange);
+    if (onRemove != null) removeListeners.add(onRemove);
+    return () async {
+      listeners.remove(onChange);
+      if (onRemove != null) removeListeners.remove(onRemove);
+    };
+  }
+
+  @override
+  Future<List<LeaderboardRow>> leaderboard(String groupId, DateTime from, DateTime to) async {
+    _live();
+    lastBoardRange = (from, to);
+    return board;
+  }
+
+  (DateTime, DateTime)? lastBoardRange;
 }
 
 const leon = Profile(name: 'Leon', color: '#7DD3FC');

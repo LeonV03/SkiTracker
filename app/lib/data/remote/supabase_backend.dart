@@ -4,10 +4,11 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'group_backend.dart';
 import 'group_models.dart';
+import 'live_models.dart';
 
 /// [GroupBackend] on Supabase: anonymous sign-in, RLS-protected tables and
 /// the `create_group` / `join_group` functions from supabase/migrations.
-class SupabaseGroupBackend implements GroupBackend {
+class SupabaseGroupBackend implements GroupBackend, LiveBackend {
   SupabaseGroupBackend(this._client);
 
   final SupabaseClient _client;
@@ -91,6 +92,109 @@ class SupabaseGroupBackend implements GroupBackend {
   Future<void> leaveGroup(String groupId) => _guard(() async {
         await _client.from('live_positions').delete().eq('user_id', _uid);
         await _client.from('group_members').delete().eq('group_id', groupId).eq('user_id', _uid);
+      });
+
+  // ── LiveBackend ────────────────────────────────────────────
+
+  @override
+  Future<void> upsertRuns(List<Map<String, dynamic>> runs) => _guard(() async {
+        if (runs.isEmpty) return;
+        await _client.from('runs').upsert(
+          [for (final r in runs) {...r, 'user_id': _uid}],
+          onConflict: 'user_id,client_id',
+        );
+      });
+
+  @override
+  Future<void> deleteRuns(List<String> clientIds) => _guard(() async {
+        if (clientIds.isEmpty) return;
+        await _client.from('runs').delete().eq('user_id', _uid).inFilter('client_id', clientIds);
+      });
+
+  @override
+  Future<void> insertSchnaps(List<Map<String, dynamic>> rows) => _guard(() async {
+        if (rows.isEmpty) return;
+        await _client.from('schnaps').upsert(
+          [for (final r in rows) {...r, 'user_id': _uid}],
+          onConflict: 'user_id,client_id',
+          ignoreDuplicates: true,
+        );
+      });
+
+  @override
+  Future<void> setSharing(String groupId, bool sharing) => _guard(() async {
+        await _client
+            .from('group_members')
+            .update({'sharing': sharing})
+            .eq('group_id', groupId)
+            .eq('user_id', _uid);
+        // Paused: friends should not keep seeing where you were.
+        if (!sharing) await _client.from('live_positions').delete().eq('user_id', _uid);
+      });
+
+  @override
+  Future<void> upsertLivePosition(LivePosition position) => _guard(() async {
+        await _client.from('live_positions').upsert({...position.toJson(), 'updated_at': DateTime.now().toUtc().toIso8601String()});
+      });
+
+  @override
+  Future<List<LivePosition>> livePositions(String groupId) => _guard(() async {
+        final rows = await _client.from('live_positions').select().eq('group_id', groupId);
+        return [for (final r in rows) ?LivePosition.fromJson(r)];
+      });
+
+  @override
+  Future<Unsubscribe> watchLivePositions(
+    String groupId,
+    void Function(LivePosition) onChange, {
+    void Function(String userId)? onRemove,
+  }) async {
+    final channel = _client
+        .channel('live-$groupId')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.insert,
+          schema: 'public',
+          table: 'live_positions',
+          filter: PostgresChangeFilter(type: PostgresChangeFilterType.eq, column: 'group_id', value: groupId),
+          callback: (payload) => _onLive(payload, onChange),
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.update,
+          schema: 'public',
+          table: 'live_positions',
+          filter: PostgresChangeFilter(type: PostgresChangeFilterType.eq, column: 'group_id', value: groupId),
+          callback: (payload) => _onLive(payload, onChange),
+        )
+        // Delete events cannot be filtered and carry only the primary key
+        // (an anonymous user id). The caller ignores ids it does not know.
+        .onPostgresChanges(
+          event: PostgresChangeEvent.delete,
+          schema: 'public',
+          table: 'live_positions',
+          callback: (payload) {
+            final id = payload.oldRecord['user_id'];
+            if (id is String) onRemove?.call(id);
+          },
+        )
+        .subscribe();
+    return () async {
+      await _client.removeChannel(channel);
+    };
+  }
+
+  static void _onLive(PostgresChangePayload payload, void Function(LivePosition) onChange) {
+    final p = LivePosition.fromJson(payload.newRecord);
+    if (p != null) onChange(p);
+  }
+
+  @override
+  Future<List<LeaderboardRow>> leaderboard(String groupId, DateTime from, DateTime to) => _guard(() async {
+        final rows = await _client.rpc('leaderboard', params: {
+          'p_group': groupId,
+          'p_from': from.toUtc().toIso8601String(),
+          'p_to': to.toUtc().toIso8601String(),
+        });
+        return [for (final r in rows as List) LeaderboardRow.fromJson(r as Map<String, dynamic>)];
       });
 
   static Map<String, dynamic> _single(Object? row) => switch (row) {

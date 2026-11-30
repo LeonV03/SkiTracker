@@ -1,0 +1,191 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../config/app_colors.dart';
+import '../../config/app_theme.dart';
+import '../../data/remote/live_models.dart';
+import '../../widgets/format.dart';
+import 'friends_controller.dart';
+import 'leaderboard_controller.dart';
+
+/// Tabs Snelheid / Km / Hoogte / Schnaps with one row per member (design screen 5).
+class LeaderboardView extends StatelessWidget {
+  const LeaderboardView({
+    super.key,
+    required this.board,
+    required this.myId,
+    this.friends,
+    DateTime Function()? now,
+  }) : _now = now ?? DateTime.now;
+
+  final LeaderboardController board;
+  final String? myId;
+  final FriendsController? friends;
+  final DateTime Function() _now;
+
+  static String format(LeaderboardMetric m, LeaderboardRow r) => switch (m) {
+        LeaderboardMetric.speed => kmh(r.topSpeedKmh),
+        LeaderboardMetric.km => km(r.distanceKm * 1000),
+        LeaderboardMetric.vertical => metres(r.verticalM),
+        LeaderboardMetric.schnaps => '${r.schnaps}x',
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([board, ?friends]),
+      builder: (context, _) {
+        final rows = board.rows;
+        final now = _now();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Text('Leaderboard',
+                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.text)),
+                ),
+                for (final p in LeaderboardPeriod.values)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 6),
+                    child: ChoiceChip(
+                      label: Text(p.label),
+                      selected: board.period == p,
+                      onSelected: (_) => board.setPeriod(p),
+                      showCheckmark: false,
+                      labelStyle: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: board.period == p ? AppColors.background : AppColors.textSoft,
+                      ),
+                      selectedColor: AppColors.accent,
+                      backgroundColor: AppColors.surface,
+                      side: const BorderSide(color: AppColors.border),
+                      materialTapTargetSize: MaterialTapTargetSize.padded,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14)),
+              child: Row(
+                children: [
+                  for (final m in LeaderboardMetric.values)
+                    Expanded(
+                      child: Semantics(
+                        selected: board.metric == m,
+                        button: true,
+                        child: InkWell(
+                          onTap: () => board.setMetric(m),
+                          borderRadius: BorderRadius.circular(10),
+                          child: Container(
+                            height: AppTheme.minTapTarget,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: board.metric == m ? AppColors.text : Colors.transparent,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(m.label,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: board.metric == m ? AppColors.background : AppColors.textSoft,
+                                )),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            if (board.fromCache)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  board.updatedAt == null
+                      ? 'Geen bereik. Het leaderboard verschijnt als je weer verbinding hebt.'
+                      : 'Geen bereik · stand van ${agoText(now.difference(board.updatedAt!))}',
+                  style: const TextStyle(fontSize: 13, color: AppColors.textQuiet),
+                ),
+              ),
+            if (!board.fromCache && rows.isEmpty && board.loading)
+              const Padding(
+                padding: EdgeInsets.all(16),
+                child: Center(child: CircularProgressIndicator()),
+              ),
+            for (final (i, r) in rows.indexed)
+              _Row(
+                rank: i + 1,
+                row: r,
+                isMe: r.userId == myId,
+                value: format(board.metric, r),
+                status: r.userId == myId ? null : friends?.byId(r.userId),
+                now: now,
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _Row extends StatelessWidget {
+  const _Row({
+    required this.rank,
+    required this.row,
+    required this.isMe,
+    required this.value,
+    required this.status,
+    required this.now,
+  });
+
+  final int rank;
+  final LeaderboardRow row;
+  final bool isMe;
+  final String value;
+  final Friend? status;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final sub = status == null ? null : friendStatusLine(status!, now);
+    return Container(
+      constraints: const BoxConstraints(minHeight: 54),
+      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.surface2))),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 22,
+            child: Text('$rank',
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textQuiet)),
+          ),
+          Container(
+            width: 12,
+            height: 12,
+            decoration: BoxDecoration(color: colorFromHex(row.color), shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(isMe ? '${row.name} (jij)' : row.name,
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.text)),
+                if (sub != null) Text(sub, style: const TextStyle(fontSize: 13, color: AppColors.textQuiet)),
+              ],
+            ),
+          ),
+          Text(value,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: rank == 1 ? AppColors.accent : AppColors.text,
+              )),
+        ],
+      ),
+    );
+  }
+}

@@ -6,7 +6,9 @@ import '../../widgets/app_nav_bar.dart';
 import '../areas/areas_controller.dart';
 import '../areas/areas_screen.dart';
 import '../day/day_screen.dart';
+import '../group/friends_controller.dart';
 import '../group/group_controller.dart';
+import '../group/leaderboard_controller.dart';
 import '../group/group_screen.dart';
 import '../map/map_screen.dart';
 import '../map/recording_launcher.dart';
@@ -23,12 +25,22 @@ class HomeShell extends StatefulWidget {
     required this.group,
     this.mapBuilder,
     this.onShare = shareViaWhatsApp,
+    this.friends,
+    this.leaderboard,
+    this.onSchnaps,
+    this.onSync,
   });
 
   final AreasController areas;
   final Recorder recorder;
   final RecordingLauncher launcher;
   final GroupController group;
+  final FriendsController? friends;
+  final LeaderboardController? leaderboard;
+  final Future<int> Function()? onSchnaps;
+
+  /// Empty the outbox now (pull to refresh, back in the foreground).
+  final Future<void> Function()? onSync;
 
   /// Replaced in widget tests: the real map needs a platform view.
   final Widget Function(BuildContext context, AreaState area)? mapBuilder;
@@ -56,8 +68,14 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // Back in the foreground: maybe there is a connection again.
-    if (state == AppLifecycleState.resumed) widget.group.sync();
+    final foreground = state == AppLifecycleState.resumed;
+    // No open Realtime connection in the background (docs/BATTERIJ.md).
+    widget.friends?.setForeground(foreground);
+    if (foreground) {
+      // Back in the foreground: maybe there is a connection again.
+      widget.group.sync();
+      widget.onSync?.call();
+    }
   }
 
   String? _areaName(String? id) => widget.areas.areas.where((a) => a.id == id).firstOrNull?.name;
@@ -87,6 +105,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                       worksOffline: widget.areas.worksOffline,
                       recorder: widget.recorder,
                       onStartRecording: () => widget.launcher.start(context, area.installed!),
+                      friends: widget.friends,
                     )),
             AppTab.day => DayScreen(recorder: widget.recorder, areaName: _areaName),
             AppTab.group => GroupScreen(
@@ -94,6 +113,13 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 areaId: area?.id,
                 areaName: _areaName,
                 onShare: widget.onShare,
+                leaderboard: widget.leaderboard,
+                friends: widget.friends,
+                onSchnaps: widget.onSchnaps,
+                onRefresh: () async {
+                  await widget.onSync?.call();
+                  await widget.friends?.refresh();
+                },
               ),
             AppTab.areas => AreasScreen(
                 controller: widget.areas,

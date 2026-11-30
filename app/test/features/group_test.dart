@@ -4,7 +4,9 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:skitracker/config/app_theme.dart';
 import 'package:skitracker/data/local/settings_store.dart';
 import 'package:skitracker/data/remote/group_models.dart';
+import 'package:skitracker/data/remote/live_models.dart';
 import 'package:skitracker/features/group/group_controller.dart';
+import 'package:skitracker/features/group/leaderboard_controller.dart';
 import 'package:skitracker/features/group/group_screen.dart';
 
 import 'group_fakes.dart';
@@ -165,6 +167,63 @@ void main() {
         ),
       ));
     }
+
+    testWidgets('leaderboard tabs, sharing switch and +1 Schnaps', (tester) async {
+      final backend = FakeGroupBackend()
+        ..board = const [
+          LeaderboardRow(userId: 'me', name: 'Leon', color: '#7DD3FC', topSpeedKmh: 81, distanceKm: 38.4, verticalM: 6120, runs: 20, schnaps: 2),
+          LeaderboardRow(userId: 'tim', name: 'Tim', color: '#3B82F6', topSpeedKmh: 87.4, distanceKm: 41.2, verticalM: 6480, runs: 22, schnaps: 1),
+        ];
+      final settings = MemorySettingsStore(profile: leon);
+      final c = await groupController(backend: backend, settings: settings);
+      await c.create(name: 'Flachau 2027', areaId: 'ssz');
+      final board = LeaderboardController(group: c, settings: settings, backend: backend);
+      final shared = <bool>[];
+      c.onSharingChanged = (_, on) async => shared.add(on);
+      var schnaps = 0;
+
+      tester.view.physicalSize = const Size(390 * 3, 1400 * 3);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.dark(),
+        home: Scaffold(
+          body: GroupScreen(
+            controller: c,
+            areaId: 'ssz',
+            areaName: (_) => 'Snow Space Salzburg',
+            leaderboard: board,
+            onSchnaps: () async => ++schnaps,
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+
+      expect(find.text('87 km/u'), findsOneWidget);
+      expect(find.text('Leon (jij)'), findsOneWidget);
+      final rowsTop = tester.getTopLeft(find.text('Tim')).dy;
+      expect(rowsTop, lessThan(tester.getTopLeft(find.text('Leon (jij)')).dy), reason: 'Tim is faster');
+
+      await tester.tap(find.text('Schnaps'));
+      await tester.pump();
+      expect(find.text('2x'), findsOneWidget);
+      expect(tester.getTopLeft(find.text('Leon (jij)')).dy, lessThan(tester.getTopLeft(find.text('Tim')).dy));
+
+      await tester.tap(find.text('Km'));
+      await tester.pump();
+      expect(find.text('41,2 km'), findsOneWidget);
+
+      await tester.tap(find.text('Locatie delen: aan'));
+      await tester.pump();
+      expect(find.text('Locatie delen: gepauzeerd'), findsOneWidget);
+      expect(shared, [false]);
+      expect(settings.sharing, isFalse);
+
+      await tester.tap(find.text('+1 Schnaps'));
+      await tester.pumpAndSettle();
+      expect(schnaps, 1);
+      expect(find.text('Proost! Vandaag 1 schnaps.'), findsOneWidget);
+    });
 
     testWidgets('create a group, then see code, QR and members', (tester) async {
       final c = await groupController(backend: FakeGroupBackend());

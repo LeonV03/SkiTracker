@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skitracker/data/remote/group_models.dart';
+import 'package:skitracker/data/remote/live_models.dart';
 import 'package:skitracker/data/remote/supabase_backend.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -62,6 +63,88 @@ void main() {
     expect(await b.fetchGroup(g.id), isNull);
     expect((await a.members(g.id)).map((m) => m.name), ['Leon']);
   }, skip: skip);
+
+  test('live sharing, runs, schnaps and the leaderboard', () async {
+    final a = phone(), b = phone(), outsider = phone();
+    final idA = await a.ensureSignedIn();
+    final idB = await b.ensureSignedIn();
+    await outsider.ensureSignedIn();
+    await a.saveProfile(const Profile(name: 'Leon', color: '#7DD3FC'));
+    await b.saveProfile(const Profile(name: 'Tim', color: '#3B82F6'));
+    await outsider.saveProfile(const Profile(name: 'Vreemde', color: '#FACC15'));
+    final g = await a.createGroup(name: 'Live test', areaId: 'snow-space-salzburg');
+    await b.joinGroup(g.code);
+
+    // Realtime: A listens, B moves.
+    final seen = <LivePosition>[];
+    final removed = <String>[];
+    final stop = await a.watchLivePositions(g.id, seen.add, onRemove: removed.add);
+    await Future<void>.delayed(const Duration(seconds: 2)); // let the channel join
+
+    final at = DateTime.now().toUtc();
+    await b.upsertLivePosition(LivePosition(
+        userId: idB, groupId: g.id, lat: 47.34, lon: 13.39, status: LiveStatus.lift, speedKmh: 12, recordedAt: at));
+    await b.upsertLivePosition(LivePosition(
+        userId: idB, groupId: g.id, lat: 47.35, lon: 13.40, status: LiveStatus.piste, speedKmh: 45, recordedAt: at));
+
+    expect((await a.livePositions(g.id)).single.status, LiveStatus.piste, reason: 'one row per person');
+    expect(await outsider.livePositions(g.id), isEmpty, reason: 'RLS');
+
+    for (var i = 0; i < 50 && seen.length < 2; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    expect(seen.map((p) => p.userId).toSet(), {idB});
+    expect(seen.last.status, LiveStatus.piste);
+
+    // Pausing hides B and tells A.
+    await b.setSharing(g.id, false);
+    expect(await a.livePositions(g.id), isEmpty);
+    for (var i = 0; i < 50 && removed.isEmpty; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    expect(removed, [idB]);
+    await stop();
+    await b.setSharing(g.id, true);
+
+    // Runs: upsert twice (growing run) keeps one row; delete works.
+    Map<String, dynamic> run(String id, double distance) => {
+          'client_id': id,
+          'started_at': at.subtract(const Duration(minutes: 30)).toIso8601String(),
+          'ended_at': at.subtract(const Duration(minutes: 25)).toIso8601String(),
+          'piste_name': '7',
+          'difficulty': 'intermediate',
+          'distance_m': distance,
+          'vertical_m': 320.0,
+          'top_speed_kmh': 72.5,
+        };
+    await b.upsertRuns([run('r1', 1000), run('r2', 800)]);
+    await b.upsertRuns([run('r1', 1500)]);
+    await b.deleteRuns(['r2']);
+    await a.upsertRuns([run('a1', 900)..['top_speed_kmh'] = 60.0]);
+
+    await b.insertSchnaps([
+      {'client_id': 's1', 'at': at.toIso8601String(), 'hut_name': 'Gamskogelhütte'},
+    ]);
+    await b.insertSchnaps([
+      {'client_id': 's1', 'at': at.toIso8601String(), 'hut_name': 'Gamskogelhütte'},
+    ]); // duplicate is ignored
+
+    final board = await a.leaderboard(g.id, at.subtract(const Duration(hours: 2)), at.add(const Duration(hours: 1)));
+    final tim = board.firstWhere((r) => r.userId == idB);
+    final leon = board.firstWhere((r) => r.userId == idA);
+    expect(tim.runs, 1);
+    expect(tim.distanceKm, closeTo(1.5, 0.001));
+    expect(tim.topSpeedKmh, closeTo(72.5, 0.01));
+    expect(tim.schnaps, 1);
+    expect(leon.topSpeedKmh, closeTo(60, 0.01));
+    expect(await outsider.leaderboard(g.id, at.subtract(const Duration(hours: 2)), at), isEmpty, reason: 'RLS');
+
+    // Leaving removes your live position.
+    await b.upsertLivePosition(LivePosition(
+        userId: idB, groupId: g.id, lat: 47.35, lon: 13.40, status: LiveStatus.hut, recordedAt: at));
+    await b.leaveGroup(g.id);
+    expect(await a.livePositions(g.id), isEmpty);
+  }, skip: skip, timeout: const Timeout(Duration(minutes: 1)));
 
   test('no server: a Dutch offline message, no crash', () async {
     final dead = SupabaseGroupBackend(SupabaseClient('http://127.0.0.1:9', 'key'));
