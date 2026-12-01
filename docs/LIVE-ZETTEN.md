@@ -25,6 +25,7 @@ De repo moet **openbaar** zijn: anders kunnen vrienden zonder GitHub-account de 
    npx supabase link --project-ref <project-ref>
    npx supabase db push
    ```
+   Zonder CLI: plak de bestanden uit `supabase/migrations/` op volgorde in Dashboard › SQL Editor en klik Run. Controleer daarna dat elk bestand helemaal is uitgevoerd. Dat ging bij project `znxjzzmysrhsfajffkus` de eerste keer mis.
 4. Project Settings › API Keys: noteer de project-URL en de **publishable key** (`sb_publishable_...`). Nooit de secret key gebruiken.
 
 ### 2. Ondertekensleutel
