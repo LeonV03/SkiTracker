@@ -14,8 +14,20 @@ class LiftLine {
 }
 
 class PisteLine {
-  PisteLine({required this.name, required this.ref, required this.pisteClass, required this.line});
+  PisteLine({
+    required this.name,
+    required this.ref,
+    required this.pisteClass,
+    required this.line,
+    this.osmId = '',
+    this.isArea = false,
+  });
 
+  /// A piste area (polygon), here as its outer ring: no start or finish.
+  final bool isArea;
+
+  /// e.g. `way/23659563`; identifies the piste for the competitions.
+  final String osmId;
   final String? name;
   final String? ref;
 
@@ -60,6 +72,8 @@ class AreaGeo {
       if (coords == null) continue;
       final p = f['properties'] as Map<String, dynamic>;
       result.pistes.add(PisteLine(
+        osmId: p['osm_id'] as String? ?? '',
+        isArea: (f['geometry'] as Map<String, dynamic>)['type'] == 'Polygon',
         name: p['name'] as String?,
         ref: p['ref'] as String?,
         pisteClass: p['class'] as String? ?? 'unknown',
