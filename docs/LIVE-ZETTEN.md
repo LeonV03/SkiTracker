@@ -68,7 +68,7 @@ De Action **Supabase wakker houden** (`keep-awake.yml`) stuurt twee keer per wee
 
 1. Maak in de app een groep en tik **Deel via WhatsApp**. Het bericht bevat de groepscode en de downloadlink.
 2. Je vriend tikt de link aan op zijn Android-telefoon, opent het gedownloade bestand en tikt **Installeren**. De eerste keer vraagt Android om installeren uit deze bron (Chrome of Bestanden) toe te staan.
-3. App open, naam en kleur kiezen, Gebieden › gebied downloaden (op wifi), Groep › Lid worden met de code.
+3. App open, naam invullen, Gebieden › gebied downloaden (op wifi), Groep › Lid worden met de code.
 
 Updaten: dezelfde link opnieuw openen en installeren. De gegevens blijven bewaard.
 

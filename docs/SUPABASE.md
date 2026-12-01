@@ -33,6 +33,7 @@ Een gratis project gaat in slaapstand als het een week weinig gebruikt wordt. De
 ## In de app (fase 4)
 
 - Code: `app/lib/data/remote/` (`GroupBackend`-interface, `SupabaseGroupBackend`) en `app/lib/features/group/group_controller.dart`.
+- Je kiest alleen een naam. De kleur deelt de app uit na groep maken of joinen en bij elke sync: wie eerder lid werd (`joined_at`) houdt zijn kleur, jij neemt de eerste vrije uit de lijst (`assignColor` in `group_models.dart`). Na zes leden komen kleuren terug.
 - Naam en kleur worden eerst op de telefoon bewaard (`shared_preferences`) en gaan met een `upsert` naar `profiles` zodra er bereik is: bij de start, als de app weer op de voorgrond komt, en vlak voor groep maken of joinen.
 - De actieve groep staat ook lokaal, zodat je hem zonder bereik ziet. Bij een sync controleert de app of je nog lid bent.
 - Groep maken, joinen en verlaten vragen bereik. Zonder bereik krijg je een Nederlandse melding; er gaat niets half mis.

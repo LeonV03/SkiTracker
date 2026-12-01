@@ -75,7 +75,7 @@ void main() {
     expect(find.text('Offline klaar'), findsOneWidget);
   });
 
-  testWidgets('very first start asks for a name and color, then opens Gebieden', (tester) async {
+  testWidgets('very first start asks only for a name, then opens Gebieden', (tester) async {
     final settings = MemorySettingsStore();
     group = await groupController(profile: null, settings: settings);
     final c = controllerWith(FakeAreaStore(), [areaJson('ssz', 'Snow Space Salzburg')]);
@@ -87,15 +87,15 @@ void main() {
 
     final next = find.widgetWithText(FilledButton, 'Verder: kies je skigebied');
     expect(tester.widget<FilledButton>(next).onPressed, isNull, reason: 'no name yet');
+    expect(find.textContaining('kleur'), findsNothing, reason: 'the group gives the color');
     await tester.enterText(find.byType(TextField), '  Sanne ');
-    await tester.tap(find.bySemanticsLabel('Paars'));
     await tester.pump();
     await tester.ensureVisible(next);
     await tester.tap(next);
     await tester.pumpAndSettle();
 
     expect(find.text('Skigebieden'), findsOneWidget);
-    expect(settings.profile, const Profile(name: 'Sanne', color: '#A855F7'));
+    expect(settings.profile, const Profile(name: 'Sanne', color: '#7DD3FC'));
   });
 
   testWidgets('map tab without an area explains what to do', (tester) async {

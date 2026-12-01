@@ -6,7 +6,7 @@ SkiTracker is een gratis Android-app die zonder inlog en zonder bereik werkt. Je
 
 | Eis | Oplossing | Document |
 | --- | --- | --- |
-| Geen inlog, telt per telefoon | Supabase anonieme inlog, alleen naam en kleur | [SUPABASE.md](SUPABASE.md) |
+| Geen inlog, telt per telefoon | Supabase anonieme inlog, alleen een naam; de groep geeft een kleur | [SUPABASE.md](SUPABASE.md) |
 | Werkt zonder bereik | Lokale SQLite-database, uploads via wachtrij | [ARCHITECTUUR.md](ARCHITECTUUR.md) |
 | Vooraf gekozen skigebied | Lijst met gebieden (`areas.json`), per gebied een pakket | [KAART-EN-3D.md](KAART-EN-3D.md) |
 | Kaart downloaden | Eén zip per gebied: basiskaart, pistes, liften, hutten, reliëf | [KAART-EN-3D.md](KAART-EN-3D.md) |

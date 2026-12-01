@@ -41,7 +41,7 @@ lib/
 │   ├── sensors/       barometer, bewegingsdetectie
 │   └── analysis/      segmenten, runs, piste-matching, statistieken
 ├── features/
-│   ├── welcome/       naam en kleur
+│   ├── welcome/       naam (kleur geeft de groep)
 │   ├── areas/         gebieden kiezen en downloaden
 │   ├── map/           live kaart en paneel
 │   ├── day/           dagoverzicht

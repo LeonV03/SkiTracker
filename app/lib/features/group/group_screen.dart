@@ -697,12 +697,15 @@ class _ProfileButton extends StatelessWidget {
           side: const BorderSide(color: AppColors.border),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         ),
-        icon: Container(
-          width: 14,
-          height: 14,
-          decoration: BoxDecoration(color: colorFromHex(p?.color ?? '#7DD3FC'), shape: BoxShape.circle),
-        ),
-        label: Text(p == null ? 'Naam en kleur' : '${p.name} · naam en kleur wijzigen'),
+        // In a group: the color the others see you in (given by the group).
+        icon: controller.group == null || p == null
+            ? const Icon(Icons.person_outline, size: 18)
+            : Container(
+                width: 14,
+                height: 14,
+                decoration: BoxDecoration(color: colorFromHex(p.color), shape: BoxShape.circle),
+              ),
+        label: Text(p == null ? 'Naam' : '${p.name} · naam wijzigen'),
       ),
     );
   }

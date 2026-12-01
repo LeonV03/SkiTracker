@@ -28,7 +28,7 @@ Lettertypen: Space Grotesk voor koppen en grote getallen, Inter voor tekst. Beid
 
 ## Schermen
 
-1. **Welkom**: naam en kleur, geen inlog, uitleg over offline.
+1. **Welkom**: alleen een naam, geen inlog, uitleg over offline. Je kleur krijg je pas in een groep: wie eerder lid werd houdt zijn kleur, jij krijgt de eerste vrije. Alleen tracken: je eigen stip blijft gewoon blauw.
 2. **Skigebieden**: Ski amadé-gebieden, downloaden met voortgang, "Offline klaar".
 3. **Kaart**: reliëf, pistes, liften, hutten, jij en je vrienden met status. Knop 3D. Paneel met snelheid, opnametijd, topsnelheid, hoogtemeters, runs.
 4. **Dag**: dagtotalen, hoogteprofiel met pauzes, laatste runs.

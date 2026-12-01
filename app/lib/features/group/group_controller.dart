@@ -59,6 +59,7 @@ class GroupController extends ChangeNotifier {
         } else {
           await _setGroup(fresh);
           members = await backend!.members(fresh.id);
+          await _claimColor();
         }
         notifyListeners();
       }
@@ -81,6 +82,7 @@ class GroupController extends ChangeNotifier {
             () => backend!.createGroup(name: name.trim(), areaId: areaId, startsOn: startsOn, endsOn: endsOn));
         await _setGroup(g);
         members = await backend!.members(g.id);
+        await _claimColor();
       });
 
   Future<bool> join(String code) => _run(() async {
@@ -90,7 +92,26 @@ class GroupController extends ChangeNotifier {
         final g = await _withProfile(() => backend!.joinGroup(GroupCode.normalize(code)));
         await _setGroup(g);
         members = await backend!.members(g.id);
+        await _claimColor();
       });
+
+  /// Takes a color nobody who joined earlier has (see [assignColor]) and
+  /// sends it. You never pick a color yourself.
+  Future<void> _claimColor() async {
+    final p = profile, me = userId;
+    if (p == null || me == null) return;
+    final color = assignColor(members, me, p.color);
+    if (color == p.color) return;
+    final updated = Profile(name: p.name, color: color);
+    profile = updated;
+    await settings.writeProfile(updated);
+    await settings.writeProfileSynced(false);
+    members = [
+      for (final m in members)
+        m.userId == me ? GroupMember(userId: m.userId, name: m.name, color: color, sharing: m.sharing) : m,
+    ];
+    await _ensureProfileOnServer();
+  }
 
   /// Runs [call] with the profile on the server. When the server lost the
   /// profile although the phone thinks it was sent, send it again and retry once.

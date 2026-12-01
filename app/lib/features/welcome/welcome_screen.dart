@@ -4,8 +4,8 @@ import '../../config/app_colors.dart';
 import '../../config/app_theme.dart';
 import '../../data/remote/group_models.dart';
 
-/// First start: name and color, no account (design screen 1).
-/// Also used later to change name or color.
+/// First start: only a name, no account (design screen 1). Also used later
+/// to change the name. The color is given by the group (see [assignColor]).
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key, required this.onSave, this.initial});
 
@@ -18,7 +18,7 @@ class WelcomeScreen extends StatefulWidget {
 
 class _WelcomeScreenState extends State<WelcomeScreen> {
   late final _name = TextEditingController(text: widget.initial?.name ?? '');
-  late String _color = widget.initial?.color ?? profileColors.first.$1;
+  late final String _color = widget.initial?.color ?? profileColors.first.$1;
   bool _saving = false;
 
   bool get _editing => widget.initial != null;
@@ -50,7 +50,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   Widget build(BuildContext context) {
     final canSave = _name.text.trim().isNotEmpty && !_saving;
     return Scaffold(
-      appBar: _editing ? AppBar(title: const Text('Naam en kleur')) : null,
+      appBar: _editing ? AppBar(title: const Text('Naam wijzigen')) : null,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, box) => SingleChildScrollView(
@@ -70,7 +70,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                               .headlineLarge
                               ?.copyWith(fontWeight: FontWeight.w700, fontSize: 34, height: 1.1)),
                       const SizedBox(height: 10),
-                      const Text('Deze telefoon is je account. Kies een naam en een kleur, en je kunt de berg op.',
+                      const Text('Deze telefoon is je account. Vul je naam in en je kunt de berg op.',
                           style: TextStyle(fontSize: 16, height: 1.5, color: AppColors.textSoft)),
                       const SizedBox(height: 28),
                     ],
@@ -85,23 +85,6 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                       onSubmitted: (_) => _save(),
                       style: const TextStyle(fontSize: 18, color: AppColors.text),
                       decoration: inputDecoration(hint: 'Bijvoorbeeld Leon'),
-                    ),
-                    const SizedBox(height: 16),
-                    const Text('Je kleur op de kaart',
-                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textSoft)),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 12,
-                      runSpacing: 12,
-                      children: [
-                        for (final (hex, label) in profileColors)
-                          _Swatch(
-                            color: colorFromHex(hex),
-                            label: label,
-                            selected: hex == _color,
-                            onTap: () => setState(() => _color = hex),
-                          ),
-                      ],
                     ),
                     if (!_editing) ...[
                       const SizedBox(height: 28),
@@ -173,39 +156,6 @@ class _Logo extends StatelessWidget {
             style: TextStyle(
                 fontFamily: AppTheme.displayFont, fontWeight: FontWeight.w700, fontSize: 22, color: AppColors.text)),
       ],
-    );
-  }
-}
-
-class _Swatch extends StatelessWidget {
-  const _Swatch({required this.color, required this.label, required this.selected, required this.onTap});
-
-  final Color color;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      excludeSemantics: true,
-      child: InkResponse(
-        onTap: onTap,
-        radius: 28,
-        child: Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: color,
-            shape: BoxShape.circle,
-            border: Border.all(color: selected ? AppColors.text : Colors.transparent, width: 3),
-          ),
-          child: selected ? const Icon(Icons.check, color: AppColors.background, size: 22) : null,
-        ),
-      ),
     );
   }
 }

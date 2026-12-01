@@ -21,7 +21,8 @@ class Profile {
   int get hashCode => Object.hash(name, color);
 }
 
-/// Colors offered on the welcome screen (docs/ONTWERP.md).
+/// Colors for friends on the map (docs/ONTWERP.md), given out by the group
+/// in order of joining; see [assignColor]. Your own dot is always the normal blue.
 const profileColors = <(String hex, String label)>[
   ('#7DD3FC', 'IJsblauw'),
   ('#3B82F6', 'Blauw'),
@@ -30,6 +31,20 @@ const profileColors = <(String hex, String label)>[
   ('#EC4899', 'Roze'),
   ('#FACC15', 'Geel'),
 ];
+
+/// My color in a group: members who joined earlier keep theirs; I take the
+/// first one nobody before me has. [members] is in order of joining.
+/// Keeps [current] when it is still free; repeats colors after six members.
+String assignColor(List<GroupMember> members, String myId, String current) {
+  final index = members.indexWhere((m) => m.userId == myId);
+  if (index < 0) return current;
+  final taken = {for (final m in members.take(index)) m.color.toUpperCase()};
+  if (!taken.contains(current.toUpperCase())) return current;
+  for (final (hex, _) in profileColors) {
+    if (!taken.contains(hex.toUpperCase())) return hex;
+  }
+  return profileColors[index % profileColors.length].$1;
+}
 
 class Group {
   const Group({

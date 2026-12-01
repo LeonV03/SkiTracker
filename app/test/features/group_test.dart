@@ -414,4 +414,33 @@ void main() {
       expect(find.text(GroupException.offline.message), findsOneWidget);
     });
   });
+
+  group('colors given by the group', () {
+    GroupMember m(String id, String color) => GroupMember(userId: id, name: id, color: color, sharing: true);
+
+    test('earlier members keep theirs; I take the first free one', () {
+      final members = [m('tim', '#7DD3FC'), m('sam', '#3B82F6'), m('me', '#7DD3FC')];
+      expect(assignColor(members, 'me', '#7DD3FC'), '#22C55E');
+      expect(assignColor(members, 'me', '#EC4899'), '#EC4899', reason: 'still free: keep it');
+      expect(assignColor([m('me', '#7DD3FC'), m('tim', '#7DD3FC')], 'me', '#7DD3FC'), '#7DD3FC',
+          reason: 'the first member never changes');
+      final seven = [for (var i = 0; i < 6; i++) m('p$i', profileColors[i].$1), m('me', '#7DD3FC')];
+      expect(assignColor(seven, 'me', '#7DD3FC'), profileColors[0].$1, reason: 'more than six: colors repeat');
+    });
+
+    test('joining gives me a free color, also on the server', () async {
+      final backend = FakeGroupBackend();
+      backend.addGroup('K7Q4ZM', 'Flachau 2027', members: {
+        'tim': const Profile(name: 'Tim', color: '#7DD3FC'),
+        'sam': const Profile(name: 'Sam', color: '#3B82F6'),
+      });
+      final settings = MemorySettingsStore(profile: leon);
+      final c = await groupController(backend: backend, settings: settings);
+      expect(await c.join('K7Q 4ZM'), isTrue);
+      expect(c.profile!.color, '#22C55E');
+      expect(backend.profiles['me']!.color, '#22C55E');
+      expect(settings.profile!.color, '#22C55E');
+      expect(c.members.map((x) => x.color), ['#7DD3FC', '#3B82F6', '#22C55E']);
+    });
+  });
 }
