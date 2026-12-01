@@ -250,17 +250,21 @@ class _MeetupsCard extends StatelessWidget {
                 const Text('Nog geen afspraak. Zet op de kaart een pin met de pin-knop rechtsboven.',
                     style: TextStyle(fontSize: 14, color: AppColors.textSoft)),
               for (final m in list)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(m.place, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  subtitle: Text([meetupWhen(m.meetAt, now), ?m.note].join(' · '),
-                      maxLines: 2, overflow: TextOverflow.ellipsis),
-                  trailing: IconButton(
-                    tooltip: 'Afspraak weghalen',
-                    icon: const Icon(Icons.close),
-                    onPressed: () => controller.remove(m.id),
+                // Own Material: the card's background would hide the ink.
+                Material(
+                  type: MaterialType.transparency,
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(m.place, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    subtitle: Text([meetupWhen(m.meetAt, now), ?m.note].join(' · '),
+                        maxLines: 2, overflow: TextOverflow.ellipsis),
+                    trailing: IconButton(
+                      tooltip: 'Afspraak weghalen',
+                      icon: const Icon(Icons.close),
+                      onPressed: () => controller.remove(m.id),
+                    ),
+                    onTap: onShowMap,
                   ),
-                  onTap: onShowMap,
                 ),
               if (onShowMap != null)
                 Align(
