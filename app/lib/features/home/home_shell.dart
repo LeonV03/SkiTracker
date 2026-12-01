@@ -84,7 +84,22 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   String? _areaName(String? id) => widget.areas.areas.where((a) => a.id == id).firstOrNull?.name;
 
-  /// Opens the day map when the area of the recording is on this device.
+  /// The map of the day inside the Vandaag tab, when its area is on this device.
+  DayMapBuilder? _dayMap(List<AreaState> ready) {
+    final area = ready.where((a) => a.id == widget.recorder.areaId).firstOrNull?.installed;
+    if (area == null || widget.mapBuilder != null) return null;
+    final open = _dayMapOpener(ready);
+    return (context, analysis, selected) => DayMap(
+          key: ValueKey(area.folderName),
+          area: area,
+          repository: widget.areas.repository,
+          analysis: analysis,
+          selectedRun: selected,
+          onFullScreen: open == null ? null : () => open(selected),
+        );
+  }
+
+  /// Opens the day map on the whole screen.
   void Function(int? run)? _dayMapOpener(List<AreaState> ready) {
     final area = ready.where((a) => a.id == widget.recorder.areaId).firstOrNull?.installed;
     if (area == null || widget.mapBuilder != null) return null;
@@ -133,7 +148,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             AppTab.day => DayScreen(
                 recorder: widget.recorder,
                 areaName: _areaName,
-                onShowMap: _dayMapOpener(ready),
+                dayMap: _dayMap(ready),
+                onFullScreen: _dayMapOpener(ready),
               ),
             AppTab.group => GroupScreen(
                 controller: widget.group,

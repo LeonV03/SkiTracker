@@ -9,7 +9,6 @@ import '../../data/areas/area_store.dart';
 import '../../data/areas/areas_repository.dart';
 import '../../data/remote/live_models.dart';
 import '../../tracking/analysis/area_geo.dart';
-import '../../tracking/analysis/day_analysis.dart';
 import '../../tracking/recorder.dart';
 import '../../widgets/attribution_bar.dart';
 import '../group/friends_controller.dart';
@@ -17,9 +16,8 @@ import '../group/meetups_controller.dart';
 import 'live_panel.dart';
 import 'map_controls.dart';
 import 'map_legend.dart';
+import 'map_pin.dart';
 import 'meetup_sheet.dart';
-import 'trail_geojson.dart';
-import 'trail_layers.dart';
 
 /// Live map of one downloaded area: basemap, hillshade, pistes, lifts, huts,
 /// your position and trail, and the live panel underneath.
@@ -60,7 +58,6 @@ class _MapScreenState extends State<MapScreen> {
   bool _follow = true;
   Timer? _throttle;
   int _drawnPoints = -1;
-  DayAnalysis? _drawnAnalysis;
 
   /// Camera rotation and tilt, for our own compass button.
   double _bearing = 0;
@@ -86,7 +83,7 @@ class _MapScreenState extends State<MapScreen> {
     unawaited(_drawMeetups());
   }
 
-  /// Meetups as red flags-dots with "12:30 · place".
+  /// Meetups as red pins with "12:30 · place".
   Future<void> _drawMeetups() async {
     final map = _map;
     final c = widget.meetups;
@@ -126,8 +123,38 @@ class _MapScreenState extends State<MapScreen> {
   Future<void> _onMapClick(Point<double> _, LatLng at) async {
     if (!_picking) return;
     setState(() => _picking = false);
+    await _placePin(at);
+  }
+
+  /// Long press: put a pin straight away (phones; the button works everywhere).
+  Future<void> _onMapLongClick(Point<double> _, LatLng at) async {
     final c = widget.meetups;
+    if (c == null || !c.canCreate) {
+      _startPicking(); // explains that a group is needed
+      return;
+    }
+    setState(() => _picking = false);
+    await _placePin(at);
+  }
+
+  /// Shows a pin where you tapped, then asks for the time and place name.
+  Future<void> _placePin(LatLng at) async {
+    final c = widget.meetups;
+    final map = _map;
     if (c == null) return;
+    await map?.setGeoJsonSource('meetup-draft', {
+      'type': 'FeatureCollection',
+      'features': [
+        {
+          'type': 'Feature',
+          'properties': {'label': 'Nieuw afspreekpunt'},
+          'geometry': {
+            'type': 'Point',
+            'coordinates': [at.longitude, at.latitude],
+          },
+        },
+      ],
+    });
     String? place;
     try {
       place = (await _geo).nearestHut(at.longitude, at.latitude, maxM: 150)?.name;
@@ -146,6 +173,8 @@ class _MapScreenState extends State<MapScreen> {
         now: widget.now,
       ),
     );
+    // Saved (then it is a real pin) or cancelled: the draft pin goes.
+    await _map?.setGeoJsonSource('meetup-draft', _empty);
   }
 
   void _showMeetup(Meetup m) {
@@ -208,11 +237,11 @@ class _MapScreenState extends State<MapScreen> {
     });
   }
 
-  /// Your own position: a dot plus the trail of this recording.
+  /// Your position, friends and meetup pins. The colored trail of the day is
+  /// on the Vandaag tab, not here: the live map stays calm.
   Future<void> _onStyleLoaded() async {
     final map = _map;
     if (map == null) return;
-    await TrailLayers.add(map);
     await map.addGeoJsonSource('friends', _empty);
     await map.addGeoJsonSource('me', _empty);
     await map.addCircleLayer(
@@ -262,32 +291,31 @@ class _MapScreenState extends State<MapScreen> {
         circleStrokeWidth: 3,
       ),
     );
-    await map.addGeoJsonSource('meetups', _empty);
-    await map.addCircleLayer(
-      'meetups',
-      'meetups-dot',
-      const CircleLayerProperties(
-        circleRadius: 9,
-        circleColor: '#E11D48',
-        circleStrokeColor: '#FFFFFF',
-        circleStrokeWidth: 3,
-      ),
-    );
-    await map.addSymbolLayer(
-      'meetups',
-      'meetups-label',
-      const SymbolLayerProperties(
-        textField: ['get', 'label'],
-        textFont: ['Noto Sans Medium'],
-        textSize: 13,
-        textOffset: [0, 1.4],
-        textAnchor: 'top',
-        textColor: '#9F1239',
-        textHaloColor: '#FFFFFF',
-        textHaloWidth: 1.8,
-        textAllowOverlap: true,
-      ),
-    );
+    const pinScale = 3.0;
+    await map.addImage('meetup-pin', await drawPin(color: meetupColor, scale: pinScale));
+    await map.addImage('meetup-pin-draft', await drawPin(color: meetupColor, scale: pinScale, opacity: 0.6));
+    for (final (source, image) in [('meetups', 'meetup-pin'), ('meetup-draft', 'meetup-pin-draft')]) {
+      await map.addGeoJsonSource(source, _empty);
+      await map.addSymbolLayer(
+        source,
+        '$source-pin',
+        SymbolLayerProperties(
+          iconImage: image,
+          iconSize: 1 / pinScale,
+          iconAnchor: 'bottom',
+          iconAllowOverlap: true,
+          textField: ['get', 'label'],
+          textFont: const ['Noto Sans Medium'],
+          textSize: 13,
+          textAnchor: 'top',
+          textOffset: const [0, 0.3],
+          textColor: '#9F1239',
+          textHaloColor: '#FFFFFF',
+          textHaloWidth: 1.8,
+          textAllowOverlap: true,
+        ),
+      );
+    }
     _styleReady = true;
     _drawnPoints = -1;
     await _drawPosition();
@@ -304,18 +332,13 @@ class _MapScreenState extends State<MapScreen> {
   Future<void> _drawPosition() async {
     final map = _map;
     final pts = widget.recorder.points;
-    final analysis = widget.recorder.analysis;
-    if (map == null || !_styleReady) return;
-    if (pts.length == _drawnPoints && identical(analysis, _drawnAnalysis)) return;
+    if (map == null || !_styleReady || pts.length == _drawnPoints) return;
     _drawnPoints = pts.length;
-    _drawnAnalysis = analysis;
     if (pts.isEmpty) {
       await map.setGeoJsonSource('me', _empty);
-      await TrailLayers.clear(map);
       return;
     }
     final last = pts.last;
-    await TrailLayers.set(map, trailGeoJson(analysis, pts));
     await map.setGeoJsonSource('me', {
       'type': 'FeatureCollection',
       'features': [
@@ -427,6 +450,7 @@ class _MapScreenState extends State<MapScreen> {
                       onStyleLoadedCallback: _onStyleLoaded,
                       onCameraIdle: _onCameraIdle,
                       onMapClick: _onMapClick,
+                      onMapLongClick: _onMapLongClick,
                       // Panning by hand stops following your position until you tap the button.
                       onCameraMoveStarted: (reason) {
                         if (reason == CameraMoveReason.gesture &&
@@ -476,7 +500,8 @@ class _MapScreenState extends State<MapScreen> {
                               bearing: _bearing,
                               tilt: _tilt,
                               onLayers: _showLayers,
-                              onLegend: () => MapLegend.show(context, showMeetups: widget.meetups != null),
+                              onLegend: () =>
+                                  MapLegend.show(context, showMeetups: widget.meetups != null, showTrail: false),
                               onNorth: _resetNorth,
                               onMeetup: widget.meetups == null ? null : _startPicking,
                               picking: _picking,
@@ -611,7 +636,7 @@ class _PickBanner extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             const Flexible(
-              child: Text('Tik op de kaart waar je wilt afspreken',
+              child: Text('Tik op de kaart om de pin te zetten',
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
             ),
             TextButton(

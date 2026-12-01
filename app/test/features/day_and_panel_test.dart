@@ -52,6 +52,28 @@ void main() {
     expect(find.textContaining('pauze in een hut'), findsOneWidget);
     expect(find.text('LAATSTE RUNS'), findsOneWidget);
     expect(find.textContaining('Run 13'), findsOneWidget);
+    // No downloaded area here: no map on the screen.
+    expect(find.text('JOUW DAG OP DE KAART'), findsNothing);
+
+    // With the area: the map of the day sits in the tab; a tap on a run shows that run.
+    final shown = <int?>[];
+    await tester.pumpWidget(wrap(DayScreen(
+      recorder: recorder,
+      dayMap: (context, analysis, selected) {
+        shown.add(selected);
+        return Text('kaart ${selected ?? 'dag'}');
+      },
+    )));
+    expect(find.text('JOUW DAG OP DE KAART'), findsOneWidget);
+    expect(find.text('kaart dag'), findsOneWidget);
+    await tester.tap(find.textContaining('Run 3 ·'));
+    await tester.pump();
+    expect(find.text('kaart 2'), findsOneWidget);
+    expect(find.text('Hele dag'), findsOneWidget);
+    await tester.tap(find.textContaining('Run 3 ·'));
+    await tester.pump();
+    expect(find.text('kaart dag'), findsOneWidget, reason: 'second tap: whole day again');
+    expect(shown, containsAllInOrder([null, 2, null]));
   });
 
   testWidgets('panel: start button when idle, totals while recording', (tester) async {

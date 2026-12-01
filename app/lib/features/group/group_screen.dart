@@ -240,14 +240,14 @@ class _MeetupsCard extends StatelessWidget {
             children: [
               const Row(
                 children: [
-                  Icon(Icons.flag, size: 20, color: meetupColor),
+                  Icon(Icons.location_on, size: 20, color: meetupColor),
                   SizedBox(width: 8),
                   Text('Afspreken', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.text)),
                 ],
               ),
               const SizedBox(height: 6),
               if (list.isEmpty)
-                const Text('Nog geen afspraak. Tik op de kaart op de vlag en kies een plek.',
+                const Text('Nog geen afspraak. Zet op de kaart een pin met de pin-knop rechtsboven.',
                     style: TextStyle(fontSize: 14, color: AppColors.textSoft)),
               for (final m in list)
                 ListTile(

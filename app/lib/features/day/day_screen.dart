@@ -8,16 +8,34 @@ import '../../tracking/analysis/day_analysis.dart';
 import '../../tracking/recorder.dart';
 import '../../widgets/format.dart';
 
-/// "Vandaag": day totals, height profile with breaks, last runs.
-class DayScreen extends StatelessWidget {
-  const DayScreen({super.key, required this.recorder, this.areaName, this.onShowMap});
+/// Builds the map of the day with [selectedRun] highlighted (null: whole day).
+typedef DayMapBuilder = Widget Function(BuildContext context, DayAnalysis analysis, int? selectedRun);
+
+/// "Vandaag": day totals, the map of your day, height profile, last runs.
+class DayScreen extends StatefulWidget {
+  const DayScreen({super.key, required this.recorder, this.areaName, this.dayMap, this.onFullScreen});
 
   final Recorder recorder;
   final String? Function(String? areaId)? areaName;
 
-  /// Opens the day map, zoomed to a run (index in the runs) or the whole day.
-  /// Null when the area of the recording is not downloaded.
-  final void Function(int? run)? onShowMap;
+  /// The map with your trail. Null when the area of the recording is not
+  /// downloaded (or in widget tests).
+  final DayMapBuilder? dayMap;
+
+  /// Opens the day map on the whole screen.
+  final void Function(int? run)? onFullScreen;
+
+  @override
+  State<DayScreen> createState() => _DayScreenState();
+}
+
+class _DayScreenState extends State<DayScreen> {
+  /// Run shown on the map (index in the runs), or null for the whole day.
+  int? _selected;
+
+  Recorder get recorder => widget.recorder;
+
+  void _select(int run) => setState(() => _selected = _selected == run ? null : run);
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +44,9 @@ class DayScreen extends StatelessWidget {
       builder: (context, _) {
         final a = recorder.analysis;
         final s = recorder.stats;
-        final name = areaName?.call(recorder.areaId);
+        final name = widget.areaName?.call(recorder.areaId);
+        final dayMap = widget.dayMap;
+        if (a != null && _selected != null && _selected! >= a.runs.length) _selected = null;
         return SafeArea(
           bottom: false,
           child: ListView(
@@ -54,17 +74,40 @@ class DayScreen extends StatelessWidget {
                   _Stat('Tijd in de lift', hoursMinutes(s.liftTime)),
                   _Stat('Tijd op de piste', hoursMinutes(s.skiTime)),
                 ),
-                const SizedBox(height: 16),
-                _Profile(analysis: a),
-                if (onShowMap != null) ...[
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: () => onShowMap!(null),
-                    icon: const Icon(Icons.route),
-                    label: const Text('Bekijk je dag op de kaart'),
-                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                if (dayMap != null) ...[
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text('JOUW DAG OP DE KAART',
+                            style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.6,
+                                color: AppColors.textQuiet)),
+                      ),
+                      if (_selected != null)
+                        TextButton(
+                          onPressed: () => setState(() => _selected = null),
+                          child: const Text('Hele dag'),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: SizedBox(height: 300, child: dayMap(context, a, _selected)),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    _selected == null
+                        ? 'Gekleurd op snelheid: groen rustig, geel gemiddeld, paars snel. Tik op een run hieronder.'
+                        : 'Run ${_selected! + 1} op de kaart. Tik nog eens om de hele dag te zien.',
+                    style: const TextStyle(fontSize: 12, color: AppColors.textQuiet),
                   ),
                 ],
+                const SizedBox(height: 16),
+                _Profile(analysis: a),
                 const SizedBox(height: 16),
                 const Text('LAATSTE RUNS',
                     style: TextStyle(
@@ -87,7 +130,8 @@ class DayScreen extends StatelessWidget {
           number: i + 1,
           run: runs[i],
           isTop: runs[i].topSpeedKmh == s.topSpeedKmh && s.topSpeedKmh > 0,
-          onTap: onShowMap == null ? null : () => onShowMap!(i),
+          selected: _selected == i,
+          onTap: widget.dayMap == null ? null : () => _select(i),
         ),
     ];
   }
@@ -245,12 +289,15 @@ class _ProfilePainter extends CustomPainter {
 }
 
 class _RunRow extends StatelessWidget {
-  const _RunRow({required this.number, required this.run, required this.isTop, this.onTap});
+  const _RunRow({required this.number, required this.run, required this.isTop, this.onTap, this.selected = false});
 
   final int number;
   final Segment run;
   final bool isTop;
   final VoidCallback? onTap;
+
+  /// Shown on the map above.
+  final bool selected;
 
   @override
   Widget build(BuildContext context) {
@@ -265,7 +312,10 @@ class _RunRow extends StatelessWidget {
     };
     return InkWell(onTap: onTap, child: Container(
       constraints: const BoxConstraints(minHeight: 52),
-      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.surface2))),
+      decoration: BoxDecoration(
+        color: selected ? AppColors.surface2 : null,
+        border: const Border(bottom: BorderSide(color: AppColors.surface2)),
+      ),
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: [
@@ -299,7 +349,9 @@ class _RunRow extends StatelessWidget {
           Text(kmh(run.topSpeedKmh),
               style: TextStyle(
                   fontSize: 15, fontWeight: FontWeight.w700, color: isTop ? AppColors.accent : AppColors.text)),
-          if (onTap != null) const Icon(Icons.chevron_right, size: 20, color: AppColors.textQuiet),
+          if (onTap != null)
+            Icon(selected ? Icons.location_on : Icons.map_outlined,
+                size: 18, color: selected ? AppColors.accent : AppColors.textQuiet),
         ],
       ),
     ));

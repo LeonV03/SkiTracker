@@ -88,7 +88,7 @@ class _NewMeetupSheetState extends State<NewMeetupSheet> {
           children: [
             Row(
               children: [
-                const Icon(Icons.flag, color: meetupColor),
+                const Icon(Icons.location_on, color: meetupColor),
                 const SizedBox(width: 8),
                 Text('Afspreekpunt', style: Theme.of(context).textTheme.titleLarge),
               ],
@@ -151,7 +151,7 @@ class MeetupDetailsSheet extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.flag, color: meetupColor),
+                const Icon(Icons.location_on, color: meetupColor),
                 const SizedBox(width: 8),
                 Expanded(child: Text(meetup.place, style: Theme.of(context).textTheme.titleLarge)),
               ],
@@ -213,7 +213,7 @@ class MeetupChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.flag, size: 18, color: meetupColor),
+              const Icon(Icons.location_on, size: 18, color: meetupColor),
               const SizedBox(width: 6),
               Flexible(
                 child: Text('${meetupWhen(meetup.meetAt, now)} · ${meetup.place}',

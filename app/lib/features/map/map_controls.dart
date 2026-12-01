@@ -71,11 +71,11 @@ class MapButtonColumn extends StatelessWidget {
         if (onMeetup != null) ...[
           const SizedBox(height: 10),
           MapButton(
-            icon: Icons.flag_outlined,
-            label: 'Afspreekpunt',
+            icon: Icons.add_location_alt_outlined,
+            label: 'Pin zetten voor een afspreekpunt',
             onPressed: onMeetup!,
-            child: Icon(picking ? Icons.flag : Icons.flag_outlined,
-                size: 20, color: picking ? const Color(0xFFE11D48) : null),
+            child: Icon(picking ? Icons.location_on : Icons.add_location_alt_outlined,
+                size: 22, color: picking ? const Color(0xFFE11D48) : null),
           ),
         ],
         if (_turned) ...[

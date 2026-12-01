@@ -5,14 +5,24 @@ import 'trail_geojson.dart';
 
 /// What the symbols on the map mean. Colors match style.json and [TrailLayers].
 class MapLegend extends StatelessWidget {
-  const MapLegend({super.key, this.showMeetups = true});
+  const MapLegend({super.key, this.showMeetups = true, this.showPeople = true, this.showTrail = true});
 
   final bool showMeetups;
+  final bool showPeople;
 
-  static Future<void> show(BuildContext context, {bool showMeetups = true}) => showModalBottomSheet<void>(
+  /// The colored trail is only on the day map, not on the live map.
+  final bool showTrail;
+
+  static Future<void> show(
+    BuildContext context, {
+    bool showMeetups = true,
+    bool showPeople = true,
+    bool showTrail = true,
+  }) =>
+      showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
-        builder: (_) => MapLegend(showMeetups: showMeetups),
+        builder: (_) => MapLegend(showMeetups: showMeetups, showPeople: showPeople, showTrail: showTrail),
       );
 
   @override
@@ -33,15 +43,19 @@ class MapLegend extends StatelessWidget {
             const _Header('Op de berg'),
             const _Row(_Line(Color(0xFF111827), width: 2), 'Lift', 'Dunne zwarte lijn met naam'),
             const _Row(_Dot(AppColors.hut, size: 12), 'Hut', 'Bruine stip met naam'),
-            const _Header('Mensen'),
-            const _Row(_Dot(AppColors.accentOnMap, size: 16, halo: true), 'Jij', 'Blauwe stip'),
-            const _Row(_Dot(Color(0xFFF472B6), size: 14), 'Vrienden', 'Stip in hun eigen kleur, met naam'),
-            const _Row(_Dot(Color(0x73F472B6), size: 14), 'Oude positie', 'Vervaagd: langer dan 10 minuten geleden'),
-            if (showMeetups) const _Row(_Pin(), 'Afspreekpunt', 'Plek en tijd om elkaar te treffen'),
-            const _Header('Jouw spoor'),
-            const _SpeedBar(),
-            const _Row(_Line(Color(0xFF475569), dashed: true), 'In de lift', 'Grijze stippellijn'),
-            const _Row(_Line(AppColors.accentOnMap), 'Overig', 'Lopen, of net opgenomen en nog niet bekeken'),
+            if (showPeople) ...const [
+              _Header('Mensen'),
+              _Row(_Dot(AppColors.accentOnMap, size: 16, halo: true), 'Jij', 'Blauwe stip'),
+              _Row(_Dot(Color(0xFFF472B6), size: 14), 'Vrienden', 'Stip in hun eigen kleur, met naam'),
+              _Row(_Dot(Color(0x73F472B6), size: 14), 'Oude positie', 'Vervaagd: langer dan 10 minuten geleden'),
+            ],
+            if (showMeetups) const _Row(_Pin(), 'Afspreekpunt', 'Rode pin met tijd en plek'),
+            if (showTrail) ...const [
+              _Header('Jouw spoor'),
+              _SpeedBar(),
+              _Row(_Line(Color(0xFF475569), dashed: true), 'In de lift', 'Grijze stippellijn'),
+              _Row(_Line(AppColors.accentOnMap), 'Overig', 'Lopen of langzaam bewegen'),
+            ],
           ],
         ),
       ),
@@ -161,7 +175,7 @@ class _Pin extends StatelessWidget {
   const _Pin();
 
   @override
-  Widget build(BuildContext context) => const Icon(Icons.flag, size: 22, color: meetupColor);
+  Widget build(BuildContext context) => const Icon(Icons.location_on, size: 26, color: meetupColor);
 }
 
 /// Color of meetup pins on the map and in the legend.
