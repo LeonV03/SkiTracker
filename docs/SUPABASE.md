@@ -48,7 +48,8 @@ Een gratis project gaat in slaapstand als het een week weinig gebruikt wordt. De
 | `groups` | code, naam, gebied, van-tot | leden |
 | `group_members` | wie in welke groep, delen aan/uit | leden van die groep |
 | `live_positions` | één rij per persoon: positie, status, tijd | leden, alleen als delen aan staat |
-| `runs` | samenvatting per run | jezelf en mensen in dezelfde groep |
+| `runs` | samenvatting per run, met `efforts` (volledige piste-afdalingen) | jezelf en mensen in dezelfde groep |
+| `meetups` | afspreekpunt: plek, tijd, opmerking | leden; elk lid mag er een weghalen |
 
 ## Functies (RPC)
 
@@ -57,6 +58,7 @@ Een gratis project gaat in slaapstand als het een week weinig gebruikt wordt. De
 | `create_group(name, area_id, starts_on, ends_on)` | Maakt een groep met een unieke code van 6 tekens en zet jou erin |
 | `join_group(code)` | Wordt lid met een code (spaties en kleine letters mogen) |
 | `leaderboard(group_id, from, to)` | Topsnelheid, km, hoogtemeters en runs per lid |
+| `piste_ranking(group_id, from, to)` | Per piste de beste tijd van elk lid (piste-wedstrijden) |
 
 Codes gebruiken geen tekens die op elkaar lijken (geen 0/O, 1/I/L).
 
@@ -73,6 +75,20 @@ Codes gebruiken geen tekens die op elkaar lijken (geen 0/O, 1/I/L).
 - Runs gaan via de wachtrij (`app/lib/data/remote/outbox_sync.dart`), met een `upsert` op `(user_id, client_id)`: een run die nog groeit wordt bijgewerkt. Daarvoor is de regel "eigen runs wijzigen" (`20261130000000_runs_update.sql`).
 - De schnaps-teller is eruit gehaald (`20261130100000_drop_schnaps.sql` wist de tabel en haalt hem uit het leaderboard).
 - Leaderboard: `leaderboard(group, from, to)` voor "Vandaag" (lokale kalenderdag) en "Hele vakantie" (`starts_on` t/m `ends_on` van de groep, of alles als die leeg zijn). Het laatste resultaat wordt op de telefoon bewaard.
+
+## Piste-wedstrijden
+
+- De telefoon zoekt in elke run naar volledige afdalingen van een piste: van een startlijn op 5 % tot een finishlijn op 95 % van de lijn, zonder te stoppen, zonder de piste te verlaten en zonder terug te gaan. Pistevlakken en stukken korter dan 250 m tellen niet. Code: `app/lib/tracking/analysis/piste_efforts.dart`, tests op `testdata/`.
+- Ze gaan als `efforts` (JSON-lijst) mee met de run, via dezelfde wachtrij. Oudere apps sturen niets mee: dan blijft het `[]`.
+- `piste_ranking` slaat kapotte invoer over, zodat één fout niet de hele lijst breekt. Mist de functie op de server, dan toont de app gewoon het leaderboard zonder wedstrijden.
+- Piste-id is het OSM-id (`way/…`) uit het kaartpakket: op elke telefoon met hetzelfde pakket gelijk.
+
+## Afspreekpunten
+
+- Je maakt een afspreekpunt op de kaart (vlag-knop, dan tikken). Het id maakt de telefoon (uuid), zodat het zonder bereik kan en via de wachtrij (`meetup_upsert`, `meetup_delete`) later wordt verstuurd.
+- De naam van de dichtstbijzijnde hut (binnen 150 m) wordt alvast ingevuld.
+- Realtime op `meetups` alleen met de kaart open in de voorgrond, net als de posities. Bij elke wijziging haalt de app de lijst opnieuw op (klein). Code: `app/lib/features/group/meetups_controller.dart`.
+- Een afspraak verdwijnt een uur na de tijd uit de app.
 
 ## Sleutels
 

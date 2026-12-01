@@ -29,7 +29,7 @@ Fase 0 tot en met 5 zijn nodig voor de vakantie. Fase 6 is extra.
 | 3. Opname en analyse | Zuinige GPS-opname, runs/lift/pauze herkennen, dagoverzicht | Testdag uit `testdata/` geeft de juiste runs en snelheden |
 | 4. Groep | Anonieme inlog, groep maken en joinen, live posities, leaderboard | Twee telefoons (of emulator + telefoon) zien elkaar |
 | 5. Live | Live Supabase-project, ondertekende APK, delen met vrienden | Vrienden installeren via een link en zien de groep |
-| 6. Extra's | 3D-terugblik, huttenkoning, web-versie voor iPhone, dagbericht | Naar wens |
+| 6. Extra's | Legenda, gekleurd spoor en dagkaart, piste-wedstrijden, afspreekpunten (klaar). Nog: 3D-terugblik, web-versie voor iPhone, dagbericht, dagkaart delen als afbeelding, pisteverzamelaar, badges | Naar wens |
 
 Belangrijk controlemoment na fase 3: neem thuis een wandeling of fietstocht op en controleer afstand, hoogte en batterij.
 
@@ -60,7 +60,12 @@ Gebruik ze in deze volgorde. Laat Claude Code bij elke opdracht eerst een plan m
 - [x] "Bouw live delen volgens docs/BATTERIJ.md (upsert elke 30 s, Realtime alleen in de voorgrond) en het leaderboard via de leaderboard-functie. Uploads van runs via de wachtrij."
 
 **Fase 5**
-- [ ] "Volg docs/LIVE-ZETTEN.md: release-signing, GitHub Action die bij een tag de APK bouwt en in een Release zet, en een uitnodigingspagina op GitHub Pages."
+- [x] "Volg docs/LIVE-ZETTEN.md: release-signing, GitHub Action die bij een tag de APK bouwt en in een Release zet." (De uitnodigingspagina werd de vaste APK-link in het WhatsApp-bericht.)
+
+**Fase 6**
+- [x] Kaart: legenda, eigen kompas in de knoppenkolom, spoor gekleurd op snelheid (liften gestippeld), dagkaart onder Vandaag.
+- [x] Piste-wedstrijden: snelste volledige afdaling per piste in de groep.
+- [x] Afspreekpunten: plek en tijd op de kaart, ook offline te maken.
 
 ## Open vragen
 
