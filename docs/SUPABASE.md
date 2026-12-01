@@ -85,7 +85,7 @@ Codes gebruiken geen tekens die op elkaar lijken (geen 0/O, 1/I/L).
 
 ## Afspreekpunten
 
-- Je maakt een afspreekpunt op de kaart (vlag-knop, dan tikken). Het id maakt de telefoon (uuid), zodat het zonder bereik kan en via de wachtrij (`meetup_upsert`, `meetup_delete`) later wordt verstuurd.
+- Je zet een pin op de live kaart (pin-knop rechtsboven en dan tikken, of op de telefoon lang drukken). Het id maakt de telefoon (uuid), zodat het zonder bereik kan en via de wachtrij (`meetup_upsert`, `meetup_delete`) later wordt verstuurd.
 - De naam van de dichtstbijzijnde hut (binnen 150 m) wordt alvast ingevuld.
 - Realtime op `meetups` alleen met de kaart open in de voorgrond, net als de posities. Bij elke wijziging haalt de app de lijst opnieuw op (klein). Code: `app/lib/features/group/meetups_controller.dart`.
 - Een afspraak verdwijnt een uur na de tijd uit de app.
