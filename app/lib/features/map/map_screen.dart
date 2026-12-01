@@ -117,13 +117,25 @@ class _MapScreenState extends State<MapScreen> {
       );
       return;
     }
-    setState(() => _picking = !_picking);
+    setState(() {
+      _picking = !_picking;
+      // Do not pull the map back to your position while you place the pin.
+      if (_picking) _follow = false;
+    });
   }
 
+  /// While placing a pin, a tap on the map moves the pin there.
   Future<void> _onMapClick(Point<double> _, LatLng at) async {
     if (!_picking) return;
+    _follow = false;
+    await _map?.animateCamera(CameraUpdate.newLatLng(at), duration: const Duration(milliseconds: 300));
+  }
+
+  /// "Pin hier zetten": the pin stands in the middle of the map.
+  Future<void> _confirmPin() async {
+    final at = _map?.cameraPosition?.target;
     setState(() => _picking = false);
-    await _placePin(at);
+    if (at != null) await _placePin(at);
   }
 
   /// Long press: put a pin straight away (phones; the button works everywhere).
@@ -147,7 +159,7 @@ class _MapScreenState extends State<MapScreen> {
       'features': [
         {
           'type': 'Feature',
-          'properties': {'label': 'Nieuw afspreekpunt'},
+          'properties': {'label': 'Nieuwe pin'},
           'geometry': {
             'type': 'Point',
             'coordinates': [at.longitude, at.latitude],
@@ -291,16 +303,34 @@ class _MapScreenState extends State<MapScreen> {
         circleStrokeWidth: 3,
       ),
     );
+    // Pins: a red dot at the exact spot (always works), the pin image on top,
+    // and the text under it. If the image cannot be added, dot and text remain.
     const pinScale = 3.0;
-    await map.addImage('meetup-pin', await drawPin(color: meetupColor, scale: pinScale));
-    await map.addImage('meetup-pin-draft', await drawPin(color: meetupColor, scale: pinScale, opacity: 0.6));
+    var pinImages = true;
+    try {
+      await map.addImage('meetup-pin', await drawPin(color: meetupColor, scale: pinScale));
+      await map.addImage('meetup-pin-draft', await drawPin(color: meetupColor, scale: pinScale, opacity: 0.6));
+    } catch (e) {
+      debugPrint('pin image: $e');
+      pinImages = false;
+    }
     for (final (source, image) in [('meetups', 'meetup-pin'), ('meetup-draft', 'meetup-pin-draft')]) {
       await map.addGeoJsonSource(source, _empty);
+      await map.addCircleLayer(
+        source,
+        '$source-dot',
+        const CircleLayerProperties(
+          circleRadius: 5,
+          circleColor: '#E11D48',
+          circleStrokeColor: '#FFFFFF',
+          circleStrokeWidth: 2,
+        ),
+      );
       await map.addSymbolLayer(
         source,
         '$source-pin',
         SymbolLayerProperties(
-          iconImage: image,
+          iconImage: pinImages ? image : null,
           iconSize: 1 / pinScale,
           iconAnchor: 'bottom',
           iconAllowOverlap: true,
@@ -488,10 +518,6 @@ class _MapScreenState extends State<MapScreen> {
                                       onTap: () => _showMeetup(nextMeetup),
                                     ),
                                   ],
-                                  if (_picking) ...[
-                                    const SizedBox(height: 8),
-                                    _PickBanner(onCancel: () => setState(() => _picking = false)),
-                                  ],
                                 ],
                               ),
                             ),
@@ -542,6 +568,19 @@ class _MapScreenState extends State<MapScreen> {
                         ),
                       ),
                     ),
+                  if (_picking) ...[
+                    // The pin stands still in the middle; you move the map under it.
+                    const Positioned.fill(child: IgnorePointer(child: Center(child: _CenterPin()))),
+                    Positioned(
+                      left: 12,
+                      right: 12,
+                      bottom: 12,
+                      child: _PickBar(
+                        onCancel: () => setState(() => _picking = false),
+                        onConfirm: _confirmPin,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -623,28 +662,56 @@ class _StatusPill extends StatelessWidget {
   }
 }
 
-class _PickBanner extends StatelessWidget {
-  const _PickBanner({required this.onCancel});
-
-  final VoidCallback onCancel;
+/// The pin in the middle of the map while you place it; its point is the center.
+class _CenterPin extends StatelessWidget {
+  const _CenterPin();
 
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.only(left: 14),
-        decoration: BoxDecoration(color: const Color(0xFF9F1239), borderRadius: BorderRadius.circular(12)),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Flexible(
-              child: Text('Tik op de kaart om de pin te zetten',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
-            ),
-            TextButton(
-              onPressed: onCancel,
-              style: TextButton.styleFrom(foregroundColor: Colors.white),
-              child: const Text('Annuleren'),
-            ),
-          ],
+  Widget build(BuildContext context) => Transform.translate(
+        offset: const Offset(0, -24),
+        child: const Icon(
+          Icons.location_on,
+          size: 52,
+          color: meetupColor,
+          shadows: [Shadow(color: Color(0x66000000), blurRadius: 6, offset: Offset(0, 2))],
+        ),
+      );
+}
+
+/// "Schuif de kaart tot de pin goed staat" with Annuleren / Pin hier zetten.
+class _PickBar extends StatelessWidget {
+  const _PickBar({required this.onCancel, required this.onConfirm});
+
+  final VoidCallback onCancel;
+  final VoidCallback onConfirm;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text('Schuif de kaart tot de pin op de goede plek staat, of tik op de plek.',
+                  style: TextStyle(fontSize: 14, color: AppColors.text)),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  TextButton(onPressed: onCancel, child: const Text('Annuleren')),
+                  const Spacer(),
+                  FilledButton.icon(
+                    onPressed: onConfirm,
+                    icon: const Icon(Icons.location_on),
+                    label: const Text('Pin hier zetten'),
+                    style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       );
 }

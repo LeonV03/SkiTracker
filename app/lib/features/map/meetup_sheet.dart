@@ -18,7 +18,7 @@ DateTime meetupAt(TimeOfDay t, DateTime now) {
   return today.isBefore(now.subtract(const Duration(minutes: 5))) ? today.add(const Duration(days: 1)) : today;
 }
 
-/// "Afspreekpunt hier": place name (nearest hut filled in), time and a note.
+/// "Pin zetten": the text shown with the pin (nearest hut filled in) and a time.
 class NewMeetupSheet extends StatefulWidget {
   const NewMeetupSheet({
     super.key,
@@ -41,14 +41,12 @@ class NewMeetupSheet extends StatefulWidget {
 
 class _NewMeetupSheetState extends State<NewMeetupSheet> {
   late final _place = TextEditingController(text: widget.suggestedPlace ?? '');
-  final _note = TextEditingController();
   late DateTime _at = defaultMeetupTime(widget._now());
   bool _saving = false;
 
   @override
   void dispose() {
     _place.dispose();
-    _note.dispose();
     super.dispose();
   }
 
@@ -72,7 +70,6 @@ class _NewMeetupSheetState extends State<NewMeetupSheet> {
       lon: widget.lon,
       place: _place.text,
       meetAt: _at,
-      note: _note.text,
     );
     if (mounted) Navigator.of(context).pop(true);
   }
@@ -90,38 +87,37 @@ class _NewMeetupSheetState extends State<NewMeetupSheet> {
               children: [
                 const Icon(Icons.location_on, color: meetupColor),
                 const SizedBox(width: 8),
-                Text('Afspreekpunt', style: Theme.of(context).textTheme.titleLarge),
+                Text('Pin zetten', style: Theme.of(context).textTheme.titleLarge),
               ],
             ),
             const SizedBox(height: 4),
-            const Text('De hele groep ziet het op de kaart. Zonder bereik wordt het later verstuurd.',
+            const Text('De pin komt met deze tekst op de kaart, ook bij je groep.',
                 style: TextStyle(fontSize: 13, color: AppColors.textQuiet)),
             const SizedBox(height: 16),
             TextField(
               controller: _place,
+              autofocus: widget.suggestedPlace == null,
               maxLength: 60,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(labelText: 'Waar', hintText: 'Bijv. Birkhahnalm of bovenstation'),
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(
+                labelText: 'Tekst bij de pin',
+                hintText: 'Bijv. Lunch bij Birkhahnalm',
+              ),
             ),
             const SizedBox(height: 4),
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.schedule),
               title: Text(meetupWhen(_at, widget._now())),
-              subtitle: const Text('Tik om de tijd te kiezen'),
+              subtitle: const Text('Tijd van de afspraak · tik om te wijzigen'),
               onTap: _pickTime,
-            ),
-            TextField(
-              controller: _note,
-              maxLength: 120,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(labelText: 'Opmerking (mag leeg)', hintText: 'Bijv. lunch, of bij de ingang'),
             ),
             const SizedBox(height: 8),
             FilledButton.icon(
-              onPressed: _saving ? null : _save,
-              icon: const Icon(Icons.send),
-              label: const Text('Delen met de groep'),
+              onPressed: _saving || _place.text.trim().isEmpty ? null : _save,
+              icon: const Icon(Icons.location_on),
+              label: const Text('Pin zetten'),
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
             ),
           ],

@@ -1,6 +1,6 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show TimeOfDay;
+import 'package:material_ui/material_ui.dart';
 import 'package:skitracker/data/local/database.dart';
 import 'package:skitracker/data/local/settings_store.dart';
 import 'package:skitracker/data/remote/live_models.dart';
@@ -116,6 +116,39 @@ void main() {
     final c = MeetupsController(group: group, settings: settings, outbox: outbox, backend: backend);
     expect(c.canCreate, isFalse);
     expect(await c.create(lat: 1, lon: 1, place: 'x', meetAt: now), isNull);
+  });
+
+  testWidgets('pin sheet: text with the pin is required, then the pin is saved', (tester) async {
+    late MeetupsController c;
+    await tester.runAsync(() async => c = await controller());
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(body: NewMeetupSheet(controller: c, lat: 47.34, lon: 13.39, now: () => now)),
+    ));
+    expect(find.text('Tekst bij de pin'), findsOneWidget);
+    expect(find.text('Vandaag 10:30'), findsOneWidget, reason: 'default time');
+    final button = find.widgetWithText(FilledButton, 'Pin zetten');
+    expect(tester.widget<FilledButton>(button).onPressed, isNull, reason: 'no text yet');
+
+    await tester.enterText(find.byType(TextField), 'Lunch bij Birkhahnalm');
+    await tester.pump();
+    expect(tester.widget<FilledButton>(button).onPressed, isNotNull);
+    await tester.runAsync(() async {
+      await tester.tap(button);
+      await pumpEventQueue();
+    });
+    expect(c.meetups.single.place, 'Lunch bij Birkhahnalm');
+    expect(c.meetups.single.lat, 47.34);
+  });
+
+  testWidgets('pin sheet: the nearest hut is filled in', (tester) async {
+    late MeetupsController c;
+    await tester.runAsync(() async => c = await controller());
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+          body: NewMeetupSheet(controller: c, lat: 47.34, lon: 13.39, suggestedPlace: 'Birkhahnalm', now: () => now)),
+    ));
+    expect(find.text('Birkhahnalm'), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Pin zetten')).onPressed, isNotNull);
   });
 
   group('times', () {
