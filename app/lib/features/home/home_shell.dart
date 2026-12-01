@@ -5,6 +5,7 @@ import '../../tracking/recorder.dart';
 import '../../widgets/app_nav_bar.dart';
 import '../areas/areas_controller.dart';
 import '../areas/areas_screen.dart';
+import '../day/day_map_screen.dart';
 import '../day/day_screen.dart';
 import '../group/friends_controller.dart';
 import '../group/group_controller.dart';
@@ -78,6 +79,24 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   String? _areaName(String? id) => widget.areas.areas.where((a) => a.id == id).firstOrNull?.name;
 
+  /// Opens the day map when the area of the recording is on this device.
+  void Function(int? run)? _dayMapOpener(List<AreaState> ready) {
+    final area = ready.where((a) => a.id == widget.recorder.areaId).firstOrNull?.installed;
+    if (area == null || widget.mapBuilder != null) return null;
+    return (run) {
+      final analysis = widget.recorder.analysis;
+      if (analysis == null) return;
+      Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => DayMapScreen(
+          area: area,
+          repository: widget.areas.repository,
+          analysis: analysis,
+          initialRun: run,
+        ),
+      ));
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -105,7 +124,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                       onStartRecording: () => widget.launcher.start(context, area.installed!),
                       friends: widget.friends,
                     )),
-            AppTab.day => DayScreen(recorder: widget.recorder, areaName: _areaName),
+            AppTab.day => DayScreen(
+                recorder: widget.recorder,
+                areaName: _areaName,
+                onShowMap: _dayMapOpener(ready),
+              ),
             AppTab.group => GroupScreen(
                 controller: widget.group,
                 areaId: area?.id,

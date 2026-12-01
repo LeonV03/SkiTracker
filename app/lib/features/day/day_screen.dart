@@ -10,10 +10,14 @@ import '../../widgets/format.dart';
 
 /// "Vandaag": day totals, height profile with breaks, last runs.
 class DayScreen extends StatelessWidget {
-  const DayScreen({super.key, required this.recorder, this.areaName});
+  const DayScreen({super.key, required this.recorder, this.areaName, this.onShowMap});
 
   final Recorder recorder;
   final String? Function(String? areaId)? areaName;
+
+  /// Opens the day map, zoomed to a run (index in the runs) or the whole day.
+  /// Null when the area of the recording is not downloaded.
+  final void Function(int? run)? onShowMap;
 
   @override
   Widget build(BuildContext context) {
@@ -52,6 +56,15 @@ class DayScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 _Profile(analysis: a),
+                if (onShowMap != null) ...[
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: () => onShowMap!(null),
+                    icon: const Icon(Icons.route),
+                    label: const Text('Bekijk je dag op de kaart'),
+                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                  ),
+                ],
                 const SizedBox(height: 16),
                 const Text('LAATSTE RUNS',
                     style: TextStyle(
@@ -70,7 +83,12 @@ class DayScreen extends StatelessWidget {
     final runs = a.runs.toList();
     return [
       for (var i = runs.length - 1; i >= 0; i--)
-        _RunRow(number: i + 1, run: runs[i], isTop: runs[i].topSpeedKmh == s.topSpeedKmh && s.topSpeedKmh > 0),
+        _RunRow(
+          number: i + 1,
+          run: runs[i],
+          isTop: runs[i].topSpeedKmh == s.topSpeedKmh && s.topSpeedKmh > 0,
+          onTap: onShowMap == null ? null : () => onShowMap!(i),
+        ),
     ];
   }
 }
@@ -227,11 +245,12 @@ class _ProfilePainter extends CustomPainter {
 }
 
 class _RunRow extends StatelessWidget {
-  const _RunRow({required this.number, required this.run, required this.isTop});
+  const _RunRow({required this.number, required this.run, required this.isTop, this.onTap});
 
   final int number;
   final Segment run;
   final bool isTop;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -244,7 +263,7 @@ class _RunRow extends StatelessWidget {
       'skiroute' => const Color(0xFFEA580C),
       _ => AppColors.surface2,
     };
-    return Container(
+    return InkWell(onTap: onTap, child: Container(
       constraints: const BoxConstraints(minHeight: 52),
       decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.surface2))),
       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -280,9 +299,10 @@ class _RunRow extends StatelessWidget {
           Text(kmh(run.topSpeedKmh),
               style: TextStyle(
                   fontSize: 15, fontWeight: FontWeight.w700, color: isTop ? AppColors.accent : AppColors.text)),
+          if (onTap != null) const Icon(Icons.chevron_right, size: 20, color: AppColors.textQuiet),
         ],
       ),
-    );
+    ));
   }
 
   /// Piste number if the name starts with one ("12 Abfahrt…"), else initials.

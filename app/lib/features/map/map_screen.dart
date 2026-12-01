@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' show Point, max;
 
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,10 +6,15 @@ import 'package:material_ui/material_ui.dart';
 import '../../config/app_colors.dart';
 import '../../data/areas/area_store.dart';
 import '../../data/areas/areas_repository.dart';
+import '../../tracking/analysis/day_analysis.dart';
 import '../../tracking/recorder.dart';
 import '../../widgets/attribution_bar.dart';
 import '../group/friends_controller.dart';
 import 'live_panel.dart';
+import 'map_controls.dart';
+import 'map_legend.dart';
+import 'trail_geojson.dart';
+import 'trail_layers.dart';
 
 /// Live map of one downloaded area: basemap, hillshade, pistes, lifts, huts,
 /// your position and trail, and the live panel underneath.
@@ -46,6 +50,11 @@ class _MapScreenState extends State<MapScreen> {
   bool _follow = true;
   Timer? _throttle;
   int _drawnPoints = -1;
+  DayAnalysis? _drawnAnalysis;
+
+  /// Camera rotation and tilt, for our own compass button.
+  double _bearing = 0;
+  double _tilt = 0;
 
   static const _empty = {'type': 'FeatureCollection', 'features': <Object>[]};
 
@@ -110,20 +119,9 @@ class _MapScreenState extends State<MapScreen> {
   Future<void> _onStyleLoaded() async {
     final map = _map;
     if (map == null) return;
-    await map.addGeoJsonSource('trail', _empty);
+    await TrailLayers.add(map);
     await map.addGeoJsonSource('friends', _empty);
     await map.addGeoJsonSource('me', _empty);
-    await map.addLineLayer(
-      'trail',
-      'trail-line',
-      const LineLayerProperties(
-        lineColor: '#0284C7',
-        lineWidth: 3,
-        lineOpacity: 0.55,
-        lineJoin: 'round',
-        lineCap: 'round',
-      ),
-    );
     await map.addCircleLayer(
       'friends',
       'friends-dot',
@@ -186,30 +184,18 @@ class _MapScreenState extends State<MapScreen> {
   Future<void> _drawPosition() async {
     final map = _map;
     final pts = widget.recorder.points;
-    if (map == null || !_styleReady || pts.length == _drawnPoints) return;
+    final analysis = widget.recorder.analysis;
+    if (map == null || !_styleReady) return;
+    if (pts.length == _drawnPoints && identical(analysis, _drawnAnalysis)) return;
     _drawnPoints = pts.length;
+    _drawnAnalysis = analysis;
     if (pts.isEmpty) {
       await map.setGeoJsonSource('me', _empty);
-      await map.setGeoJsonSource('trail', _empty);
+      await TrailLayers.clear(map);
       return;
     }
     final last = pts.last;
-    // Keep the trail light: at most ~1500 vertices.
-    final step = max(1, pts.length ~/ 1500);
-    final line = [
-      for (var i = 0; i < pts.length; i += step) [pts[i].lon, pts[i].lat],
-      [last.lon, last.lat],
-    ];
-    await map.setGeoJsonSource('trail', {
-      'type': 'FeatureCollection',
-      'features': [
-        {
-          'type': 'Feature',
-          'properties': <String, Object>{},
-          'geometry': {'type': 'LineString', 'coordinates': line},
-        },
-      ],
-    });
+    await TrailLayers.set(map, trailGeoJson(analysis, pts));
     await map.setGeoJsonSource('me', {
       'type': 'FeatureCollection',
       'features': [
@@ -229,6 +215,28 @@ class _MapScreenState extends State<MapScreen> {
         duration: const Duration(milliseconds: 600),
       );
     }
+  }
+
+  void _onCameraIdle() {
+    final c = _map?.cameraPosition;
+    if (c == null) return;
+    if ((c.bearing - _bearing).abs() > 0.5 || (c.tilt - _tilt).abs() > 0.5) {
+      setState(() {
+        _bearing = c.bearing;
+        _tilt = c.tilt;
+      });
+    }
+  }
+
+  Future<void> _resetNorth() async {
+    final map = _map;
+    if (map == null) return;
+    await map.animateCamera(CameraUpdate.bearingTo(0));
+    await map.animateCamera(CameraUpdate.tiltTo(0));
+    setState(() {
+      _bearing = 0;
+      _tilt = 0;
+    });
   }
 
   void _centerOnMe() {
@@ -287,14 +295,16 @@ class _MapScreenState extends State<MapScreen> {
                         17.5,
                       ),
                       tiltGesturesEnabled: true,
-                      compassEnabled: true,
-                      compassViewPosition: CompassViewPosition.topRight,
-                      compassViewMargins: const Point(16, 110),
+                      // Our own compass sits in the button column (the built-in
+                      // one ignores its margins on the web and overlapped them).
+                      compassEnabled: false,
+                      trackCameraPosition: true,
                       // Our own AttributionBar is always visible instead.
                       attributionEnabled: false,
                       foregroundLoadColor: AppColors.map,
                       onMapCreated: (c) => _map = c,
                       onStyleLoadedCallback: _onStyleLoaded,
+                      onCameraIdle: _onCameraIdle,
                       // Panning by hand stops following your position until you tap the button.
                       onCameraMoveStarted: (reason) {
                         if (reason == CameraMoveReason.gesture &&
@@ -314,6 +324,7 @@ class _MapScreenState extends State<MapScreen> {
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                         child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Expanded(
                               child: Align(
@@ -325,10 +336,12 @@ class _MapScreenState extends State<MapScreen> {
                               ),
                             ),
                             const SizedBox(width: 12),
-                            _MapButton(
-                              icon: Icons.layers_outlined,
-                              label: 'Kaartlagen',
-                              onPressed: _showLayers,
+                            MapButtonColumn(
+                              bearing: _bearing,
+                              tilt: _tilt,
+                              onLayers: _showLayers,
+                              onLegend: () => MapLegend.show(context),
+                              onNorth: _resetNorth,
                             ),
                           ],
                         ),
@@ -442,32 +455,6 @@ class _StatusPill extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _MapButton extends StatelessWidget {
-  const _MapButton({
-    required this.icon,
-    required this.label,
-    required this.onPressed,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox.square(
-      dimension: 44,
-      child: IconButton(
-        onPressed: onPressed,
-        tooltip: label,
-        icon: Icon(icon, size: 20),
-        color: AppColors.text,
-        style: IconButton.styleFrom(backgroundColor: AppColors.background),
       ),
     );
   }
