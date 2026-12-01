@@ -36,6 +36,8 @@ class OutboxSync extends ChangeNotifier {
   static const kindRunUpsert = 'run_upsert';
   static const kindRunDelete = 'run_delete';
   static const kindSharing = 'sharing';
+  static const kindMeetupUpsert = 'meetup_upsert';
+  static const kindMeetupDelete = 'meetup_delete';
 
   DateTime? retryAt;
   int _failures = 0;
@@ -44,6 +46,9 @@ class OutboxSync extends ChangeNotifier {
 
   /// Messages waiting; shown as "n wachten op bereik".
   int pending = 0;
+
+  /// Called after a successful flush (the meetups then fetch again).
+  void Function()? onSent;
 
   // ── Queueing ──────────────────────────────────────────────
 
@@ -74,6 +79,29 @@ class OutboxSync extends ChangeNotifier {
   Future<void> queueSharing(String groupId, bool sharing) async {
     await db.enqueue(kindSharing, groupId, jsonEncode({'sharing': sharing}), now: _now());
     await _refreshCount();
+  }
+
+  Future<void> queueMeetup(Meetup m) async {
+    await db.enqueue(kindMeetupUpsert, m.id, jsonEncode(m.toJson()), now: _now());
+    await _refreshCount();
+  }
+
+  /// A meetup that never reached the server is simply not sent.
+  Future<void> queueMeetupDelete(String id) async {
+    for (final item in await db.pendingOutbox()) {
+      if (item.kind == kindMeetupUpsert && item.key == id) await db.removeSent(item);
+    }
+    await db.enqueue(kindMeetupDelete, id, '{}', now: _now());
+    await _refreshCount();
+  }
+
+  /// Ids of meetups still waiting to be sent or removed.
+  Future<({Set<String> upserts, Set<String> deletes})> pendingMeetups() async {
+    final items = await db.pendingOutbox();
+    return (
+      upserts: {for (final i in items) if (i.kind == kindMeetupUpsert) i.key},
+      deletes: {for (final i in items) if (i.kind == kindMeetupDelete) i.key},
+    );
   }
 
   /// The row as the `runs` table wants it.
@@ -132,7 +160,19 @@ class OutboxSync extends ChangeNotifier {
       for (final i in of(kindSharing)) {
         await _send([i], (batch) => b.setSharing(i.key, _inner(i)['sharing'] as bool));
       }
+      for (final i in of(kindMeetupUpsert)) {
+        final m = Meetup.fromJson(_inner(i));
+        if (m == null) {
+          await db.removeSent(i);
+          continue;
+        }
+        await _send([i], (_) => b.upsertMeetup(m));
+      }
+      for (final i in of(kindMeetupDelete)) {
+        await _send([i], (_) => b.deleteMeetup(i.key));
+      }
       _succeeded();
+      onSent?.call();
       return true;
     } on GroupException catch (e) {
       debugPrint('outbox: ${e.message}');

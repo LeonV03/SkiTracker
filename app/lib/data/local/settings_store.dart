@@ -24,6 +24,10 @@ abstract interface class SettingsStore {
   /// Last leaderboard per period, shown when offline. Raw JSON.
   Future<String?> readLeaderboard(String key);
   Future<void> writeLeaderboard(String key, String json);
+
+  /// Meetups of a group as last seen (and made offline), raw JSON list.
+  Future<String?> readMeetups(String groupId);
+  Future<void> writeMeetups(String groupId, String json);
 }
 
 class PrefsSettingsStore implements SettingsStore {
@@ -65,6 +69,12 @@ class PrefsSettingsStore implements SettingsStore {
 
   @override
   Future<void> writeLeaderboard(String key, String json) => _prefs.setString('leaderboard_$key', json);
+
+  @override
+  Future<String?> readMeetups(String groupId) => _prefs.getString('meetups_$groupId');
+
+  @override
+  Future<void> writeMeetups(String groupId, String json) => _prefs.setString('meetups_$groupId', json);
 
   static const _sharingKey = 'sharing';
 
@@ -118,4 +128,12 @@ class MemorySettingsStore implements SettingsStore {
 
   @override
   Future<void> writeLeaderboard(String key, String json) async => leaderboards[key] = json;
+
+  final Map<String, String> meetups = {};
+
+  @override
+  Future<String?> readMeetups(String groupId) async => meetups[groupId];
+
+  @override
+  Future<void> writeMeetups(String groupId, String json) async => meetups[groupId] = json;
 }

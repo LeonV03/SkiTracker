@@ -214,6 +214,51 @@ void main() {
     expect(await outsider.pisteRanking(g.id, from, to), isEmpty, reason: 'RLS');
   }, skip: skip, timeout: const Timeout(Duration(minutes: 1)));
 
+  test('meetups: members see and remove them, outsiders cannot, Realtime tells', () async {
+    final a = phone(), b = phone(), outsider = phone();
+    await a.ensureSignedIn();
+    await b.ensureSignedIn();
+    await outsider.ensureSignedIn();
+    await a.saveProfile(const Profile(name: 'Leon', color: '#7DD3FC'));
+    await b.saveProfile(const Profile(name: 'Tim', color: '#3B82F6'));
+    await outsider.saveProfile(const Profile(name: 'Vreemde', color: '#FACC15'));
+    final g = await a.createGroup(name: 'Afspreken', areaId: 'snow-space-salzburg');
+    await b.joinGroup(g.code);
+
+    var changes = 0;
+    final stop = await b.watchMeetups(g.id, () => changes++);
+    await Future<void>.delayed(const Duration(seconds: 5));
+
+    final at = DateTime.now().toUtc().add(const Duration(hours: 2));
+    final m = Meetup(
+        id: '0b9c5f9e-3c55-4a5e-9a51-${DateTime.now().millisecondsSinceEpoch.toString().padLeft(12, '0').substring(0, 12)}',
+        groupId: g.id, lat: 47.34, lon: 13.39, place: 'Birkhahnalm', meetAt: at, note: 'Lunch');
+    await a.upsertMeetup(m);
+    await a.upsertMeetup(m); // sent twice from the outbox: still one
+
+    final since = DateTime.now().toUtc().subtract(const Duration(hours: 1));
+    final seen = await b.meetups(g.id, since);
+    expect(seen.map((x) => x.place), ['Birkhahnalm']);
+    expect(seen.single.note, 'Lunch');
+    expect(await outsider.meetups(g.id, since), isEmpty, reason: 'RLS');
+
+    // Someone outside the group cannot plant one in it.
+    await expectLater(
+      outsider.upsertMeetup(Meetup(
+          id: 'f1f1f1f1-3c55-4a5e-9a51-000000000001', groupId: g.id, lat: 1, lon: 1, place: 'x', meetAt: at)),
+      throwsA(isA<GroupException>()),
+    );
+
+    for (var i = 0; i < 100 && changes == 0; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    expect(changes, greaterThan(0), reason: 'Realtime');
+
+    await b.deleteMeetup(m.id);
+    expect(await a.meetups(g.id, since), isEmpty, reason: 'any member may remove it');
+    await stop();
+  }, skip: skip, timeout: const Timeout(Duration(minutes: 1)));
+
   test('no server: a Dutch offline message, no crash', () async {
     final dead = SupabaseGroupBackend(SupabaseClient('http://127.0.0.1:9', 'key'));
     await expectLater(

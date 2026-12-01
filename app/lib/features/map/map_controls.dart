@@ -40,11 +40,19 @@ class MapButtonColumn extends StatelessWidget {
     required this.onLegend,
     required this.onNorth,
     this.onLayers,
+    this.onMeetup,
+    this.picking = false,
   });
 
   final double bearing;
   final double tilt;
   final VoidCallback? onLayers;
+
+  /// Plan a meetup: the next tap on the map picks the place.
+  final VoidCallback? onMeetup;
+
+  /// True while waiting for that tap (the button is highlighted).
+  final bool picking;
   final VoidCallback onLegend;
   final VoidCallback onNorth;
 
@@ -60,6 +68,16 @@ class MapButtonColumn extends StatelessWidget {
           const SizedBox(height: 10),
         ],
         MapButton(icon: Icons.info_outline, label: 'Legenda', onPressed: onLegend),
+        if (onMeetup != null) ...[
+          const SizedBox(height: 10),
+          MapButton(
+            icon: Icons.flag_outlined,
+            label: 'Afspreekpunt',
+            onPressed: onMeetup!,
+            child: Icon(picking ? Icons.flag : Icons.flag_outlined,
+                size: 20, color: picking ? const Color(0xFFE11D48) : null),
+          ),
+        ],
         if (_turned) ...[
           const SizedBox(height: 10),
           MapButton(

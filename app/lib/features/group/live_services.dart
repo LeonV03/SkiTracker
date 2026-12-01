@@ -9,10 +9,11 @@ import '../../tracking/recorder.dart';
 import 'friends_controller.dart';
 import 'group_controller.dart';
 import 'leaderboard_controller.dart';
+import 'meetups_controller.dart';
 
 /// Everything that shares with the group, wired together once in main.
 class LiveServices {
-  LiveServices._(this.outbox, this.friends, this.leaderboard, this._sharer);
+  LiveServices._(this.outbox, this.friends, this.leaderboard, this._sharer, this.meetups);
 
   factory LiveServices({
     required AppDatabase db,
@@ -42,6 +43,7 @@ class LiveServices {
       FriendsController(db: db, group: group, backend: backend),
       LeaderboardController(group: group, settings: settings, backend: backend),
       sharer,
+      MeetupsController(group: group, settings: settings, outbox: outbox, backend: backend),
     );
   }
 
@@ -49,6 +51,7 @@ class LiveServices {
   final FriendsController friends;
   final LeaderboardController leaderboard;
   final LiveSharer? _sharer;
+  final MeetupsController meetups;
 
   /// After start, back in the foreground or pull to refresh.
   Future<void> sync() => outbox.flush(force: true);
@@ -58,6 +61,7 @@ class LiveServices {
     outbox.dispose();
     friends.dispose();
     leaderboard.dispose();
+    meetups.dispose();
   }
 }
 

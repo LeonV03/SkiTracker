@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' show Point;
 
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,13 +7,17 @@ import 'package:material_ui/material_ui.dart';
 import '../../config/app_colors.dart';
 import '../../data/areas/area_store.dart';
 import '../../data/areas/areas_repository.dart';
+import '../../data/remote/live_models.dart';
+import '../../tracking/analysis/area_geo.dart';
 import '../../tracking/analysis/day_analysis.dart';
 import '../../tracking/recorder.dart';
 import '../../widgets/attribution_bar.dart';
 import '../group/friends_controller.dart';
+import '../group/meetups_controller.dart';
 import 'live_panel.dart';
 import 'map_controls.dart';
 import 'map_legend.dart';
+import 'meetup_sheet.dart';
 import 'trail_geojson.dart';
 import 'trail_layers.dart';
 
@@ -27,7 +32,12 @@ class MapScreen extends StatefulWidget {
     required this.recorder,
     required this.onStartRecording,
     this.friends,
-  });
+    this.meetups,
+    DateTime Function()? now,
+  }) : now = now ?? DateTime.now;
+
+  final MeetupsController? meetups;
+  final DateTime Function() now;
 
   final InstalledArea area;
   final AreasRepository repository;
@@ -65,8 +75,89 @@ class _MapScreenState extends State<MapScreen> {
     widget.recorder.addListener(_onRecorder);
     widget.friends?.addListener(_onFriends);
     widget.friends?.setMapVisible(true);
+    widget.meetups?.addListener(_onMeetups);
+    widget.meetups?.setMapVisible(true);
     // Re-fade friends whose position gets old while you look at the map.
     _friendsClock = Timer.periodic(const Duration(minutes: 1), (_) => _drawFriends());
+  }
+
+  void _onMeetups() {
+    setState(() {});
+    unawaited(_drawMeetups());
+  }
+
+  /// Meetups as red flags-dots with "12:30 · place".
+  Future<void> _drawMeetups() async {
+    final map = _map;
+    final c = widget.meetups;
+    if (map == null || !_styleReady || c == null) return;
+    final now = widget.now();
+    await map.setGeoJsonSource('meetups', {
+      'type': 'FeatureCollection',
+      'features': [
+        for (final m in c.meetups)
+          {
+            'type': 'Feature',
+            'properties': {'label': '${meetupWhen(m.meetAt, now).replaceFirst('Vandaag ', '')} · ${m.place}'},
+            'geometry': {
+              'type': 'Point',
+              'coordinates': [m.lon, m.lat],
+            },
+          },
+      ],
+    });
+  }
+
+  bool _picking = false;
+  late final Future<AreaGeo> _geo = widget.repository.geo(widget.area);
+
+  void _startPicking() {
+    final c = widget.meetups;
+    if (c == null) return;
+    if (!c.canCreate) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Word eerst lid van een groep (tabblad Groep) om af te spreken.')),
+      );
+      return;
+    }
+    setState(() => _picking = !_picking);
+  }
+
+  Future<void> _onMapClick(Point<double> _, LatLng at) async {
+    if (!_picking) return;
+    setState(() => _picking = false);
+    final c = widget.meetups;
+    if (c == null) return;
+    String? place;
+    try {
+      place = (await _geo).nearestHut(at.longitude, at.latitude, maxM: 150)?.name;
+    } catch (_) {
+      // No hut names: the field stays empty.
+    }
+    if (!mounted) return;
+    await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => NewMeetupSheet(
+        controller: c,
+        lat: at.latitude,
+        lon: at.longitude,
+        suggestedPlace: place,
+        now: widget.now,
+      ),
+    );
+  }
+
+  void _showMeetup(Meetup m) {
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (_) => MeetupDetailsSheet(
+        meetup: m,
+        now: widget.now(),
+        onShow: () => _map?.animateCamera(CameraUpdate.newLatLngZoom(LatLng(m.lat, m.lon), 15)),
+        onRemove: () => widget.meetups?.remove(m.id),
+      ),
+    );
   }
 
   @override
@@ -74,6 +165,8 @@ class _MapScreenState extends State<MapScreen> {
     widget.recorder.removeListener(_onRecorder);
     widget.friends?.removeListener(_onFriends);
     widget.friends?.setMapVisible(false);
+    widget.meetups?.removeListener(_onMeetups);
+    widget.meetups?.setMapVisible(false);
     _throttle?.cancel();
     _friendsThrottle?.cancel();
     _friendsClock?.cancel();
@@ -169,10 +262,37 @@ class _MapScreenState extends State<MapScreen> {
         circleStrokeWidth: 3,
       ),
     );
+    await map.addGeoJsonSource('meetups', _empty);
+    await map.addCircleLayer(
+      'meetups',
+      'meetups-dot',
+      const CircleLayerProperties(
+        circleRadius: 9,
+        circleColor: '#E11D48',
+        circleStrokeColor: '#FFFFFF',
+        circleStrokeWidth: 3,
+      ),
+    );
+    await map.addSymbolLayer(
+      'meetups',
+      'meetups-label',
+      const SymbolLayerProperties(
+        textField: ['get', 'label'],
+        textFont: ['Noto Sans Medium'],
+        textSize: 13,
+        textOffset: [0, 1.4],
+        textAnchor: 'top',
+        textColor: '#9F1239',
+        textHaloColor: '#FFFFFF',
+        textHaloWidth: 1.8,
+        textAllowOverlap: true,
+      ),
+    );
     _styleReady = true;
     _drawnPoints = -1;
     await _drawPosition();
     await _drawFriends();
+    await _drawMeetups();
   }
 
   /// At most one redraw per second: the map does not need every fix.
@@ -259,6 +379,7 @@ class _MapScreenState extends State<MapScreen> {
   @override
   Widget build(BuildContext context) {
     final m = widget.area.manifest;
+    final nextMeetup = widget.meetups?.next;
     return FutureBuilder<String>(
       future: _style,
       builder: (context, snapshot) {
@@ -305,6 +426,7 @@ class _MapScreenState extends State<MapScreen> {
                       onMapCreated: (c) => _map = c,
                       onStyleLoadedCallback: _onStyleLoaded,
                       onCameraIdle: _onCameraIdle,
+                      onMapClick: _onMapClick,
                       // Panning by hand stops following your position until you tap the button.
                       onCameraMoveStarted: (reason) {
                         if (reason == CameraMoveReason.gesture &&
@@ -327,12 +449,26 @@ class _MapScreenState extends State<MapScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Expanded(
-                              child: Align(
-                                alignment: Alignment.centerLeft,
-                                child: _StatusPill(
-                                  name: m.name,
-                                  offline: widget.worksOffline,
-                                ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _StatusPill(
+                                    name: m.name,
+                                    offline: widget.worksOffline,
+                                  ),
+                                  if (nextMeetup != null) ...[
+                                    const SizedBox(height: 8),
+                                    MeetupChip(
+                                      meetup: nextMeetup,
+                                      now: widget.now(),
+                                      onTap: () => _showMeetup(nextMeetup),
+                                    ),
+                                  ],
+                                  if (_picking) ...[
+                                    const SizedBox(height: 8),
+                                    _PickBanner(onCancel: () => setState(() => _picking = false)),
+                                  ],
+                                ],
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -340,8 +476,10 @@ class _MapScreenState extends State<MapScreen> {
                               bearing: _bearing,
                               tilt: _tilt,
                               onLayers: _showLayers,
-                              onLegend: () => MapLegend.show(context),
+                              onLegend: () => MapLegend.show(context, showMeetups: widget.meetups != null),
                               onNorth: _resetNorth,
+                              onMeetup: widget.meetups == null ? null : _startPicking,
+                              picking: _picking,
                             ),
                           ],
                         ),
@@ -458,6 +596,32 @@ class _StatusPill extends StatelessWidget {
       ),
     );
   }
+}
+
+class _PickBanner extends StatelessWidget {
+  const _PickBanner({required this.onCancel});
+
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.only(left: 14),
+        decoration: BoxDecoration(color: const Color(0xFF9F1239), borderRadius: BorderRadius.circular(12)),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Flexible(
+              child: Text('Tik op de kaart waar je wilt afspreken',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
+            ),
+            TextButton(
+              onPressed: onCancel,
+              style: TextButton.styleFrom(foregroundColor: Colors.white),
+              child: const Text('Annuleren'),
+            ),
+          ],
+        ),
+      );
 }
 
 class _Message extends StatelessWidget {

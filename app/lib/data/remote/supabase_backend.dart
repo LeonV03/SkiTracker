@@ -206,6 +206,53 @@ class SupabaseGroupBackend implements GroupBackend, LiveBackend {
         return [for (final r in rows as List) PisteRankRow.fromJson(r as Map<String, dynamic>)];
       });
 
+  @override
+  Future<List<Meetup>> meetups(String groupId, DateTime since) => _guard(() async {
+        final rows = await _client
+            .from('meetups')
+            .select()
+            .eq('group_id', groupId)
+            .gte('meet_at', since.toUtc().toIso8601String())
+            .order('meet_at');
+        return [for (final r in rows) ?Meetup.fromJson(r)];
+      });
+
+  @override
+  Future<void> upsertMeetup(Meetup meetup) => _guard(() async {
+        await _client.from('meetups').upsert({...meetup.toJson(), 'created_by': _uid});
+      });
+
+  @override
+  Future<void> deleteMeetup(String id) => _guard(() async {
+        await _client.from('meetups').delete().eq('id', id);
+      });
+
+  @override
+  Future<Unsubscribe> watchMeetups(String groupId, void Function() onChange) async {
+    final filter = PostgresChangeFilter(type: PostgresChangeFilterType.eq, column: 'group_id', value: groupId);
+    final channel = _client
+        .channel('meetups-$groupId')
+        .onPostgresChanges(
+            event: PostgresChangeEvent.insert,
+            schema: 'public',
+            table: 'meetups',
+            filter: filter,
+            callback: (_) => onChange())
+        .onPostgresChanges(
+            event: PostgresChangeEvent.update,
+            schema: 'public',
+            table: 'meetups',
+            filter: filter,
+            callback: (_) => onChange())
+        // Deletes cannot be filtered; the caller fetches again, which is cheap.
+        .onPostgresChanges(
+            event: PostgresChangeEvent.delete, schema: 'public', table: 'meetups', callback: (_) => onChange())
+        .subscribe();
+    return () async {
+      await _client.removeChannel(channel);
+    };
+  }
+
   static Map<String, dynamic> _single(Object? row) => switch (row) {
         final Map<String, dynamic> m => m,
         [final Map<String, dynamic> m, ...] => m,

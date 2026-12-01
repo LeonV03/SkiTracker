@@ -12,7 +12,9 @@ import '../welcome/welcome_screen.dart';
 import 'friends_controller.dart';
 import 'group_controller.dart';
 import 'leaderboard_controller.dart';
+import '../map/map_legend.dart' show meetupColor;
 import 'leaderboard_view.dart';
+import 'meetups_controller.dart';
 import 'piste_competitions_view.dart';
 
 /// Opens WhatsApp with the text; false when that did not work.
@@ -41,7 +43,14 @@ class GroupScreen extends StatefulWidget {
     this.leaderboard,
     this.friends,
     this.onRefresh,
+    this.meetups,
+    this.onShowMeetup,
   });
+
+  final MeetupsController? meetups;
+
+  /// Switches to the map (to see or plan a meetup).
+  final VoidCallback? onShowMeetup;
 
   final GroupController controller;
 
@@ -150,6 +159,10 @@ class _GroupScreenState extends State<GroupScreen> {
       ],
       const SizedBox(height: 16),
       _CodeCard(group: group, onShare: () => _share(context, group)),
+      if (widget.meetups != null) ...[
+        const SizedBox(height: 16),
+        _MeetupsCard(controller: widget.meetups!, onShowMap: widget.onShowMeetup),
+      ],
       const SizedBox(height: 20),
       if (board != null) ...[
         LeaderboardView(board: board, myId: controller.userId, friends: widget.friends),
@@ -206,6 +219,62 @@ class _GroupScreenState extends State<GroupScreen> {
       ),
     );
     if (ok == true) await controller.leave();
+  }
+}
+
+/// Upcoming meetups of the group, and how to plan one.
+class _MeetupsCard extends StatelessWidget {
+  const _MeetupsCard({required this.controller, this.onShowMap});
+
+  final MeetupsController controller;
+  final VoidCallback? onShowMap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) {
+        final list = controller.meetups;
+        final now = DateTime.now();
+        return _Card(
+            children: [
+              const Row(
+                children: [
+                  Icon(Icons.flag, size: 20, color: meetupColor),
+                  SizedBox(width: 8),
+                  Text('Afspreken', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.text)),
+                ],
+              ),
+              const SizedBox(height: 6),
+              if (list.isEmpty)
+                const Text('Nog geen afspraak. Tik op de kaart op de vlag en kies een plek.',
+                    style: TextStyle(fontSize: 14, color: AppColors.textSoft)),
+              for (final m in list)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(m.place, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  subtitle: Text([meetupWhen(m.meetAt, now), ?m.note].join(' · '),
+                      maxLines: 2, overflow: TextOverflow.ellipsis),
+                  trailing: IconButton(
+                    tooltip: 'Afspraak weghalen',
+                    icon: const Icon(Icons.close),
+                    onPressed: () => controller.remove(m.id),
+                  ),
+                  onTap: onShowMap,
+                ),
+              if (onShowMap != null)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: onShowMap,
+                    icon: const Icon(Icons.map_outlined),
+                    label: Text(list.isEmpty ? 'Naar de kaart' : 'Bekijk op de kaart'),
+                  ),
+                ),
+            ],
+        );
+      },
+    );
   }
 }
 

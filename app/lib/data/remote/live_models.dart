@@ -198,6 +198,61 @@ class PisteCompetition {
   }
 }
 
+/// A place and time to meet the group ("12:30 · Birkhahnalm").
+class Meetup {
+  const Meetup({
+    required this.id,
+    required this.groupId,
+    required this.lat,
+    required this.lon,
+    required this.place,
+    required this.meetAt,
+    this.note,
+    this.createdBy,
+  });
+
+  /// Made on the phone (uuid), so sending twice keeps one meetup.
+  final String id;
+  final String groupId;
+  final double lat;
+  final double lon;
+  final String place;
+  final DateTime meetAt;
+  final String? note;
+
+  /// Null until the server has it.
+  final String? createdBy;
+
+  /// Shown until an hour after the time.
+  bool isCurrent(DateTime now) => meetAt.isAfter(now.subtract(const Duration(hours: 1)));
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'group_id': groupId,
+        'lat': lat,
+        'lon': lon,
+        'place': place,
+        'meet_at': meetAt.toUtc().toIso8601String(),
+        'note': note,
+        if (createdBy != null) 'created_by': createdBy,
+      };
+
+  static Meetup? fromJson(Map<String, dynamic> j) {
+    final at = DateTime.tryParse(j['meet_at'] as String? ?? '');
+    if (at == null || j['lat'] == null || j['lon'] == null) return null;
+    return Meetup(
+      id: j['id'] as String,
+      groupId: j['group_id'] as String,
+      lat: (j['lat'] as num).toDouble(),
+      lon: (j['lon'] as num).toDouble(),
+      place: j['place'] as String? ?? 'Afspreekpunt',
+      meetAt: at,
+      note: j['note'] as String?,
+      createdBy: j['created_by'] as String?,
+    );
+  }
+}
+
 /// Stops a Realtime subscription.
 typedef Unsubscribe = Future<void> Function();
 
@@ -227,4 +282,16 @@ abstract interface class LiveBackend {
 
   /// Best time per member per piste (piste competitions).
   Future<List<PisteRankRow>> pisteRanking(String groupId, DateTime from, DateTime to);
+
+  /// Meetups of the group from [since] on.
+  Future<List<Meetup>> meetups(String groupId, DateTime since);
+
+  /// Insert or replace on id (sending twice is safe).
+  Future<void> upsertMeetup(Meetup meetup);
+
+  Future<void> deleteMeetup(String id);
+
+  /// Calls [onChange] when a meetup of the group is added, changed or removed.
+  /// Only while the map is open, like the live positions.
+  Future<Unsubscribe> watchMeetups(String groupId, void Function() onChange);
 }

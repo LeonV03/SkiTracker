@@ -165,6 +165,37 @@ class FakeGroupBackend implements GroupBackend, LiveBackend {
 
   (DateTime, DateTime)? lastBoardRange;
 
+  final Map<String, Meetup> serverMeetups = {};
+  final List<void Function()> meetupListeners = [];
+
+  @override
+  Future<List<Meetup>> meetups(String groupId, DateTime since) async {
+    _live();
+    return [
+      for (final m in serverMeetups.values)
+        if (m.groupId == groupId && !m.meetAt.isBefore(since)) m,
+    ]..sort((a, b) => a.meetAt.compareTo(b.meetAt));
+  }
+
+  @override
+  Future<void> upsertMeetup(Meetup meetup) async {
+    _live();
+    serverMeetups[meetup.id] = meetup;
+  }
+
+  @override
+  Future<void> deleteMeetup(String id) async {
+    _live();
+    serverMeetups.remove(id);
+  }
+
+  @override
+  Future<Unsubscribe> watchMeetups(String groupId, void Function() onChange) async {
+    _check();
+    meetupListeners.add(onChange);
+    return () async => meetupListeners.remove(onChange);
+  }
+
   List<PisteRankRow> pisteRows = const [];
 
   @override

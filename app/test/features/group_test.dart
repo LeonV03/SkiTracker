@@ -12,6 +12,13 @@ import 'package:skitracker/widgets/format.dart';
 
 import 'group_fakes.dart';
 
+/// A cloud database where the piste_ranking migration has not run yet.
+class _NoRankingBackend extends FakeGroupBackend {
+  @override
+  Future<List<PisteRankRow>> pisteRanking(String groupId, DateTime from, DateTime to) async =>
+      throw const GroupException('Er ging iets mis op de server. Probeer het opnieuw.');
+}
+
 const tim = Profile(name: 'Tim', color: '#3B82F6');
 
 void main() {
@@ -279,6 +286,21 @@ void main() {
       expect(find.text('Leon (jij)'), findsWidgets);
       expect(find.textContaining('+5,6 s'), findsOneWidget);
       expect(find.text('2:11,2'), findsOneWidget);
+    });
+
+    test('a server without piste_ranking still shows the leaderboard', () async {
+      final backend = _NoRankingBackend()
+        ..board = const [
+          LeaderboardRow(userId: 'me', name: 'Leon', color: '#7DD3FC', topSpeedKmh: 81, distanceKm: 3, verticalM: 600, runs: 2),
+        ];
+      final settings = MemorySettingsStore(profile: leon);
+      final c = await groupController(backend: backend, settings: settings);
+      await c.create(name: 'Flachau 2027', areaId: 'ssz');
+      final board = LeaderboardController(group: c, settings: settings, backend: backend);
+      await board.refresh();
+      expect(board.fromCache, isFalse);
+      expect(board.rows.single.topSpeedKmh, 81);
+      expect(board.competitions, isEmpty);
     });
 
     test('race time format', () {

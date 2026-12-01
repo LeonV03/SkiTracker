@@ -109,7 +109,14 @@ class LeaderboardController extends ChangeNotifier {
       if (b == null) throw GroupException.notConfigured;
       final (from, to) = periodRange(period, g, _now());
       _rows = await b.leaderboard(g.id, from, to);
-      _pisteRows = await b.pisteRanking(g.id, from, to);
+      try {
+        _pisteRows = await b.pisteRanking(g.id, from, to);
+      } on GroupException catch (e) {
+        // Offline: fall back to the cache like the leaderboard. A server
+        // without piste_ranking yet must not hide the leaderboard itself.
+        if (e.message == GroupException.offline.message) rethrow;
+        _pisteRows = const [];
+      }
       fromCache = false;
       updatedAt = _now();
       await settings.writeLeaderboard(

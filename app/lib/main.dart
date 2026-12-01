@@ -112,6 +112,7 @@ class SkiTrackerApp extends StatelessWidget {
             group: group,
             friends: live?.friends,
             leaderboard: live?.leaderboard,
+            meetups: live?.meetups,
             onSync: live?.sync,
           ),
     );

@@ -10,6 +10,7 @@ import '../day/day_screen.dart';
 import '../group/friends_controller.dart';
 import '../group/group_controller.dart';
 import '../group/leaderboard_controller.dart';
+import '../group/meetups_controller.dart';
 import '../group/group_screen.dart';
 import '../map/map_screen.dart';
 import '../map/recording_launcher.dart';
@@ -28,8 +29,11 @@ class HomeShell extends StatefulWidget {
     this.onShare = shareViaWhatsApp,
     this.friends,
     this.leaderboard,
+    this.meetups,
     this.onSync,
   });
+
+  final MeetupsController? meetups;
 
   final AreasController areas;
   final Recorder recorder;
@@ -70,6 +74,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final foreground = state == AppLifecycleState.resumed;
     // No open Realtime connection in the background (docs/BATTERIJ.md).
     widget.friends?.setForeground(foreground);
+    widget.meetups?.setForeground(foreground);
     if (foreground) {
       // Back in the foreground: maybe there is a connection again.
       widget.group.sync();
@@ -123,6 +128,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                       recorder: widget.recorder,
                       onStartRecording: () => widget.launcher.start(context, area.installed!),
                       friends: widget.friends,
+                      meetups: widget.meetups,
                     )),
             AppTab.day => DayScreen(
                 recorder: widget.recorder,
@@ -136,9 +142,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 onShare: widget.onShare,
                 leaderboard: widget.leaderboard,
                 friends: widget.friends,
+                meetups: widget.meetups,
+                onShowMeetup: () => setState(() => _tab = AppTab.map),
                 onRefresh: () async {
                   await widget.onSync?.call();
                   await widget.friends?.refresh();
+                  await widget.meetups?.refresh();
                 },
               ),
             AppTab.areas => AreasScreen(
