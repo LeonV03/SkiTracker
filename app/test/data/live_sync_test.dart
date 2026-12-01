@@ -353,7 +353,7 @@ void main() {
 
   group('LeaderboardController', () {
     const rows = [
-      LeaderboardRow(userId: 'me', name: 'Leon', color: '#7DD3FC', topSpeedKmh: 81, distanceKm: 38.4, verticalM: 6620, runs: 20),
+      LeaderboardRow(userId: 'me', name: 'Leon', color: '#7DD3FC', topSpeedKmh: 81, distanceKm: 45.0, verticalM: 6620, runs: 20),
       LeaderboardRow(userId: 'tim', name: 'Tim', color: '#3B82F6', topSpeedKmh: 87, distanceKm: 41.2, verticalM: 6480, runs: 22),
     ];
 
@@ -367,7 +367,7 @@ void main() {
 
       await board.refresh();
       expect(board.rows.first.name, 'Tim');
-      board.setMetric(LeaderboardMetric.vertical);
+      board.setMetric(LeaderboardMetric.km);
       expect(board.rows.first.name, 'Leon');
       expect(server.lastBoardRange, (DateTime(2027, 1, 30), DateTime(2027, 1, 31)));
 

@@ -81,7 +81,8 @@ Codes gebruiken geen tekens die op elkaar lijken (geen 0/O, 1/I/L).
 - De telefoon zoekt in elke run naar volledige afdalingen van een piste: van een startlijn op 5 % tot een finishlijn op 95 % van de lijn, zonder te stoppen, zonder de piste te verlaten en zonder terug te gaan. Pistevlakken en stukken korter dan 250 m tellen niet. Code: `app/lib/tracking/analysis/piste_efforts.dart`, tests op `testdata/`.
 - Ze gaan als `efforts` (JSON-lijst) mee met de run, via dezelfde wachtrij. Oudere apps sturen niets mee: dan blijft het `[]`.
 - `piste_ranking` slaat kapotte invoer over, zodat één fout niet de hele lijst breekt. Mist de functie op de server, dan toont de app gewoon het leaderboard zonder wedstrijden.
-- Piste-id is het OSM-id (`way/…`) uit het kaartpakket: op elke telefoon met hetzelfde pakket gelijk.
+- Piste-id is het OSM-id (`way/…`) uit het kaartpakket: op elke telefoon met hetzelfde pakket gelijk. Daarmee toont de app bij de stand een kaartje van de piste (`app/lib/features/map/piste_map.dart`).
+- In de app is het het derde tabje van het leaderboard: Snelheid, Km, Pistes. Hoogte staat niet meer in het leaderboard (de functie geeft het nog wel terug). Plek 1 tot en met 3 krijgen een gouden, zilveren en bronzen trofee.
 
 ## Afspreekpunten
 

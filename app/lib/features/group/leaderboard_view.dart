@@ -6,6 +6,7 @@ import '../../data/remote/live_models.dart';
 import '../../widgets/format.dart';
 import 'friends_controller.dart';
 import 'leaderboard_controller.dart';
+import 'piste_competitions_view.dart';
 
 /// Tabs Snelheid / Km / Hoogte with one row per member (design screen 5).
 class LeaderboardView extends StatelessWidget {
@@ -14,6 +15,7 @@ class LeaderboardView extends StatelessWidget {
     required this.board,
     required this.myId,
     this.friends,
+    this.pisteMap,
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now;
 
@@ -22,10 +24,13 @@ class LeaderboardView extends StatelessWidget {
   final FriendsController? friends;
   final DateTime Function() _now;
 
+  /// Small map of a piste in the Pistes tab.
+  final PisteMapBuilder? pisteMap;
+
   static String format(LeaderboardMetric m, LeaderboardRow r) => switch (m) {
         LeaderboardMetric.speed => kmh(r.topSpeedKmh),
         LeaderboardMetric.km => km(r.distanceKm * 1000),
-        LeaderboardMetric.vertical => metres(r.verticalM),
+        LeaderboardMetric.pistes => '',
       };
 
   @override
@@ -86,12 +91,21 @@ class LeaderboardView extends StatelessWidget {
                               color: board.metric == m ? AppColors.text : Colors.transparent,
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            child: Text(m.label,
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: board.metric == m ? AppColors.background : AppColors.textSoft,
-                                )),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (m == LeaderboardMetric.pistes) ...[
+                                  const Icon(Icons.emoji_events, size: 16, color: gold),
+                                  const SizedBox(width: 4),
+                                ],
+                                Text(m.label,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                      color: board.metric == m ? AppColors.background : AppColors.textSoft,
+                                    )),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -114,6 +128,9 @@ class LeaderboardView extends StatelessWidget {
                 padding: EdgeInsets.all(16),
                 child: Center(child: CircularProgressIndicator()),
               ),
+            if (board.metric == LeaderboardMetric.pistes)
+              PisteCompetitionsView(board: board, myId: myId, pisteMap: pisteMap)
+            else
             for (final (i, r) in rows.indexed)
               _Row(
                 rank: i + 1,
@@ -156,10 +173,14 @@ class _Row extends StatelessWidget {
       child: Row(
         children: [
           SizedBox(
-            width: 22,
-            child: Text('$rank',
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textQuiet)),
+            width: 28,
+            child: medalColor(rank - 1) == null
+                ? Text('$rank',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textQuiet))
+                : Icon(Icons.emoji_events, size: 20, color: medalColor(rank - 1), semanticLabel: '${rank}e plaats'),
           ),
+          const SizedBox(width: 4),
           Container(
             width: 12,
             height: 12,
@@ -181,7 +202,7 @@ class _Row extends StatelessWidget {
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: rank == 1 ? AppColors.accent : AppColors.text,
+                color: rank == 1 ? gold : AppColors.text,
               )),
         ],
       ),

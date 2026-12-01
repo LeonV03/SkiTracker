@@ -12,7 +12,9 @@ import '../group/group_controller.dart';
 import '../group/leaderboard_controller.dart';
 import '../group/meetups_controller.dart';
 import '../group/group_screen.dart';
+import '../group/piste_competitions_view.dart';
 import '../map/map_screen.dart';
+import '../map/piste_map.dart';
 import '../map/recording_launcher.dart';
 import '../welcome/welcome_screen.dart';
 
@@ -99,6 +101,19 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         );
   }
 
+  /// Map of one piste for the competitions, when the group's area is on this device.
+  PisteMapBuilder? _pisteMap(List<AreaState> ready) {
+    final area = ready.where((a) => a.id == widget.group.group?.areaId).firstOrNull?.installed;
+    if (area == null || widget.mapBuilder != null) return null;
+    return (context, c) => PisteMap(
+          key: ValueKey(c.pisteId),
+          area: area,
+          repository: widget.areas.repository,
+          pisteId: c.pisteId,
+          pisteClass: c.pisteClass,
+        );
+  }
+
   /// Opens the day map on the whole screen.
   void Function(int? run)? _dayMapOpener(List<AreaState> ready) {
     final area = ready.where((a) => a.id == widget.recorder.areaId).firstOrNull?.installed;
@@ -160,6 +175,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 friends: widget.friends,
                 meetups: widget.meetups,
                 onShowMeetup: () => setState(() => _tab = AppTab.map),
+                pisteMap: _pisteMap(ready),
                 onRefresh: () async {
                   await widget.onSync?.call();
                   await widget.friends?.refresh();

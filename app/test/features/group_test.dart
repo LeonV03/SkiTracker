@@ -8,6 +8,7 @@ import 'package:skitracker/data/remote/live_models.dart';
 import 'package:skitracker/features/group/group_controller.dart';
 import 'package:skitracker/features/group/leaderboard_controller.dart';
 import 'package:skitracker/features/group/group_screen.dart';
+import 'package:skitracker/features/group/piste_competitions_view.dart';
 import 'package:skitracker/widgets/format.dart';
 
 import 'group_fakes.dart';
@@ -192,7 +193,7 @@ void main() {
     testWidgets('leaderboard tabs and sharing switch', (tester) async {
       final backend = FakeGroupBackend()
         ..board = const [
-          LeaderboardRow(userId: 'me', name: 'Leon', color: '#7DD3FC', topSpeedKmh: 81, distanceKm: 38.4, verticalM: 6620, runs: 20),
+          LeaderboardRow(userId: 'me', name: 'Leon', color: '#7DD3FC', topSpeedKmh: 81, distanceKm: 45.0, verticalM: 6620, runs: 20),
           LeaderboardRow(userId: 'tim', name: 'Tim', color: '#3B82F6', topSpeedKmh: 87.4, distanceKm: 41.2, verticalM: 6480, runs: 22),
         ];
       final settings = MemorySettingsStore(profile: leon);
@@ -223,13 +224,18 @@ void main() {
       final rowsTop = tester.getTopLeft(find.text('Tim')).dy;
       expect(rowsTop, lessThan(tester.getTopLeft(find.text('Leon (jij)')).dy), reason: 'Tim is faster');
 
-      await tester.tap(find.text('Hoogte'));
-      await tester.pump();
-      expect(tester.getTopLeft(find.text('Leon (jij)')).dy, lessThan(tester.getTopLeft(find.text('Tim')).dy));
-
+      expect(find.text('Hoogte'), findsNothing, reason: 'only speed, km and pistes');
       await tester.tap(find.text('Km'));
       await tester.pump();
+      expect(tester.getTopLeft(find.text('Leon (jij)')).dy, lessThan(tester.getTopLeft(find.text('Tim')).dy));
       expect(find.text('41,2 km'), findsOneWidget);
+
+      await tester.tap(find.text('Pistes'));
+      await tester.pump();
+      expect(find.text('Tim'), findsNothing, reason: 'the Pistes tab shows pistes, not members');
+      expect(find.textContaining('Nog geen tijden'), findsOneWidget);
+      await tester.tap(find.text('Km'));
+      await tester.pump();
 
       await tester.tap(find.text('Locatie delen: aan'));
       await tester.pump();
@@ -269,12 +275,19 @@ void main() {
       await tester.pumpWidget(MaterialApp(
         theme: AppTheme.dark(),
         home: Scaffold(
-          body: GroupScreen(controller: c, areaId: 'ssz', areaName: (_) => 'Snow Space Salzburg', leaderboard: board),
+          body: GroupScreen(
+            controller: c,
+            areaId: 'ssz',
+            areaName: (_) => 'Snow Space Salzburg',
+            leaderboard: board,
+            pisteMap: (_, comp) => Text('kaart van ${comp.pisteId}'),
+          ),
         ),
       ));
       await tester.pumpAndSettle();
 
-      expect(find.text('Piste-wedstrijden'), findsOneWidget);
+      await tester.tap(find.text('Pistes'));
+      await tester.pumpAndSettle();
       // Most contested piste first.
       expect(tester.getTopLeft(find.text('Hahnbaum')).dy, lessThan(tester.getTopLeft(find.text('Griessenkar')).dy));
       expect(find.text('1:38,4'), findsOneWidget);
@@ -286,6 +299,9 @@ void main() {
       expect(find.text('Leon (jij)'), findsWidgets);
       expect(find.textContaining('+5,6 s'), findsOneWidget);
       expect(find.text('2:11,2'), findsOneWidget);
+      expect(find.text('kaart van w1'), findsOneWidget, reason: 'map of the piste in the ranking');
+      final trophies = tester.widgetList<Icon>(find.byIcon(Icons.emoji_events)).map((i) => i.color).toSet();
+      expect(trophies, containsAll([gold, silver, bronze]), reason: 'Tim, Leon and Sam');
     });
 
     test('a server without piste_ranking still shows the leaderboard', () async {

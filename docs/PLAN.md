@@ -64,7 +64,7 @@ Gebruik ze in deze volgorde. Laat Claude Code bij elke opdracht eerst een plan m
 
 **Fase 6**
 - [x] Kaart: legenda, eigen kompas in de knoppenkolom. Het spoor (gekleurd op snelheid, liften gestippeld) staat alleen op de dagkaart in het tabblad Vandaag, niet op de live kaart.
-- [x] Piste-wedstrijden: snelste volledige afdaling per piste in de groep.
+- [x] Piste-wedstrijden: snelste volledige afdaling per piste in de groep, als tabje "Pistes" in het leaderboard, met kaartje van de piste.
 - [x] Afspreekpunten: plek en tijd op de kaart, ook offline te maken.
 
 ## Open vragen

@@ -20,7 +20,9 @@ enum LeaderboardPeriod {
 enum LeaderboardMetric {
   speed('Snelheid'),
   km('Km'),
-  vertical('Hoogte');
+
+  /// Piste competitions instead of rows per member.
+  pistes('Pistes');
 
   const LeaderboardMetric(this.label);
 
@@ -29,7 +31,7 @@ enum LeaderboardMetric {
   double valueOf(LeaderboardRow r) => switch (this) {
         speed => r.topSpeedKmh,
         km => r.distanceKm,
-        vertical => r.verticalM,
+        pistes => r.topSpeedKmh,
       };
 }
 

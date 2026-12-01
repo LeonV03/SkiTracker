@@ -45,7 +45,11 @@ class GroupScreen extends StatefulWidget {
     this.onRefresh,
     this.meetups,
     this.onShowMeetup,
+    this.pisteMap,
   });
+
+  /// Small map of a piste in the leaderboard's Pistes tab.
+  final PisteMapBuilder? pisteMap;
 
   final MeetupsController? meetups;
 
@@ -165,9 +169,7 @@ class _GroupScreenState extends State<GroupScreen> {
       ],
       const SizedBox(height: 20),
       if (board != null) ...[
-        LeaderboardView(board: board, myId: controller.userId, friends: widget.friends),
-        const SizedBox(height: 24),
-        PisteCompetitionsView(board: board, myId: controller.userId),
+        LeaderboardView(board: board, myId: controller.userId, friends: widget.friends, pisteMap: widget.pisteMap),
       ] else ...[
         const Text('Leden', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textSoft)),
         const SizedBox(height: 4),

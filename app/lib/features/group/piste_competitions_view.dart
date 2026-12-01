@@ -5,14 +5,36 @@ import '../../data/remote/live_models.dart';
 import '../../widgets/format.dart';
 import 'leaderboard_controller.dart';
 
-/// "Piste-wedstrijden": per piste the fastest full descent of each member,
-/// in the same period as the leaderboard above it.
+/// Small map of the piste of a competition; null when the area is not on this phone.
+typedef PisteMapBuilder = Widget Function(BuildContext context, PisteCompetition competition);
+
+const gold = Color(0xFFF5B301);
+const silver = Color(0xFFC6CFD8);
+const bronze = Color(0xFFCD7F32);
+
+/// Trophy color for place 1, 2 and 3 (0-based); null after that.
+Color? medalColor(int index) => switch (index) {
+      0 => gold,
+      1 => silver,
+      2 => bronze,
+      _ => null,
+    };
+
+/// "Pistes" tab of the leaderboard: per piste the fastest full descent of
+/// each member, in the chosen period. Tap a piste for its ranking and map.
 class PisteCompetitionsView extends StatelessWidget {
-  const PisteCompetitionsView({super.key, required this.board, required this.myId, this.maxShown = 8});
+  const PisteCompetitionsView({
+    super.key,
+    required this.board,
+    required this.myId,
+    this.maxShown = 8,
+    this.pisteMap,
+  });
 
   final LeaderboardController board;
   final String? myId;
   final int maxShown;
+  final PisteMapBuilder? pisteMap;
 
   @override
   Widget build(BuildContext context) {
@@ -23,19 +45,17 @@ class PisteCompetitionsView extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('Piste-wedstrijden',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.text)),
-            const SizedBox(height: 2),
-            const Text('Snelste tijd van boven tot onder over een hele piste. Stoppen of halverwege instappen telt niet.',
+            const SizedBox(height: 10),
+            const Text('Snelste tijd van boven tot onder over een hele piste. Tik op een piste voor de stand en de kaart.',
                 style: TextStyle(fontSize: 13, height: 1.35, color: AppColors.textQuiet)),
-            const SizedBox(height: 6),
+            const SizedBox(height: 4),
             if (all.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 12),
-                child: Text('Nog geen tijden. Rij een piste helemaal uit om mee te doen.',
+                child: Text('Nog geen tijden. Rij een piste helemaal uit, zonder te stoppen, om mee te doen.',
                     style: TextStyle(fontSize: 14, color: AppColors.textSoft)),
               ),
-            for (final c in all.take(maxShown)) _CompetitionRow(c: c, myId: myId),
+            for (final c in all.take(maxShown)) _CompetitionRow(c: c, myId: myId, pisteMap: pisteMap),
             if (all.length > maxShown)
               TextButton(
                 onPressed: () => _showAll(context, all),
@@ -56,7 +76,7 @@ class PisteCompetitionsView extends StatelessWidget {
             child: ListView(
               shrinkWrap: true,
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-              children: [for (final c in all) _CompetitionRow(c: c, myId: myId)],
+              children: [for (final c in all) _CompetitionRow(c: c, myId: myId, pisteMap: pisteMap)],
             ),
           ),
         ),
@@ -72,10 +92,11 @@ Color pisteColor(String cls) => switch (cls) {
     };
 
 class _CompetitionRow extends StatelessWidget {
-  const _CompetitionRow({required this.c, required this.myId});
+  const _CompetitionRow({required this.c, required this.myId, this.pisteMap});
 
   final PisteCompetition c;
   final String? myId;
+  final PisteMapBuilder? pisteMap;
 
   @override
   Widget build(BuildContext context) {
@@ -94,15 +115,7 @@ class _CompetitionRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(
           children: [
-            Container(
-              width: 6,
-              height: 36,
-              decoration: BoxDecoration(
-                color: pisteColor(c.pisteClass),
-                borderRadius: BorderRadius.circular(3),
-                border: c.pisteClass == 'black' ? Border.all(color: const Color(0xFF4A6A8C)) : null,
-              ),
-            ),
+            _PisteBar(cls: c.pisteClass),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -120,10 +133,11 @@ class _CompetitionRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            const Icon(Icons.emoji_events_outlined, size: 18, color: AppColors.accent),
+            const Icon(Icons.emoji_events, size: 18, color: gold),
             const SizedBox(width: 4),
             Text(raceTime(c.leader.bestSeconds),
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.accent)),
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: gold)),
+            const Icon(Icons.chevron_right, size: 20, color: AppColors.textQuiet),
           ],
         ),
       ),
@@ -135,14 +149,34 @@ class _CompetitionRow extends StatelessWidget {
         isScrollControlled: true,
         builder: (context) => SafeArea(
           child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.8),
+            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.9),
             child: ListView(
               shrinkWrap: true,
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
               children: [
-                Text(c.name, style: Theme.of(context).textTheme.titleLarge),
-                Text('${pisteClassName(c.pisteClass)} · ${km(c.lengthM)}',
-                    style: const TextStyle(fontSize: 14, color: AppColors.textSoft)),
+                Row(
+                  children: [
+                    _PisteBar(cls: c.pisteClass),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(c.name, style: Theme.of(context).textTheme.titleLarge),
+                          Text('${pisteClassName(c.pisteClass)} · ${km(c.lengthM)}',
+                              style: const TextStyle(fontSize: 14, color: AppColors.textSoft)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                if (pisteMap != null) ...[
+                  const SizedBox(height: 12),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: SizedBox(height: 220, child: pisteMap!(context, c)),
+                  ),
+                ],
                 const SizedBox(height: 12),
                 for (final (i, e) in c.entries.indexed)
                   Container(
@@ -152,11 +186,16 @@ class _CompetitionRow extends StatelessWidget {
                     child: Row(
                       children: [
                         SizedBox(
-                          width: 26,
-                          child: Text('${i + 1}',
-                              style: const TextStyle(
-                                  fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textQuiet)),
+                          width: 30,
+                          child: medalColor(i) == null
+                              ? Text('${i + 1}',
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                      fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textQuiet))
+                              : Icon(Icons.emoji_events,
+                                  size: 22, color: medalColor(i), semanticLabel: '${i + 1}e plaats'),
                         ),
+                        const SizedBox(width: 6),
                         Container(
                           width: 12,
                           height: 12,
@@ -182,13 +221,31 @@ class _CompetitionRow extends StatelessWidget {
                             style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w700,
-                                color: i == 0 ? AppColors.accent : AppColors.text)),
+                                color: i == 0 ? gold : AppColors.text)),
                       ],
                     ),
                   ),
               ],
             ),
           ),
+        ),
+      );
+}
+
+/// Colored bar with the piste class.
+class _PisteBar extends StatelessWidget {
+  const _PisteBar({required this.cls});
+
+  final String cls;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 6,
+        height: 36,
+        decoration: BoxDecoration(
+          color: pisteColor(cls),
+          borderRadius: BorderRadius.circular(3),
+          border: cls == 'black' ? Border.all(color: const Color(0xFF4A6A8C)) : null,
         ),
       );
 }
