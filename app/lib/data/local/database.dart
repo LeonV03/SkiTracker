@@ -49,6 +49,9 @@ class Runs extends Table {
   RealColumn get distanceM => real()();
   RealColumn get verticalM => real()();
   RealColumn get topSpeedKmh => real()();
+
+  /// Full piste descents in this run, as a JSON list (PisteEffort.toJson).
+  TextColumn get efforts => text().withDefault(const Constant('[]'))();
 }
 
 /// Messages waiting for a connection (docs/ARCHITECTUUR.md, offline-first).
@@ -107,7 +110,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _open());
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -121,6 +124,10 @@ class AppDatabase extends _$AppDatabase {
             // The schnaps counter was removed (v2 had a schnaps_log table).
             await customStatement('DROP TABLE IF EXISTS schnaps_log');
             await customStatement("DELETE FROM outbox WHERE kind = 'schnaps'");
+          }
+          if (from < 4) {
+            // Piste competitions: efforts per run.
+            await m.addColumn(runs, runs.efforts);
           }
         },
       );

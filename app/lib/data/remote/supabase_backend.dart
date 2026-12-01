@@ -196,6 +196,16 @@ class SupabaseGroupBackend implements GroupBackend, LiveBackend {
         return [for (final r in rows as List) LeaderboardRow.fromJson(r as Map<String, dynamic>)];
       });
 
+  @override
+  Future<List<PisteRankRow>> pisteRanking(String groupId, DateTime from, DateTime to) => _guard(() async {
+        final rows = await _client.rpc('piste_ranking', params: {
+          'p_group': groupId,
+          'p_from': from.toUtc().toIso8601String(),
+          'p_to': to.toUtc().toIso8601String(),
+        });
+        return [for (final r in rows as List) PisteRankRow.fromJson(r as Map<String, dynamic>)];
+      });
+
   static Map<String, dynamic> _single(Object? row) => switch (row) {
         final Map<String, dynamic> m => m,
         [final Map<String, dynamic> m, ...] => m,

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/native.dart';
@@ -126,6 +127,10 @@ void main() {
       final runs = await db.runsOf(recorder.recordingId!);
       expect(runs.length, expectedOf('run').length);
       expect(recorder.stats.hutVisits, 1);
+      // Full piste descents are stored with their run, ready for the group.
+      final efforts = [for (final r in runs) ...(jsonDecode(r.efforts) as List)];
+      expect(efforts, isNotEmpty);
+      expect((efforts.first as Map)['seconds'], isA<num>());
       expect((await db.latestRecording())!.endedAtMs, isNotNull);
     });
 

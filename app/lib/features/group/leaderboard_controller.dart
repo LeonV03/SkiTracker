@@ -64,7 +64,11 @@ class LeaderboardController extends ChangeNotifier {
   LeaderboardMetric metric = LeaderboardMetric.speed;
 
   List<LeaderboardRow> _rows = const [];
+  List<PisteRankRow> _pisteRows = const [];
   bool loading = false;
+
+  /// Piste competitions of the same period, most contested first.
+  List<PisteCompetition> get competitions => PisteCompetition.fromRows(_pisteRows);
 
   /// True when [rows] come from the phone's cache (no connection).
   bool fromCache = false;
@@ -93,6 +97,7 @@ class LeaderboardController extends ChangeNotifier {
     final g = group.group;
     if (g == null) {
       _rows = const [];
+      _pisteRows = const [];
       notifyListeners();
       return;
     }
@@ -104,11 +109,16 @@ class LeaderboardController extends ChangeNotifier {
       if (b == null) throw GroupException.notConfigured;
       final (from, to) = periodRange(period, g, _now());
       _rows = await b.leaderboard(g.id, from, to);
+      _pisteRows = await b.pisteRanking(g.id, from, to);
       fromCache = false;
       updatedAt = _now();
       await settings.writeLeaderboard(
         key,
-        jsonEncode({'at': updatedAt!.toIso8601String(), 'rows': [for (final r in _rows) r.toJson()]}),
+        jsonEncode({
+          'at': updatedAt!.toIso8601String(),
+          'rows': [for (final r in _rows) r.toJson()],
+          'pistes': [for (final r in _pisteRows) r.toJson()],
+        }),
       );
     } on GroupException {
       await _loadCache(key);
@@ -122,12 +132,16 @@ class LeaderboardController extends ChangeNotifier {
     final raw = await settings.readLeaderboard(key);
     if (raw == null) {
       _rows = const [];
+      _pisteRows = const [];
       fromCache = true;
       updatedAt = null;
       return;
     }
     final j = jsonDecode(raw) as Map<String, dynamic>;
     _rows = [for (final r in j['rows'] as List) LeaderboardRow.fromJson(r as Map<String, dynamic>)];
+    _pisteRows = [
+      for (final r in (j['pistes'] as List?) ?? const []) PisteRankRow.fromJson(r as Map<String, dynamic>),
+    ];
     updatedAt = DateTime.tryParse(j['at'] as String? ?? '');
     fromCache = true;
   }

@@ -164,6 +164,14 @@ class FakeGroupBackend implements GroupBackend, LiveBackend {
   }
 
   (DateTime, DateTime)? lastBoardRange;
+
+  List<PisteRankRow> pisteRows = const [];
+
+  @override
+  Future<List<PisteRankRow>> pisteRanking(String groupId, DateTime from, DateTime to) async {
+    _live();
+    return pisteRows;
+  }
 }
 
 const leon = Profile(name: 'Leon', color: '#7DD3FC');

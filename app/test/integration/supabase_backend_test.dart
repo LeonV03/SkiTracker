@@ -158,6 +158,62 @@ void main() {
     expect(await a.livePositions(g.id), isEmpty);
   }, skip: skip, timeout: const Timeout(Duration(minutes: 1)));
 
+  test('piste competitions: best time per member, RLS, bad entries ignored', () async {
+    final a = phone(), b = phone(), outsider = phone();
+    final idA = await a.ensureSignedIn();
+    final idB = await b.ensureSignedIn();
+    await outsider.ensureSignedIn();
+    await a.saveProfile(const Profile(name: 'Leon', color: '#7DD3FC'));
+    await b.saveProfile(const Profile(name: 'Tim', color: '#3B82F6'));
+    await outsider.saveProfile(const Profile(name: 'Vreemde', color: '#FACC15'));
+    final g = await a.createGroup(name: 'Wedstrijd', areaId: 'snow-space-salzburg');
+    await b.joinGroup(g.code);
+
+    final at = DateTime.now().toUtc();
+    Map<String, dynamic> effort(String piste, double s) => {
+          'piste_id': piste,
+          'piste_name': piste == 'way/1' ? 'Hahnbaum' : 'Griessenkar',
+          'piste_class': 'red',
+          'length_m': 1800,
+          'started_at': at.toIso8601String(),
+          'seconds': s,
+        };
+    Map<String, dynamic> run(String id, List<Object> efforts) => {
+          'client_id': id,
+          'started_at': at.subtract(const Duration(minutes: 10)).toIso8601String(),
+          'ended_at': at.subtract(const Duration(minutes: 5)).toIso8601String(),
+          'distance_m': 1800.0,
+          'vertical_m': 400.0,
+          'top_speed_kmh': 70.0,
+          'efforts': efforts,
+        };
+    await a.upsertRuns([
+      run('a1', [effort('way/1', 110.5)]),
+      run('a2', [effort('way/1', 101.2), effort('way/2', 80)]),
+    ]);
+    // A malformed entry (old or broken app) must not break the ranking.
+    await b.upsertRuns([
+      run('b1', [effort('way/1', 98.4), {'piste_id': 'way/1', 'seconds': 'snel'}]),
+    ]);
+    // An older app without efforts still uploads its runs.
+    await b.upsertRuns([run('b2', [])..remove('efforts')]);
+
+    final from = at.subtract(const Duration(hours: 1)), to = at.add(const Duration(hours: 1));
+    final rows = await b.pisteRanking(g.id, from, to);
+    final hahnbaum = rows.where((r) => r.pisteId == 'way/1').toList()
+      ..sort((x, y) => x.bestSeconds.compareTo(y.bestSeconds));
+    expect(hahnbaum.map((r) => r.userId), [idB, idA]);
+    expect(hahnbaum.last.bestSeconds, closeTo(101.2, 0.01), reason: 'best of two attempts');
+    expect(hahnbaum.last.attempts, 2);
+    expect(rows.where((r) => r.pisteId == 'way/2').single.userId, idA);
+
+    final competitions = PisteCompetition.fromRows(rows);
+    expect(competitions.first.name, 'Hahnbaum');
+    expect(competitions.first.placeOf(idA), 2);
+
+    expect(await outsider.pisteRanking(g.id, from, to), isEmpty, reason: 'RLS');
+  }, skip: skip, timeout: const Timeout(Duration(minutes: 1)));
+
   test('no server: a Dutch offline message, no crash', () async {
     final dead = SupabaseGroupBackend(SupabaseClient('http://127.0.0.1:9', 'key'));
     await expectLater(

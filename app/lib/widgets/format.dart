@@ -29,6 +29,13 @@ String clock(Duration d) {
   return '$h:${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
 }
 
+/// Race time: "1:23,4" (minutes, seconds, tenths) or "48,2 s".
+String raceTime(double seconds) {
+  final tenths = (seconds * 10).round();
+  final m = tenths ~/ 600, s = (tenths % 600) ~/ 10, t = tenths % 10;
+  return m == 0 ? '$s,$t s' : '$m:${s.toString().padLeft(2, '0')},$t';
+}
+
 /// 9:05 in local time.
 String timeOfDay(DateTime t) {
   final l = t.toLocal();

@@ -8,6 +8,7 @@ import 'package:skitracker/data/remote/live_models.dart';
 import 'package:skitracker/features/group/group_controller.dart';
 import 'package:skitracker/features/group/leaderboard_controller.dart';
 import 'package:skitracker/features/group/group_screen.dart';
+import 'package:skitracker/widgets/format.dart';
 
 import 'group_fakes.dart';
 
@@ -229,6 +230,80 @@ void main() {
       expect(shared, [false]);
       expect(settings.sharing, isFalse);
       expect(find.textContaining('Schnaps'), findsNothing);
+    });
+
+    testWidgets('piste competitions: leader, my place, and the ranking sheet', (tester) async {
+      PisteRankRow row(String piste, String user, String name, double s, {String cls = 'red'}) => PisteRankRow(
+            pisteId: piste,
+            pisteName: piste == 'w1' ? 'Hahnbaum' : 'Griessenkar',
+            pisteClass: cls,
+            lengthM: 1800,
+            userId: user,
+            name: name,
+            color: '#3B82F6',
+            bestSeconds: s,
+            attempts: 2,
+          );
+      final backend = FakeGroupBackend()
+        ..pisteRows = [
+          row('w1', 'tim', 'Tim', 98.4),
+          row('w1', 'me', 'Leon', 104.0),
+          row('w1', 'sam', 'Sam', 131.2),
+          row('w2', 'me', 'Leon', 75.5, cls: 'blue'),
+        ];
+      final settings = MemorySettingsStore(profile: leon);
+      final c = await groupController(backend: backend, settings: settings);
+      await c.create(name: 'Flachau 2027', areaId: 'ssz');
+      final board = LeaderboardController(group: c, settings: settings, backend: backend);
+
+      tester.view.physicalSize = const Size(390 * 3, 1800 * 3);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.dark(),
+        home: Scaffold(
+          body: GroupScreen(controller: c, areaId: 'ssz', areaName: (_) => 'Snow Space Salzburg', leaderboard: board),
+        ),
+      ));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Piste-wedstrijden'), findsOneWidget);
+      // Most contested piste first.
+      expect(tester.getTopLeft(find.text('Hahnbaum')).dy, lessThan(tester.getTopLeft(find.text('Griessenkar')).dy));
+      expect(find.text('1:38,4'), findsOneWidget);
+      expect(find.textContaining('Jij: 2e van 3'), findsOneWidget);
+      expect(find.textContaining('Jij staat bovenaan'), findsOneWidget);
+
+      await tester.tap(find.text('Hahnbaum'));
+      await tester.pumpAndSettle();
+      expect(find.text('Leon (jij)'), findsWidgets);
+      expect(find.textContaining('+5,6 s'), findsOneWidget);
+      expect(find.text('2:11,2'), findsOneWidget);
+    });
+
+    test('race time format', () {
+      expect(raceTime(48.24), '48,2 s');
+      expect(raceTime(98.4), '1:38,4');
+      expect(raceTime(600.05), '10:00,1');
+    });
+
+    test('competitions keep the cached ranking without signal', () async {
+      final backend = FakeGroupBackend()
+        ..pisteRows = [
+          const PisteRankRow(
+              pisteId: 'w1', pisteName: 'Hahnbaum', pisteClass: 'red', lengthM: 1800,
+              userId: 'me', name: 'Leon', color: '#7DD3FC', bestSeconds: 90, attempts: 1),
+        ];
+      final settings = MemorySettingsStore(profile: leon);
+      final c = await groupController(backend: backend, settings: settings);
+      await c.create(name: 'Flachau 2027', areaId: 'ssz');
+      final board = LeaderboardController(group: c, settings: settings, backend: backend);
+      await board.refresh();
+      expect(board.competitions.single.leader.bestSeconds, 90);
+      backend.offline = true;
+      await board.refresh();
+      expect(board.fromCache, isTrue);
+      expect(board.competitions.single.name, 'Hahnbaum');
     });
 
     testWidgets('create a group, then see code, QR and members', (tester) async {

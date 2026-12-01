@@ -99,6 +99,105 @@ class LeaderboardRow {
       };
 }
 
+/// One row of the `piste_ranking` function: someone's best time on one piste.
+class PisteRankRow {
+  const PisteRankRow({
+    required this.pisteId,
+    required this.pisteName,
+    required this.pisteClass,
+    required this.lengthM,
+    required this.userId,
+    required this.name,
+    required this.color,
+    required this.bestSeconds,
+    required this.attempts,
+  });
+
+  final String pisteId;
+  final String pisteName;
+  final String pisteClass;
+  final double lengthM;
+  final String userId;
+  final String name;
+  final String color;
+  final double bestSeconds;
+  final int attempts;
+
+  double get avgKmh => bestSeconds <= 0 ? 0 : lengthM * 0.9 / bestSeconds * 3.6;
+
+  factory PisteRankRow.fromJson(Map<String, dynamic> j) => PisteRankRow(
+        pisteId: j['piste_id'] as String,
+        pisteName: j['piste_name'] as String,
+        pisteClass: j['piste_class'] as String? ?? 'unknown',
+        lengthM: (j['length_m'] as num?)?.toDouble() ?? 0,
+        userId: j['user_id'] as String,
+        name: j['name'] as String,
+        color: j['color'] as String,
+        bestSeconds: (j['best_seconds'] as num).toDouble(),
+        attempts: (j['attempts'] as num?)?.toInt() ?? 1,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'piste_id': pisteId,
+        'piste_name': pisteName,
+        'piste_class': pisteClass,
+        'length_m': lengthM,
+        'user_id': userId,
+        'name': name,
+        'color': color,
+        'best_seconds': bestSeconds,
+        'attempts': attempts,
+      };
+}
+
+/// The ranking of one piste: fastest first.
+class PisteCompetition {
+  const PisteCompetition({
+    required this.pisteId,
+    required this.name,
+    required this.pisteClass,
+    required this.lengthM,
+    required this.entries,
+  });
+
+  final String pisteId;
+  final String name;
+  final String pisteClass;
+  final double lengthM;
+  final List<PisteRankRow> entries;
+
+  PisteRankRow get leader => entries.first;
+
+  /// 1-based place of [userId], or null when they have no time here.
+  int? placeOf(String? userId) {
+    final i = entries.indexWhere((e) => e.userId == userId);
+    return i < 0 ? null : i + 1;
+  }
+
+  /// Groups rows per piste. Most contested pistes first, then by name.
+  static List<PisteCompetition> fromRows(List<PisteRankRow> rows) {
+    final byPiste = <String, List<PisteRankRow>>{};
+    for (final r in rows) {
+      byPiste.putIfAbsent(r.pisteId, () => []).add(r);
+    }
+    final out = [
+      for (final e in byPiste.entries)
+        PisteCompetition(
+          pisteId: e.key,
+          name: e.value.first.pisteName,
+          pisteClass: e.value.first.pisteClass,
+          lengthM: e.value.first.lengthM,
+          entries: [...e.value]..sort((a, b) => a.bestSeconds.compareTo(b.bestSeconds)),
+        ),
+    ];
+    out.sort((a, b) {
+      final n = b.entries.length.compareTo(a.entries.length);
+      return n != 0 ? n : a.name.compareTo(b.name);
+    });
+    return out;
+  }
+}
+
 /// Stops a Realtime subscription.
 typedef Unsubscribe = Future<void> Function();
 
@@ -125,4 +224,7 @@ abstract interface class LiveBackend {
   });
 
   Future<List<LeaderboardRow>> leaderboard(String groupId, DateTime from, DateTime to);
+
+  /// Best time per member per piste (piste competitions).
+  Future<List<PisteRankRow>> pisteRanking(String groupId, DateTime from, DateTime to);
 }

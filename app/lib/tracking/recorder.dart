@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/foundation.dart';
@@ -7,6 +8,7 @@ import 'package:uuid/uuid.dart';
 import '../data/local/database.dart';
 import 'analysis/area_geo.dart';
 import 'analysis/day_analysis.dart';
+import 'analysis/piste_efforts.dart';
 import 'analysis/track_point.dart';
 import 'location/gps_profile.dart';
 import 'location/location_source.dart';
@@ -279,10 +281,10 @@ class Recorder extends ChangeNotifier {
     if (g == null || id == null || points.isEmpty) return;
     _analysisDirty = false;
     {
-      final result = await compute(_analyse, (g, List.of(points)));
+      final (result, efforts) = await compute(_analyse, (g, List.of(points)));
       analysis = result;
       await db.saveRuns(id, [
-        for (final r in result.runs)
+        for (final (i, r) in result.runs.indexed)
           RunsCompanion.insert(
             clientId: const Uuid().v4(),
             recordingId: id,
@@ -293,6 +295,7 @@ class Recorder extends ChangeNotifier {
             distanceM: r.distanceM,
             verticalM: r.verticalM,
             topSpeedKmh: r.topSpeedKmh,
+            efforts: Value(jsonEncode([for (final e in efforts[i]) e.toJson()])),
           ),
       ]);
       onRunsSaved?.call(id);
@@ -312,4 +315,7 @@ class Recorder extends ChangeNotifier {
   }
 }
 
-DayAnalysis _analyse((AreaGeo, List<TrackPoint>) input) => DayAnalyzer(input.$1).analyze(input.$2);
+(DayAnalysis, List<List<PisteEffort>>) _analyse((AreaGeo, List<TrackPoint>) input) {
+  final day = DayAnalyzer(input.$1).analyze(input.$2);
+  return (day, pisteEffortsPerRun(day, input.$1));
+}

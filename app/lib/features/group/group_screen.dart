@@ -13,6 +13,7 @@ import 'friends_controller.dart';
 import 'group_controller.dart';
 import 'leaderboard_controller.dart';
 import 'leaderboard_view.dart';
+import 'piste_competitions_view.dart';
 
 /// Opens WhatsApp with the text; false when that did not work.
 typedef ShareHandler = Future<bool> Function(String text);
@@ -150,9 +151,11 @@ class _GroupScreenState extends State<GroupScreen> {
       const SizedBox(height: 16),
       _CodeCard(group: group, onShare: () => _share(context, group)),
       const SizedBox(height: 20),
-      if (board != null)
-        LeaderboardView(board: board, myId: controller.userId, friends: widget.friends)
-      else ...[
+      if (board != null) ...[
+        LeaderboardView(board: board, myId: controller.userId, friends: widget.friends),
+        const SizedBox(height: 24),
+        PisteCompetitionsView(board: board, myId: controller.userId),
+      ] else ...[
         const Text('Leden', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textSoft)),
         const SizedBox(height: 4),
         if (controller.members.isEmpty)

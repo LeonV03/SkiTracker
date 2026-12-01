@@ -1132,6 +1132,18 @@ class $RunsTable extends Runs with TableInfo<$RunsTable, Run> {
     type: DriftSqlType.double,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _effortsMeta = const VerificationMeta(
+    'efforts',
+  );
+  @override
+  late final GeneratedColumn<String> efforts = GeneratedColumn<String>(
+    'efforts',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1144,6 +1156,7 @@ class $RunsTable extends Runs with TableInfo<$RunsTable, Run> {
     distanceM,
     verticalM,
     topSpeedKmh,
+    efforts,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1237,6 +1250,12 @@ class $RunsTable extends Runs with TableInfo<$RunsTable, Run> {
     } else if (isInserting) {
       context.missing(_topSpeedKmhMeta);
     }
+    if (data.containsKey('efforts')) {
+      context.handle(
+        _effortsMeta,
+        efforts.isAcceptableOrUnknown(data['efforts']!, _effortsMeta),
+      );
+    }
     return context;
   }
 
@@ -1286,6 +1305,10 @@ class $RunsTable extends Runs with TableInfo<$RunsTable, Run> {
         DriftSqlType.double,
         data['${effectivePrefix}top_speed_kmh'],
       )!,
+      efforts: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}efforts'],
+      )!,
     );
   }
 
@@ -1306,6 +1329,9 @@ class Run extends DataClass implements Insertable<Run> {
   final double distanceM;
   final double verticalM;
   final double topSpeedKmh;
+
+  /// Full piste descents in this run, as a JSON list (PisteEffort.toJson).
+  final String efforts;
   const Run({
     required this.id,
     required this.clientId,
@@ -1317,6 +1343,7 @@ class Run extends DataClass implements Insertable<Run> {
     required this.distanceM,
     required this.verticalM,
     required this.topSpeedKmh,
+    required this.efforts,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1335,6 +1362,7 @@ class Run extends DataClass implements Insertable<Run> {
     map['distance_m'] = Variable<double>(distanceM);
     map['vertical_m'] = Variable<double>(verticalM);
     map['top_speed_kmh'] = Variable<double>(topSpeedKmh);
+    map['efforts'] = Variable<String>(efforts);
     return map;
   }
 
@@ -1354,6 +1382,7 @@ class Run extends DataClass implements Insertable<Run> {
       distanceM: Value(distanceM),
       verticalM: Value(verticalM),
       topSpeedKmh: Value(topSpeedKmh),
+      efforts: Value(efforts),
     );
   }
 
@@ -1373,6 +1402,7 @@ class Run extends DataClass implements Insertable<Run> {
       distanceM: serializer.fromJson<double>(json['distanceM']),
       verticalM: serializer.fromJson<double>(json['verticalM']),
       topSpeedKmh: serializer.fromJson<double>(json['topSpeedKmh']),
+      efforts: serializer.fromJson<String>(json['efforts']),
     );
   }
   @override
@@ -1389,6 +1419,7 @@ class Run extends DataClass implements Insertable<Run> {
       'distanceM': serializer.toJson<double>(distanceM),
       'verticalM': serializer.toJson<double>(verticalM),
       'topSpeedKmh': serializer.toJson<double>(topSpeedKmh),
+      'efforts': serializer.toJson<String>(efforts),
     };
   }
 
@@ -1403,6 +1434,7 @@ class Run extends DataClass implements Insertable<Run> {
     double? distanceM,
     double? verticalM,
     double? topSpeedKmh,
+    String? efforts,
   }) => Run(
     id: id ?? this.id,
     clientId: clientId ?? this.clientId,
@@ -1414,6 +1446,7 @@ class Run extends DataClass implements Insertable<Run> {
     distanceM: distanceM ?? this.distanceM,
     verticalM: verticalM ?? this.verticalM,
     topSpeedKmh: topSpeedKmh ?? this.topSpeedKmh,
+    efforts: efforts ?? this.efforts,
   );
   Run copyWithCompanion(RunsCompanion data) {
     return Run(
@@ -1435,6 +1468,7 @@ class Run extends DataClass implements Insertable<Run> {
       topSpeedKmh: data.topSpeedKmh.present
           ? data.topSpeedKmh.value
           : this.topSpeedKmh,
+      efforts: data.efforts.present ? data.efforts.value : this.efforts,
     );
   }
 
@@ -1450,7 +1484,8 @@ class Run extends DataClass implements Insertable<Run> {
           ..write('pisteClass: $pisteClass, ')
           ..write('distanceM: $distanceM, ')
           ..write('verticalM: $verticalM, ')
-          ..write('topSpeedKmh: $topSpeedKmh')
+          ..write('topSpeedKmh: $topSpeedKmh, ')
+          ..write('efforts: $efforts')
           ..write(')'))
         .toString();
   }
@@ -1467,6 +1502,7 @@ class Run extends DataClass implements Insertable<Run> {
     distanceM,
     verticalM,
     topSpeedKmh,
+    efforts,
   );
   @override
   bool operator ==(Object other) =>
@@ -1481,7 +1517,8 @@ class Run extends DataClass implements Insertable<Run> {
           other.pisteClass == this.pisteClass &&
           other.distanceM == this.distanceM &&
           other.verticalM == this.verticalM &&
-          other.topSpeedKmh == this.topSpeedKmh);
+          other.topSpeedKmh == this.topSpeedKmh &&
+          other.efforts == this.efforts);
 }
 
 class RunsCompanion extends UpdateCompanion<Run> {
@@ -1495,6 +1532,7 @@ class RunsCompanion extends UpdateCompanion<Run> {
   final Value<double> distanceM;
   final Value<double> verticalM;
   final Value<double> topSpeedKmh;
+  final Value<String> efforts;
   const RunsCompanion({
     this.id = const Value.absent(),
     this.clientId = const Value.absent(),
@@ -1506,6 +1544,7 @@ class RunsCompanion extends UpdateCompanion<Run> {
     this.distanceM = const Value.absent(),
     this.verticalM = const Value.absent(),
     this.topSpeedKmh = const Value.absent(),
+    this.efforts = const Value.absent(),
   });
   RunsCompanion.insert({
     this.id = const Value.absent(),
@@ -1518,6 +1557,7 @@ class RunsCompanion extends UpdateCompanion<Run> {
     required double distanceM,
     required double verticalM,
     required double topSpeedKmh,
+    this.efforts = const Value.absent(),
   }) : clientId = Value(clientId),
        recordingId = Value(recordingId),
        startedAtMs = Value(startedAtMs),
@@ -1536,6 +1576,7 @@ class RunsCompanion extends UpdateCompanion<Run> {
     Expression<double>? distanceM,
     Expression<double>? verticalM,
     Expression<double>? topSpeedKmh,
+    Expression<String>? efforts,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1548,6 +1589,7 @@ class RunsCompanion extends UpdateCompanion<Run> {
       if (distanceM != null) 'distance_m': distanceM,
       if (verticalM != null) 'vertical_m': verticalM,
       if (topSpeedKmh != null) 'top_speed_kmh': topSpeedKmh,
+      if (efforts != null) 'efforts': efforts,
     });
   }
 
@@ -1562,6 +1604,7 @@ class RunsCompanion extends UpdateCompanion<Run> {
     Value<double>? distanceM,
     Value<double>? verticalM,
     Value<double>? topSpeedKmh,
+    Value<String>? efforts,
   }) {
     return RunsCompanion(
       id: id ?? this.id,
@@ -1574,6 +1617,7 @@ class RunsCompanion extends UpdateCompanion<Run> {
       distanceM: distanceM ?? this.distanceM,
       verticalM: verticalM ?? this.verticalM,
       topSpeedKmh: topSpeedKmh ?? this.topSpeedKmh,
+      efforts: efforts ?? this.efforts,
     );
   }
 
@@ -1610,6 +1654,9 @@ class RunsCompanion extends UpdateCompanion<Run> {
     if (topSpeedKmh.present) {
       map['top_speed_kmh'] = Variable<double>(topSpeedKmh.value);
     }
+    if (efforts.present) {
+      map['efforts'] = Variable<String>(efforts.value);
+    }
     return map;
   }
 
@@ -1625,7 +1672,8 @@ class RunsCompanion extends UpdateCompanion<Run> {
           ..write('pisteClass: $pisteClass, ')
           ..write('distanceM: $distanceM, ')
           ..write('verticalM: $verticalM, ')
-          ..write('topSpeedKmh: $topSpeedKmh')
+          ..write('topSpeedKmh: $topSpeedKmh, ')
+          ..write('efforts: $efforts')
           ..write(')'))
         .toString();
   }
@@ -3732,6 +3780,7 @@ typedef $$RunsTableCreateCompanionBuilder = RunsCompanion Function({
   required double distanceM,
   required double verticalM,
   required double topSpeedKmh,
+  Value<String> efforts,
 });
 typedef $$RunsTableUpdateCompanionBuilder = RunsCompanion Function({
   Value<int> id,
@@ -3744,6 +3793,7 @@ typedef $$RunsTableUpdateCompanionBuilder = RunsCompanion Function({
   Value<double> distanceM,
   Value<double> verticalM,
   Value<double> topSpeedKmh,
+  Value<String> efforts,
 });
 
 final class $$RunsTableReferences
@@ -3818,6 +3868,11 @@ class $$RunsTableFilterComposer extends Composer<_$AppDatabase, $RunsTable> {
 
   ColumnFilters<double> get topSpeedKmh => $composableBuilder(
     column: $table.topSpeedKmh,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get efforts => $composableBuilder(
+    column: $table.efforts,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3898,6 +3953,11 @@ class $$RunsTableOrderingComposer extends Composer<_$AppDatabase, $RunsTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get efforts => $composableBuilder(
+    column: $table.efforts,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$RecordingsTableOrderingComposer get recordingId {
     final $$RecordingsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -3964,6 +4024,9 @@ class $$RunsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get efforts =>
+      $composableBuilder(column: $table.efforts, builder: (column) => column);
+
   $$RecordingsTableAnnotationComposer get recordingId {
     final $$RecordingsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -4026,6 +4089,7 @@ class $$RunsTableTableManager
                 Value<double> distanceM = const Value.absent(),
                 Value<double> verticalM = const Value.absent(),
                 Value<double> topSpeedKmh = const Value.absent(),
+                Value<String> efforts = const Value.absent(),
               }) => RunsCompanion(
                 id: id,
                 clientId: clientId,
@@ -4037,6 +4101,7 @@ class $$RunsTableTableManager
                 distanceM: distanceM,
                 verticalM: verticalM,
                 topSpeedKmh: topSpeedKmh,
+                efforts: efforts,
               ),
           createCompanionCallback:
               ({
@@ -4050,6 +4115,7 @@ class $$RunsTableTableManager
                 required double distanceM,
                 required double verticalM,
                 required double topSpeedKmh,
+                Value<String> efforts = const Value.absent(),
               }) => RunsCompanion.insert(
                 id: id,
                 clientId: clientId,
@@ -4061,6 +4127,7 @@ class $$RunsTableTableManager
                 distanceM: distanceM,
                 verticalM: verticalM,
                 topSpeedKmh: topSpeedKmh,
+                efforts: efforts,
               ),
           withReferenceMapper: (p0) => p0
               .map(

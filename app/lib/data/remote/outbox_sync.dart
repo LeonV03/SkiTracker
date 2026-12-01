@@ -86,6 +86,7 @@ class OutboxSync extends ChangeNotifier {
         'distance_m': _round(max(0, r.distanceM)),
         'vertical_m': _round(max(0, r.verticalM)),
         'top_speed_kmh': _round(r.topSpeedKmh.clamp(0, 200).toDouble()),
+        'efforts': jsonDecode(r.efforts),
       };
 
   static double _round(num v) => (v * 10).roundToDouble() / 10;
