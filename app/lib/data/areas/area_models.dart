@@ -120,7 +120,8 @@ class AreaManifest {
       emergency: [
         for (final e in json['emergency'] as List? ?? const [])
           if (e is Map && e['number'] is String && e['label'] is String)
-            EmergencyNumber(e['label'] as String, e['number'] as String, note: e['note'] as String?),
+            EmergencyNumber(e['label'] as String, e['number'] as String,
+                note: e['note'] as String?, isLift: e['kind'] == 'lift'),
       ],
     );
   }
@@ -140,17 +141,26 @@ class AreaManifest {
 
 /// A number to call on the mountain, e.g. 144 for the piste rescue.
 class EmergencyNumber {
-  const EmergencyNumber(this.label, this.number, {this.note});
+  const EmergencyNumber(this.label, this.number, {this.note, this.isLift = false});
 
   final String label;
   final String number;
   final String? note;
 
-  /// The numbers to show: the area's own, and always 112 at the end.
-  static List<EmergencyNumber> forArea(List<EmergencyNumber> area) => [
+  /// Lift staff or ticket office: no emergency, shown in its own section.
+  final bool isLift;
+
+  /// The emergency numbers to show: the area's own, and always 112 at the end.
+  static List<EmergencyNumber> forArea(List<EmergencyNumber> all) {
+    final area = [for (final e in all) if (!e.isLift) e];
+    return [
         ...area,
         if (!area.any((e) => e.number.replaceAll(' ', '') == '112'))
           const EmergencyNumber('Europees alarmnummer', '112',
               note: 'Werkt ook zonder simkaart of bereik van je eigen provider.'),
       ];
+  }
+
+  /// Lift staff and ticket offices of the area.
+  static List<EmergencyNumber> liftsOf(List<EmergencyNumber> all) => [for (final e in all) if (e.isLift) e];
 }

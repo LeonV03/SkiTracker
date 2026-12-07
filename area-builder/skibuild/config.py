@@ -64,7 +64,10 @@ def _emergency(raw: dict) -> dict:
     number = str(raw["number"]).strip()
     if not number or not all(ch.isdigit() or ch in "+ " for ch in number):
         raise ValueError(f"ongeldig noodnummer: {number!r}")
-    entry = {"label": str(raw["label"]).strip(), "number": number}
+    kind = raw.get("kind", "emergency")
+    if kind not in ("emergency", "lift"):
+        raise ValueError(f"onbekend soort nummer: {kind!r}")
+    entry = {"kind": kind, "label": str(raw["label"]).strip(), "number": number}
     if raw.get("note"):
         entry["note"] = str(raw["note"]).strip()
     return entry

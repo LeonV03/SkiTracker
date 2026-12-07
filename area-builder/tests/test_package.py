@@ -129,4 +129,7 @@ def test_manifest_has_emergency_numbers(tmp_path):
 def test_real_area_has_emergency_numbers():
     from skibuild.config import load_areas
     area = load_areas()["snow-space-salzburg"]
-    assert [e["number"] for e in area.emergency] == ["144", "140", "112"]
+    assert [e["number"] for e in area.emergency if e["kind"] == "emergency"] == ["144", "140", "112"]
+    lift = [e for e in area.emergency if e["kind"] == "lift"]
+    assert "+43 59221" in [e["number"] for e in lift]
+    assert len(lift) == 3

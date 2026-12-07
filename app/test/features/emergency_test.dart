@@ -32,6 +32,36 @@ void main() {
     expect(EmergencyNumber.forArea(const [EmergencyNumber('EU', '1 1 2')]).length, 1);
   });
 
+  test('lift numbers are kept apart from the emergency numbers', () {
+    const all = [
+      EmergencyNumber('Pistenrettung', '144'),
+      EmergencyNumber('Kassa Kleinarl', '+43 6418 275 303', isLift: true),
+    ];
+    expect(EmergencyNumber.forArea(all).map((e) => e.number), ['144', '112']);
+    expect(EmergencyNumber.liftsOf(all).map((e) => e.number), ['+43 6418 275 303']);
+  });
+
+  testWidgets('lift section under the emergency numbers, also dials', (tester) async {
+    final dialed = <String>[];
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: EmergencySheet(
+          areaName: 'Snow Space Salzburg',
+          numbers: EmergencyNumber.forArea(const []),
+          lifts: const [EmergencyNumber('Snow Space Salzburg', '+43 59221', isLift: true)],
+          dial: (n) async {
+            dialed.add(n);
+            return true;
+          },
+        ),
+      ),
+    ));
+    expect(find.text('Liftpersoneel en kassa'), findsOneWidget);
+    await tester.tap(find.text('+43 59221'));
+    await tester.pump();
+    expect(dialed, ['+43 59221']);
+  });
+
   testWidgets('tapping a number dials it', (tester) async {
     final dialed = <String>[];
     await tester.pumpWidget(MaterialApp(

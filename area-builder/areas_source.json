@@ -18,25 +18,46 @@
       ],
       "_osm_objects": "Snow Space Salzburg (Flachau, Wagrain, St. Johann-Alpendorf) + Shuttleberg Flachauwinkl-Kleinarl",
       "padding_km": 1.0,
-      "version": 2,
+      "version": 3,
       "emergency": [
         {
           "label": "Pistenrettung (Rode Kruis)",
           "number": "144",
-          "note": "Ongeluk op of naast de piste. Je locatie gaat automatisch naar de pistenredding."
+          "note": "Ongeluk op of naast de piste. Je locatie gaat automatisch naar de pistenredding.",
+          "kind": "emergency"
         },
         {
           "label": "Bergrettung",
           "number": "140",
-          "note": "Bergredding buiten de pistes."
+          "note": "Bergredding buiten de pistes.",
+          "kind": "emergency"
         },
         {
           "label": "Europees alarmnummer",
           "number": "112",
-          "note": "Werkt ook zonder simkaart of bereik van je eigen provider."
+          "note": "Werkt ook zonder simkaart of bereik van je eigen provider.",
+          "kind": "emergency"
+        },
+        {
+          "kind": "lift",
+          "label": "Snow Space Salzburg (Flachau, Wagrain, Alpendorf)",
+          "number": "+43 59221",
+          "note": "Centraal nummer van de liften. Geen apart nummer per lift of pistepost."
+        },
+        {
+          "kind": "lift",
+          "label": "Shuttleberg kassa Flachauwinkl",
+          "number": "+43 6457 2574 203",
+          "note": "Kantoor: +43 6457 2574 200"
+        },
+        {
+          "kind": "lift",
+          "label": "Shuttleberg kassa Kleinarl",
+          "number": "+43 6418 275 303",
+          "note": "Kantoor: +43 6418 275 300"
         }
       ],
-      "_emergency": "Bron 144: snow-space.com (persbericht pistenredding, Rode Kruis / Leitstelle Salzburg). 140 en 112: algemene Oostenrijkse noodnummers."
+      "_emergency": "144: snow-space.com (persbericht pistenredding, Rode Kruis / Leitstelle Salzburg). 140 en 112: algemene Oostenrijkse noodnummers. Liftnummers gecontroleerd op 2026-12-07: snow-space.com/contact en shuttleberg.com/en/contact."
     }
   ]
 }
