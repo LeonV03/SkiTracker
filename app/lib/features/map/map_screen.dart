@@ -96,7 +96,12 @@ class _MapScreenState extends State<MapScreen> {
         for (final m in c.meetups)
           {
             'type': 'Feature',
-            'properties': {'label': '${meetupWhen(m.meetAt, now).replaceFirst('Vandaag ', '')} · ${m.place}'},
+            'properties': {
+              'label': [
+                '${meetupWhen(m.meetAt, now).replaceFirst('Vandaag ', '')} · ${m.place}',
+                if (c.seenList(m).length > 1) seenCount(c.seenList(m)),
+              ].join('\n'),
+            },
             'geometry': {
               'type': 'Point',
               'coordinates': [m.lon, m.lat],
@@ -220,9 +225,14 @@ class _MapScreenState extends State<MapScreen> {
   void _showMeetup(Meetup m) {
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       builder: (_) => MeetupDetailsSheet(
         meetup: m,
         now: widget.now(),
+        seen: widget.meetups?.seenList(m) ?? const [],
+        onSeen: widget.meetups?.unseen.any((u) => u.id == m.id) ?? false
+            ? () => widget.meetups?.markSeen(m.id)
+            : null,
         onShow: () => _map?.animateCamera(CameraUpdate.newLatLngZoom(LatLng(m.lat, m.lon), 15)),
         onRemove: () => widget.meetups?.remove(m.id),
       ),

@@ -209,6 +209,7 @@ class Meetup {
     required this.meetAt,
     this.note,
     this.createdBy,
+    this.seenBy = const {},
   });
 
   /// Made on the phone (uuid), so sending twice keeps one meetup.
@@ -223,6 +224,27 @@ class Meetup {
   /// Null until the server has it.
   final String? createdBy;
 
+  /// Members who tapped "Gezien" (the creator counts without tapping).
+  final Set<String> seenBy;
+
+  /// Has [userId] seen it? The creator always has.
+  bool seenByUser(String userId) => userId == createdBy || seenBy.contains(userId);
+
+  Meetup withSeen(String userId) => Meetup(
+        id: id,
+        groupId: groupId,
+        lat: lat,
+        lon: lon,
+        place: place,
+        meetAt: meetAt,
+        note: note,
+        createdBy: createdBy,
+        seenBy: {...seenBy, userId},
+      );
+
+  /// The row for the `meetups` table (without who has seen it).
+  Map<String, dynamic> toRow() => toJson()..remove('seen_by');
+
   /// Shown until an hour after the time.
   bool isCurrent(DateTime now) => meetAt.isAfter(now.subtract(const Duration(hours: 1)));
 
@@ -235,6 +257,7 @@ class Meetup {
         'meet_at': meetAt.toUtc().toIso8601String(),
         'note': note,
         if (createdBy != null) 'created_by': createdBy,
+        'seen_by': seenBy.toList()..sort(),
       };
 
   static Meetup? fromJson(Map<String, dynamic> j) {
@@ -249,6 +272,13 @@ class Meetup {
       meetAt: at,
       note: j['note'] as String?,
       createdBy: j['created_by'] as String?,
+      seenBy: {
+        // From the phone's cache: a list of ids.
+        for (final id in j['seen_by'] as List? ?? const []) if (id is String) id,
+        // From the server: the embedded meetup_seen rows.
+        for (final r in j['meetup_seen'] as List? ?? const [])
+          if (r is Map && r['user_id'] is String) r['user_id'] as String,
+      },
     );
   }
 }
@@ -290,6 +320,9 @@ abstract interface class LiveBackend {
   Future<void> upsertMeetup(Meetup meetup);
 
   Future<void> deleteMeetup(String id);
+
+  /// "Gezien": I saw this meetup. Sending twice is safe.
+  Future<void> markMeetupSeen(String meetupId);
 
   /// Calls [onChange] when a meetup of the group is added, changed or removed.
   /// Only while the map is open, like the live positions.

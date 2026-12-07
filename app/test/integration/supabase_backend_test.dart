@@ -254,6 +254,21 @@ void main() {
     }
     expect(changes, greaterThan(0), reason: 'Realtime');
 
+    // "Gezien": Tim confirms (twice is fine); Leon sees it; an outsider cannot.
+    final aId = await a.ensureSignedIn(), bId = await b.ensureSignedIn();
+    expect((await a.meetups(g.id, since)).single.seenBy, isEmpty);
+    changes = 0;
+    await b.markMeetupSeen(m.id);
+    await b.markMeetupSeen(m.id);
+    final afterSeen = (await a.meetups(g.id, since)).single;
+    expect(afterSeen.seenBy, {bId});
+    expect(afterSeen.seenByUser(aId), isTrue, reason: 'the creator counts as seen');
+    await expectLater(outsider.markMeetupSeen(m.id), throwsA(isA<GroupException>()));
+    for (var i = 0; i < 100 && changes == 0; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    expect(changes, greaterThan(0), reason: 'Realtime tells about Gezien');
+
     await b.deleteMeetup(m.id);
     expect(await a.meetups(g.id, since), isEmpty, reason: 'any member may remove it');
     await stop();

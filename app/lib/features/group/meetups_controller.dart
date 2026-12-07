@@ -57,8 +57,36 @@ class MeetupsController extends ChangeNotifier {
   }
 
   void setForeground(bool foreground) {
+    final back = foreground && !_foreground;
     _foreground = foreground;
     unawaited(_update());
+    // Back in the app: fetch once, so a new meetup asks for "Gezien" right away.
+    if (back) unawaited(refresh());
+  }
+
+  /// Meetups of others that I have not confirmed yet, soonest first. The app
+  /// shows the first one as a banner that stays until I tap "Gezien".
+  List<Meetup> get unseen {
+    final me = group.userId;
+    if (me == null) return const [];
+    return [for (final m in meetups) if (m.createdBy != null && !m.seenByUser(me)) m];
+  }
+
+  /// The group's members with ✓ (seen) or not, in order of joining.
+  List<({GroupMember member, bool seen})> seenList(Meetup m) => [
+        for (final member in group.members) (member: member, seen: m.seenByUser(member.userId)),
+      ];
+
+  /// "Gezien": visible at once, sent when there is signal.
+  Future<void> markSeen(String id) async {
+    final gid = _groupId;
+    final me = group.userId;
+    if (gid == null || me == null) return;
+    _all = [for (final m in _all) m.id == id ? m.withSeen(me) : m];
+    await _saveCache(gid);
+    notifyListeners();
+    await outbox.queueMeetupSeen(id);
+    unawaited(outbox.flush(force: true));
   }
 
   void _onGroup() => unawaited(_update());
@@ -106,9 +134,14 @@ class MeetupsController extends ChangeNotifier {
       if (_groupId != gid) return;
       final pending = await outbox.pendingMeetups();
       final local = {for (final m in _all) m.id: m};
+      final me = group.userId;
       _all = [
         for (final m in server)
-          if (!pending.deletes.contains(m.id)) m,
+          if (!pending.deletes.contains(m.id))
+            // My "Gezien" may still be waiting in the outbox: keep it.
+            me != null && (pending.seen.contains(m.id) || (local[m.id]?.seenBy.contains(me) ?? false))
+                ? m.withSeen(me)
+                : m,
         for (final id in pending.upserts)
           if (local[id] != null && !server.any((m) => m.id == id)) local[id]!,
       ];

@@ -13,6 +13,7 @@ import 'friends_controller.dart';
 import 'group_controller.dart';
 import 'leaderboard_controller.dart';
 import '../map/map_legend.dart' show meetupColor;
+import '../map/meetup_sheet.dart' show SeenButton, SeenChecklist;
 import 'leaderboard_view.dart';
 import 'meetups_controller.dart';
 import 'piste_competitions_view.dart';
@@ -258,8 +259,19 @@ class _MeetupsCard extends StatelessWidget {
                   child: ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(m.place, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    subtitle: Text([meetupWhen(m.meetAt, now), ?m.note].join(' · '),
-                        maxLines: 2, overflow: TextOverflow.ellipsis),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text([meetupWhen(m.meetAt, now), ?m.note].join(' · '),
+                            maxLines: 2, overflow: TextOverflow.ellipsis),
+                        const SizedBox(height: 6),
+                        SeenChecklist(seen: controller.seenList(m)),
+                        if (controller.unseen.any((u) => u.id == m.id)) ...[
+                          const SizedBox(height: 8),
+                          SeenButton(onPressed: () => controller.markSeen(m.id)),
+                        ],
+                      ],
+                    ),
                     trailing: IconButton(
                       tooltip: 'Afspraak weghalen',
                       icon: const Icon(Icons.close),

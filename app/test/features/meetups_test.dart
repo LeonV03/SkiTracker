@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:skitracker/data/local/database.dart';
 import 'package:skitracker/data/local/settings_store.dart';
+import 'package:skitracker/data/remote/group_models.dart';
 import 'package:skitracker/data/remote/live_models.dart';
 import 'package:skitracker/data/remote/outbox_sync.dart';
 import 'package:skitracker/features/group/meetups_controller.dart';
@@ -167,6 +168,105 @@ void main() {
       expect(meetupWhen(DateTime(2027, 1, 15, 12, 30), now), 'Vandaag 12:30');
       expect(meetupWhen(DateTime(2027, 1, 16, 9, 0), now), 'Morgen 9:00');
       expect(meetupWhen(DateTime(2027, 1, 19, 9, 0), now), 'di 19-1 9:00');
+    });
+  });
+
+  group('Gezien', () {
+    Future<MeetupsController> joined() async {
+      final g = backend.addGroup('K7Q4ZM', 'Flachau 2027', members: {
+        'tim': const Profile(name: 'Tim', color: '#F97316'),
+        'sam': const Profile(name: 'Sam', color: '#D946EF'),
+      });
+      final group = await groupController(backend: backend, settings: settings);
+      expect(await group.join('K7Q4ZM'), isTrue);
+      final outbox = OutboxSync(db: db, backend: backend, canSend: () => group.group != null, now: () => now);
+      final c = MeetupsController(group: group, settings: settings, outbox: outbox, backend: backend, now: () => now);
+      backend.serverMeetups['tim-lunch'] = Meetup(
+          id: 'tim-lunch', groupId: g.id, lat: 47.3, lon: 13.4, place: 'Birkhahnalm',
+          meetAt: now.add(const Duration(hours: 2)), createdBy: 'tim');
+      await pumpEventQueue();
+      await c.refresh();
+      return c;
+    }
+
+    test('a meetup of someone else asks for Gezien; the creator counts as seen', () async {
+      final c = await joined();
+      expect(c.unseen.map((m) => m.place), ['Birkhahnalm']);
+      final list = c.seenList(c.meetups.single);
+      expect({for (final s in list) s.member.name: s.seen}, {'Tim': true, 'Sam': false, 'Leon': false});
+      expect(seenCount(list), '1 van 3 gezien');
+    });
+
+    test('my own meetup never asks me', () async {
+      final c = await joined();
+      await c.create(lat: 47.3, lon: 13.4, place: 'Top', meetAt: now.add(const Duration(hours: 1)));
+      expect(c.unseen.map((m) => m.place), ['Birkhahnalm']);
+    });
+
+    test('Gezien without signal: the banner goes at once, the server hears it later', () async {
+      final c = await joined();
+      backend.offline = true;
+      await c.markSeen('tim-lunch');
+      await pumpEventQueue();
+      expect(c.unseen, isEmpty);
+      expect(c.outbox.pending, 1);
+
+      // A refresh with the server's old state keeps my ✓.
+      backend.offline = false;
+      await c.refresh();
+      expect(c.unseen, isEmpty);
+
+      await c.outbox.flush(force: true);
+      await pumpEventQueue();
+      expect(backend.serverMeetups['tim-lunch']!.seenBy, contains('me'));
+      expect(c.outbox.pending, 0);
+      expect(seenCount(c.seenList(c.meetups.single)), '2 van 3 gezien');
+    });
+
+    test('kept on the phone: still seen after a restart offline', () async {
+      final c = await joined();
+      await c.markSeen('tim-lunch');
+      await pumpEventQueue();
+      backend.offline = true;
+      final again = MeetupsController(group: c.group, settings: settings, outbox: c.outbox, backend: backend, now: () => now);
+      await pumpEventQueue();
+      expect(again.unseen, isEmpty);
+    });
+
+    test('the row sent to the server has no seen list', () {
+      final m = Meetup(
+          id: 'x', groupId: 'g', lat: 1, lon: 2, place: 'P', meetAt: now, seenBy: const {'a'});
+      expect(m.toRow().containsKey('seen_by'), isFalse);
+      expect(Meetup.fromJson(m.toJson())!.seenBy, {'a'});
+      expect(
+          Meetup.fromJson({
+            ...m.toRow(),
+            'meetup_seen': [
+              {'user_id': 'b'},
+            ],
+          })!
+              .seenBy,
+          {'b'});
+    });
+
+    testWidgets('banner: big Gezien button, cannot be missed', (tester) async {
+      var tapped = 0;
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: MeetupSeenBanner(
+            meetup: Meetup(
+                id: 'x', groupId: 'g', lat: 1, lon: 2, place: 'Birkhahnalm', meetAt: now.add(const Duration(hours: 2))),
+            byName: 'Tim',
+            now: now,
+            onSeen: () => tapped++,
+          ),
+        ),
+      ));
+      expect(find.text('Nieuw afspreekpunt'), findsOneWidget);
+      expect(find.text('Birkhahnalm'), findsOneWidget);
+      expect(find.textContaining('van Tim'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('meetup-seen')));
+      expect(tapped, 1);
     });
   });
 }

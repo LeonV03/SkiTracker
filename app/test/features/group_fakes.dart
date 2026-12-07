@@ -190,6 +190,17 @@ class FakeGroupBackend implements GroupBackend, LiveBackend {
   }
 
   @override
+  Future<void> markMeetupSeen(String meetupId) async {
+    _live();
+    final m = serverMeetups[meetupId];
+    if (m == null) throw const GroupException('Afspreekpunt bestaat niet.');
+    serverMeetups[meetupId] = m.withSeen(fakeUserId);
+  }
+
+  /// The id this fake signs in as.
+  String fakeUserId = 'me';
+
+  @override
   Future<Unsubscribe> watchMeetups(String groupId, void Function() onChange) async {
     _check();
     meetupListeners.add(onChange);

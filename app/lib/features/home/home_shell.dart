@@ -14,6 +14,7 @@ import '../group/meetups_controller.dart';
 import '../group/group_screen.dart';
 import '../group/piste_competitions_view.dart';
 import '../map/map_screen.dart';
+import '../map/meetup_sheet.dart' show MeetupSeenBanner;
 import '../map/piste_map.dart';
 import '../map/recording_launcher.dart';
 import '../welcome/welcome_screen.dart';
@@ -132,6 +133,46 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     };
   }
 
+  /// A new meetup of someone else stays on top of every tab until "Gezien".
+  Widget _withSeenBanner(Widget page) {
+    final c = widget.meetups;
+    if (c == null) return page;
+    return Stack(
+      children: [
+        page,
+        ListenableBuilder(
+          listenable: c,
+          builder: (context, _) {
+            final list = c.unseen;
+            if (list.isEmpty) return const SizedBox.shrink();
+            final m = list.first;
+            final by = widget.group.members.where((x) => x.userId == m.createdBy).firstOrNull?.name ?? 'de groep';
+            return Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              child: SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                  child: MeetupSeenBanner(
+                    key: ValueKey('seen-${m.id}'),
+                    meetup: m,
+                    byName: by,
+                    now: DateTime.now(),
+                    more: list.length - 1,
+                    onSeen: () => c.markSeen(m.id),
+                    onShowMap: _tab == AppTab.map ? null : () => setState(() => _tab = AppTab.map),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -147,7 +188,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         final area = ready.where((a) => a.id == _areaId).firstOrNull ?? ready.firstOrNull;
 
         return Scaffold(
-          body: switch (tab) {
+          body: _withSeenBanner(switch (tab) {
             AppTab.map => area == null
                 ? _NoMap(onChoose: () => setState(() => _tab = AppTab.areas))
                 : (widget.mapBuilder?.call(context, area) ??
@@ -189,7 +230,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                   _tab = AppTab.map;
                 }),
               ),
-          },
+          }),
           bottomNavigationBar: AppNavBar(current: tab, onSelect: (t) => setState(() => _tab = t)),
         );
       },

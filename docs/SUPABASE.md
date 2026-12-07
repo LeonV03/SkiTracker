@@ -51,6 +51,7 @@ Een gratis project gaat in slaapstand als het een week weinig gebruikt wordt. De
 | `live_positions` | één rij per persoon: positie, status, tijd | leden, alleen als delen aan staat |
 | `runs` | samenvatting per run, met `efforts` (volledige piste-afdalingen) | jezelf en mensen in dezelfde groep |
 | `meetups` | afspreekpunt: plek, tijd, opmerking | leden; elk lid mag er een weghalen |
+| `meetup_seen` | wie een afspreekpunt heeft gezien (één rij per lid) | leden lezen; alleen jezelf melden, als lid |
 
 ## Functies (RPC)
 
@@ -90,6 +91,7 @@ Codes gebruiken geen tekens die op elkaar lijken (geen 0/O, 1/I/L).
 - Je zet een pin op de live kaart (pin-knop rechtsboven en dan tikken, of op de telefoon lang drukken). Het id maakt de telefoon (uuid), zodat het zonder bereik kan en via de wachtrij (`meetup_upsert`, `meetup_delete`) later wordt verstuurd.
 - De naam van de dichtstbijzijnde hut (binnen 150 m) wordt alvast ingevuld.
 - Realtime op `meetups` alleen met de kaart open in de voorgrond, net als de posities. Bij elke wijziging haalt de app de lijst opnieuw op (klein). Code: `app/lib/features/group/meetups_controller.dart`.
+- **Gezien**: een nieuw afspreekpunt van een ander staat als oranje balk bovenaan elk scherm tot je op **Gezien** tikt; wegvegen kan niet. Bij de pin en op het groepsscherm staat per lid ✓ of "nog niet", en "3 van 5 gezien". De maker telt als gezien. Gezien gaat via de wachtrij (`meetup_seen`), dus ook offline. De app haalt de lijst op bij terugkomen in de app en via Realtime met de kaart open. Geen pushmelding als de app dicht is (daarvoor is Firebase nodig).
 - Een afspraak verdwijnt een uur na de tijd uit de app.
 
 ## Sleutels

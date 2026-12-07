@@ -38,6 +38,7 @@ class OutboxSync extends ChangeNotifier {
   static const kindSharing = 'sharing';
   static const kindMeetupUpsert = 'meetup_upsert';
   static const kindMeetupDelete = 'meetup_delete';
+  static const kindMeetupSeen = 'meetup_seen';
 
   DateTime? retryAt;
   int _failures = 0;
@@ -95,12 +96,20 @@ class OutboxSync extends ChangeNotifier {
     await _refreshCount();
   }
 
-  /// Ids of meetups still waiting to be sent or removed.
-  Future<({Set<String> upserts, Set<String> deletes})> pendingMeetups() async {
+  Future<void> queueMeetupSeen(String meetupId) async {
+    final waiting = await db.pendingOutbox();
+    if (waiting.any((i) => i.kind == kindMeetupSeen && i.key == meetupId)) return;
+    await db.enqueue(kindMeetupSeen, meetupId, '{}', now: _now());
+    await _refreshCount();
+  }
+
+  /// Ids of meetups still waiting to be sent, removed or confirmed as seen.
+  Future<({Set<String> upserts, Set<String> deletes, Set<String> seen})> pendingMeetups() async {
     final items = await db.pendingOutbox();
     return (
       upserts: {for (final i in items) if (i.kind == kindMeetupUpsert) i.key},
       deletes: {for (final i in items) if (i.kind == kindMeetupDelete) i.key},
+      seen: {for (final i in items) if (i.kind == kindMeetupSeen) i.key},
     );
   }
 
@@ -170,6 +179,10 @@ class OutboxSync extends ChangeNotifier {
       }
       for (final i in of(kindMeetupDelete)) {
         await _send([i], (_) => b.deleteMeetup(i.key));
+      }
+      // After the upserts: my own new meetup must exist before "seen".
+      for (final i in of(kindMeetupSeen)) {
+        await _send([i], (_) => b.markMeetupSeen(i.key));
       }
       _succeeded();
       onSent?.call();

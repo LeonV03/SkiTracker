@@ -210,7 +210,7 @@ class SupabaseGroupBackend implements GroupBackend, LiveBackend {
   Future<List<Meetup>> meetups(String groupId, DateTime since) => _guard(() async {
         final rows = await _client
             .from('meetups')
-            .select()
+            .select('*, meetup_seen(user_id)')
             .eq('group_id', groupId)
             .gte('meet_at', since.toUtc().toIso8601String())
             .order('meet_at');
@@ -219,7 +219,14 @@ class SupabaseGroupBackend implements GroupBackend, LiveBackend {
 
   @override
   Future<void> upsertMeetup(Meetup meetup) => _guard(() async {
-        await _client.from('meetups').upsert({...meetup.toJson(), 'created_by': _uid});
+        await _client.from('meetups').upsert({...meetup.toRow(), 'created_by': _uid});
+      });
+
+  @override
+  Future<void> markMeetupSeen(String meetupId) => _guard(() async {
+        await _client
+            .from('meetup_seen')
+            .upsert({'meetup_id': meetupId, 'user_id': _uid}, ignoreDuplicates: true);
       });
 
   @override
@@ -247,6 +254,9 @@ class SupabaseGroupBackend implements GroupBackend, LiveBackend {
         // Deletes cannot be filtered; the caller fetches again, which is cheap.
         .onPostgresChanges(
             event: PostgresChangeEvent.delete, schema: 'public', table: 'meetups', callback: (_) => onChange())
+        // "Gezien" from a member; RLS only lets rows of my groups through.
+        .onPostgresChanges(
+            event: PostgresChangeEvent.insert, schema: 'public', table: 'meetup_seen', callback: (_) => onChange())
         .subscribe();
     return () async {
       await _client.removeChannel(channel);
