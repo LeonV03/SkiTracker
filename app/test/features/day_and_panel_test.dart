@@ -51,6 +51,7 @@ void main() {
     expect(find.text('Hoogtemeters omlaag'), findsOneWidget);
     expect(find.textContaining('pauze in een hut'), findsOneWidget);
     expect(find.text('RUNS'), findsOneWidget);
+    expect(find.byKey(const Key('profile-range')), findsOneWidget, reason: 'highest and lowest point');
     expect(find.textContaining('Run 13'), findsOneWidget);
     // No downloaded area here: no map on the screen.
     expect(find.text('JOUW DAG OP DE KAART'), findsNothing);
@@ -102,5 +103,13 @@ void main() {
     expect(find.text('Topsnelheid'), findsOneWidget);
     expect(find.text('Runs'), findsOneWidget);
     await tester.pumpWidget(const SizedBox()); // dispose the panel's timer
+  });
+
+  test('height axis: at most five lines, round steps', () {
+    expect(profileStep(180), 50);
+    expect(profileStep(450), 100);
+    expect(profileStep(900), 200);
+    expect(profileStep(1250), 250);
+    expect(profileStep(1900), 500);
   });
 }

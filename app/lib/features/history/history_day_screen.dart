@@ -9,6 +9,7 @@ import '../../tracking/recorder.dart';
 import '../../widgets/format.dart';
 import '../day/day_map_screen.dart';
 import '../day/day_screen.dart';
+import 'confirm_delete.dart';
 
 /// One day from the history: the same view as "Vandaag", analysed again from
 /// the stored points. Needs the area on this phone for pistes and lifts.
@@ -20,6 +21,7 @@ class HistoryDayScreen extends StatefulWidget {
     required this.areaName,
     this.area,
     this.repository,
+    this.onDelete,
   });
 
   final AppDatabase db;
@@ -29,6 +31,9 @@ class HistoryDayScreen extends StatefulWidget {
   /// Null when the area of that day is not downloaded (anymore).
   final InstalledArea? area;
   final AreasRepository? repository;
+
+  /// Deletes this day; false when that is not possible (still recording).
+  final Future<bool> Function()? onDelete;
 
   @override
   State<HistoryDayScreen> createState() => _HistoryDayScreenState();
@@ -66,8 +71,27 @@ class _HistoryDayScreenState extends State<HistoryDayScreen> {
                 const Expanded(child: Center(child: CircularProgressIndicator())),
               ]);
             }
+            final delete = widget.onDelete;
             return DayView(
               leading: back,
+              trailing: delete == null
+                  ? null
+                  : DeleteButton(
+                      tooltip: 'Dag verwijderen',
+                      onPressed: () async {
+                        final ok = await confirmDelete(context,
+                            title: 'Dag verwijderen?',
+                            body: '$date wordt van je telefoon verwijderd. De runs van die dag tellen dan ook '
+                                'niet meer mee in het leaderboard van je groep.');
+                        if (!ok || !context.mounted) return;
+                        if (await delete()) {
+                          if (context.mounted) Navigator.of(context).pop();
+                        } else if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                              content: Text('Deze dag wordt nog opgenomen. Stop eerst de opname.')));
+                        }
+                      },
+                    ),
               title: date[0].toUpperCase() + date.substring(1),
               subtitle: widget.areaName,
               analysis: snap.data,

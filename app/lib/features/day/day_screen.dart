@@ -52,6 +52,7 @@ class DayView extends StatefulWidget {
     required this.analysis,
     this.dayMap,
     this.leading,
+    this.trailing,
     this.emptyText = 'Start een opname op de kaart. Je runs en hoogtemeters verschijnen hier.',
   });
 
@@ -62,6 +63,9 @@ class DayView extends StatefulWidget {
 
   /// E.g. a back button in front of the title.
   final Widget? leading;
+
+  /// E.g. a delete button after the title.
+  final Widget? trailing;
   final String emptyText;
 
   @override
@@ -90,6 +94,7 @@ class _DayViewState extends State<DayView> {
               child: Text(widget.title,
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
             ),
+            ?widget.trailing,
           ],
         ),
         const SizedBox(height: 4),
@@ -242,11 +247,17 @@ class _Profile extends StatelessWidget {
                   style: const TextStyle(fontSize: 12, color: AppColors.textQuiet)),
             ],
           ),
+          if (_range(analysis) case (final lo, final hi)) ...[
+            const SizedBox(height: 4),
+            Text('Hoogste punt ${metres(hi)} · laagste ${metres(lo)}',
+                key: const Key('profile-range'),
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.text)),
+          ],
           const SizedBox(height: 8),
           Semantics(
             label: 'Hoogteprofiel van de dag: ${analysis.stats.liftRides} keer omhoog in de lift',
             child: SizedBox(
-              height: 70,
+              height: 160,
               width: double.infinity,
               child: CustomPaint(painter: _ProfilePainter(analysis)),
             ),
@@ -259,6 +270,22 @@ class _Profile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Lowest and highest altitude of the day, or null without altitudes.
+(double, double)? _range(DayAnalysis a) {
+  final alts = a.altitude.whereType<double>();
+  if (alts.isEmpty) return null;
+  return (alts.reduce(math.min), alts.reduce(math.max));
+}
+
+/// Grid step for the height axis: at most 5 lines.
+@visibleForTesting
+int profileStep(double range) {
+  for (final s in const [50, 100, 200, 250, 500, 1000]) {
+    if (range / s <= 5) return s;
+  }
+  return 2000;
 }
 
 class _ProfilePainter extends CustomPainter {
@@ -274,15 +301,50 @@ class _ProfilePainter extends CustomPainter {
     final t1 = pts.last.time.millisecondsSinceEpoch.toDouble();
     final alts = a.altitude.whereType<double>();
     if (alts.isEmpty || t1 <= t0) return;
-    final lo = alts.reduce(math.min), hi = math.max(alts.reduce(math.max), lo + 50);
-    double x(DateTime t) => (t.millisecondsSinceEpoch - t0) / (t1 - t0) * size.width;
-    double y(double alt) => size.height - 4 - (alt - lo) / (hi - lo) * (size.height - 8);
+    // Axis: heights on the left, times along the bottom.
+    const left = 48.0, bottom = 18.0, top = 6.0;
+    final w = size.width - left, h = size.height - bottom - top;
+    final minAlt = alts.reduce(math.min), maxAlt = alts.reduce(math.max);
+    final step = profileStep(math.max(maxAlt - minAlt, 50)).toDouble();
+    final lo = (minAlt / step).floor() * step;
+    final hi = math.max((maxAlt / step).ceil() * step, lo + step);
+    double x(DateTime t) => left + (t.millisecondsSinceEpoch - t0) / (t1 - t0) * w;
+    double y(double alt) => top + h - (alt - lo) / (hi - lo) * h;
+
+    const labelStyle = TextStyle(fontSize: 10.5, color: AppColors.textQuiet);
+    void label(String text, Offset at, {bool right = false, bool centre = false}) {
+      final tp = TextPainter(text: TextSpan(text: text, style: labelStyle), textDirection: TextDirection.ltr)..layout();
+      final dx = right ? at.dx - tp.width : centre ? at.dx - tp.width / 2 : at.dx;
+      tp.paint(canvas, Offset(dx, at.dy - tp.height / 2));
+    }
+
+    final grid = Paint()
+      ..color = AppColors.border
+      ..strokeWidth = 1;
+    for (var alt = lo; alt <= hi + 0.1; alt += step) {
+      final gy = y(alt);
+      canvas.drawLine(Offset(left, gy), Offset(size.width, gy), grid);
+      label(metres(alt), Offset(left - 6, gy), right: true);
+    }
+    // A tick every hour (every two hours on long days).
+    final start = pts.first.time.toLocal(), end = pts.last.time.toLocal();
+    final hours = end.difference(start).inHours;
+    final every = hours > 7 ? 2 : 1;
+    var tick = DateTime(start.year, start.month, start.day, start.hour + 1);
+    while (tick.isBefore(end)) {
+      if (tick.hour % every == 0) {
+        final tx = x(tick);
+        canvas.drawLine(Offset(tx, top + h), Offset(tx, top + h + 3), grid);
+        label('${tick.hour}:00', Offset(tx, top + h + 10), centre: true);
+      }
+      tick = tick.add(const Duration(hours: 1));
+    }
 
     final hutPaint = Paint()..color = AppColors.hut.withValues(alpha: 0.5);
     for (final s in a.segments.where((s) => s.type == SegmentType.hut)) {
       canvas.drawRRect(
         RRect.fromRectAndRadius(
-            Rect.fromLTRB(x(s.start), size.height * 0.6, math.max(x(s.end), x(s.start) + 3), size.height),
+            Rect.fromLTRB(x(s.start), top + h * 0.6, math.max(x(s.end), x(s.start) + 3), top + h),
             const Radius.circular(3)),
         hutPaint,
       );
@@ -291,8 +353,8 @@ class _ProfilePainter extends CustomPainter {
     final path = Path();
     var started = false;
     // At most ~2 points per pixel: enough detail, cheap to draw.
-    final step = math.max(1, pts.length ~/ (size.width * 2));
-    for (var i = 0; i < pts.length; i += step) {
+    final every2 = math.max(1, pts.length ~/ (w * 2));
+    for (var i = 0; i < pts.length; i += every2) {
       final alt = a.altitude[i];
       if (alt == null) continue;
       final dx = x(pts[i].time), dy = y(alt);

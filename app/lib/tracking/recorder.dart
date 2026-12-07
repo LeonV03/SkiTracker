@@ -140,6 +140,24 @@ class Recorder extends ChangeNotifier {
     return true;
   }
 
+  /// Deletes a finished day: points and runs on the phone, and its runs in the
+  /// group (removed via the outbox). Not while it is still being recorded.
+  Future<bool> deleteRecording(int id) async {
+    if (id == recordingId && state != RecorderState.idle) return false;
+    await db.saveRuns(id, const []);
+    onRunsSaved?.call(id);
+    await db.deleteRecording(id);
+    if (id == recordingId) {
+      recordingId = null;
+      areaId = null;
+      points.clear();
+      analysis = null;
+      _accumulated = Duration.zero;
+      notifyListeners();
+    }
+    return true;
+  }
+
   /// Shows the most recent finished recording (the day screen after a restart).
   Future<void> showLatest(Future<AreaGeo?> Function(String areaId) geoFor) async {
     if (state != RecorderState.idle) return;

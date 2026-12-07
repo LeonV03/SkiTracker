@@ -63,16 +63,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                   children: [
                     if (!_editing) ...[
                       const _Logo(),
-                      const SizedBox(height: 28),
-                      Text('Geen account nodig',
-                          style: Theme.of(context)
-                              .textTheme
-                              .headlineLarge
-                              ?.copyWith(fontWeight: FontWeight.w700, fontSize: 34, height: 1.1)),
-                      const SizedBox(height: 10),
-                      const Text('Deze telefoon is je account. Vul je naam in en je kunt de berg op.',
-                          style: TextStyle(fontSize: 16, height: 1.5, color: AppColors.textSoft)),
-                      const SizedBox(height: 28),
+                      const SizedBox(height: 40),
                     ],
                     const Text('Je naam in de groep',
                         style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textSoft)),
@@ -86,10 +77,6 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                       style: const TextStyle(fontSize: 18, color: AppColors.text),
                       decoration: inputDecoration(hint: 'Bijvoorbeeld Leon'),
                     ),
-                    if (!_editing) ...[
-                      const SizedBox(height: 28),
-                      const _OfflineNote(),
-                    ],
                     const Spacer(),
                     const SizedBox(height: 24),
                     SizedBox(
@@ -99,12 +86,6 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                         child: Text(_editing ? 'Opslaan' : 'Verder: kies je skigebied'),
                       ),
                     ),
-                    if (!_editing) ...[
-                      const SizedBox(height: 12),
-                      const Text('Om op te nemen met je scherm uit vraagt Android straks om locatie "Altijd toestaan".',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 13, height: 1.45, color: AppColors.textQuiet)),
-                    ],
                   ],
                 ),
               ),
@@ -160,37 +141,3 @@ class _Logo extends StatelessWidget {
   }
 }
 
-class _OfflineNote extends StatelessWidget {
-  const _OfflineNote();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: const Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.wifi_off, color: AppColors.accent),
-          SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Werkt zonder bereik',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.text)),
-                SizedBox(height: 4),
-                Text('Alles wordt op je telefoon bewaard. Je groep krijgt je runs vanzelf zodra er weer bereik is.',
-                    style: TextStyle(fontSize: 14, height: 1.45, color: AppColors.textSoft)),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}

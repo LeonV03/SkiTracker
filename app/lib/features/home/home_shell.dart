@@ -138,19 +138,25 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     };
   }
 
-  void _openReport(Group g) => Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => VacationReportScreen(group: g, controller: widget.group, live: widget.leaderboard?.backend),
+  Future<void> _openReport(Group g, {bool fromHistory = false}) => Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => VacationReportScreen(
+          group: g,
+          controller: widget.group,
+          live: widget.leaderboard?.backend,
+          canDelete: fromHistory,
+        ),
       ));
 
-  void _openHistoryDay(Recording rec, List<AreaState> ready) {
+  Future<void> _openHistoryDay(Recording rec, List<AreaState> ready) {
     final area = ready.where((a) => a.id == rec.areaId).firstOrNull?.installed;
-    Navigator.of(context).push(MaterialPageRoute<void>(
+    return Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => HistoryDayScreen(
         db: widget.recorder.db,
         recording: rec,
         areaName: _areaName(rec.areaId) ?? rec.areaId,
         area: widget.mapBuilder == null ? area : null,
         repository: widget.areas.repository,
+        onDelete: () => widget.recorder.deleteRecording(rec.id),
       ),
     ));
   }
@@ -251,7 +257,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 group: widget.group,
                 areaName: _areaName,
                 onOpenDay: (rec) => _openHistoryDay(rec, ready),
-                onOpenGroup: _openReport,
+                onOpenGroup: (g) => _openReport(g, fromHistory: true),
               ),
             AppTab.areas => AreasScreen(
                 controller: widget.areas,

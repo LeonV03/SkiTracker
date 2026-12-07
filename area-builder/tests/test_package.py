@@ -141,4 +141,4 @@ def test_style_has_contour_lines_under_the_pistes():
     assert style["sources"]["contours"]["data"].endswith("/contours.geojson")
     assert ids.index("hillshade") < ids.index("contours") < ids.index("pistes")
     assert ids.index("contours-index") < ids.index("pistes")
-    assert "contour-labels" in ids
+    assert "contour-labels" not in ids, "no height labels on the map"

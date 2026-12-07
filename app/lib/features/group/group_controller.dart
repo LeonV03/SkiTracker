@@ -160,10 +160,36 @@ class GroupController extends ChangeNotifier {
   }
 
   static const _historyKey = 'groups';
+  static const _hiddenKey = 'hidden_groups';
+
+  /// Removes a group from my history on this phone only: for the others the
+  /// group and its report stay. An open (not closed) group cannot be removed.
+  Future<bool> removeFromHistory(Group g) async {
+    if (g.id == group?.id && !g.isClosed) return false;
+    final hidden = await _hidden()..add(g.id);
+    await settings.writeCache(_hiddenKey, jsonEncode(hidden.toList()));
+    if (g.id == group?.id) await startNew();
+    return true;
+  }
+
+  Future<Set<String>> _hidden() async {
+    final raw = await settings.readCache(_hiddenKey);
+    if (raw == null) return {};
+    try {
+      return {for (final x in jsonDecode(raw) as List) x as String};
+    } catch (_) {
+      return {};
+    }
+  }
 
   /// My groups, newest first. From the server when there is signal, else the
   /// last list kept on the phone.
   Future<List<Group>> history() async {
+    final hidden = await _hidden();
+    return [for (final g in await _history()) if (!hidden.contains(g.id)) g];
+  }
+
+  Future<List<Group>> _history() async {
     final b = backend;
     if (b != null && profile != null) {
       try {

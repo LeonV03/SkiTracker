@@ -186,8 +186,8 @@ void main() {
             db: db,
             group: c,
             areaName: (_) => 'Snow Space Salzburg',
-            onOpenDay: (r) => opened = r,
-            onOpenGroup: (_) {},
+            onOpenDay: (r) async => opened = r,
+            onOpenGroup: (_) async {},
           ),
         ),
       ));
@@ -200,6 +200,50 @@ void main() {
       expect(first, lessThan(tester.getTopLeft(find.text('Vrijdag 15 jan 2027')).dy), reason: 'newest first');
       await tester.tap(find.text('Vrijdag 15 jan 2027'));
       expect(opened?.clientId, 'r15');
+    });
+  });
+
+  group('deleting from the history', () {
+    test('a closed group leaves my history only; an open one stays', () async {
+      final backend = FakeGroupBackend();
+      final c = await groupController(backend: backend, settings: MemorySettingsStore(profile: leon));
+      await c.create(name: 'Flachau 2027', areaId: 'ssz');
+      expect(await c.removeFromHistory(c.group!), isFalse, reason: 'still running');
+      await c.closeGroup();
+      expect(await c.removeFromHistory(c.group!), isTrue);
+      expect(await c.history(), isEmpty);
+      expect(c.group, isNull, reason: 'group tab is free again');
+      expect(backend.memberships.values.single, contains('me'), reason: 'the others keep their report');
+    });
+
+    testWidgets('report: delete asks first', (tester) async {
+      final backend = FakeGroupBackend();
+      final c = await groupController(backend: backend, settings: MemorySettingsStore(profile: leon));
+      await c.create(name: 'Flachau 2027', areaId: 'ssz');
+      await c.closeGroup();
+      await tester.pumpWidget(MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => VacationReportScreen(group: c.group!, controller: c, canDelete: true))),
+            child: const Text('open'),
+          ),
+        ),
+      ));
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('delete')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Weet je het zeker?'), findsOneWidget);
+      await tester.tap(find.text('Annuleren'));
+      await tester.pumpAndSettle();
+      expect(c.group, isNotNull, reason: 'cancelled: nothing happens');
+      await tester.tap(find.byKey(const Key('delete')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('confirm-delete')));
+      await tester.pumpAndSettle();
+      expect(find.text('open'), findsOneWidget, reason: 'back in the list');
+      expect(await c.history(), isEmpty);
     });
   });
 }

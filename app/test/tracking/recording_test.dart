@@ -145,6 +145,27 @@ void main() {
       await recorder.analyseNow(); // let the analysis finish before the db closes
     });
 
+    test('deleting a day: not while recording; afterwards gone and its runs sent away', () async {
+      final id = await db.startRecording(
+          clientId: 'd', areaId: 'snow-space-salzburg', source: 'gps', at: DateTime.utc(2027));
+      await db.addPoints(id, [for (final p in day.take(1500)) (p, 'run')]);
+      final recorder = Recorder(db: db);
+      await recorder.restoreOpen((_) => geo);
+      await recorder.analyseNow();
+      expect(await db.runsOf(id), isNotEmpty);
+      expect(await recorder.deleteRecording(id), isFalse, reason: 'still open (paused)');
+
+      await recorder.stop();
+      final sent = <int>[];
+      recorder.onRunsSaved = sent.add;
+      expect(await recorder.deleteRecording(id), isTrue);
+      expect(sent, [id], reason: 'the outbox compares and removes the runs in the group');
+      expect(await db.runsOf(id), isEmpty);
+      expect(await db.pointsOf(id), isEmpty);
+      expect(await db.recordingById(id), isNull);
+      expect(recorder.analysis, isNull);
+    });
+
     test('run client ids stay the same when the analysis runs again', () async {
       final id = await db.startRecording(
           clientId: 'y', areaId: 'snow-space-salzburg', source: 'gps', at: DateTime.utc(2027));

@@ -88,10 +88,10 @@ De bbox hierboven is een voorbeeld. `size_mb` vult het script in.
 - **Hutten** groter en eerder zichtbaar, met de naam zoals hij op de piste bekend is: bij meerdere namen in OSM (`Naam1;Naam2`) de eerste, hutten zonder naam vallen weg. Tik op een hut voor naam en afstand tot de piste.
 - **Noodnummers** staan in `areas_source.json` (`emergency`) en komen in het manifest. In de app de rode SOS-knop bovenaan de knoppenkolom; werkt offline. Snow Space Salzburg: 144 (pistenredding via het Rode Kruis, locatie gaat automatisch mee, bron snow-space.com), 140 (Bergrettung), 112. De app zet 112 er altijd bij, ook bij een ouder pakket.
 
-### Reliëf en hoogtelijnen (vanaf pakket v4/v5)
+### Reliëf en hoogtelijnen (vanaf pakket v4, hoogtelijnen v6)
 
 - Sterker reliëf (hillshade 0,9, donkerdere schaduw) en pistes met een witte rand, zodat steile stukken, kammen en geulen direct opvallen.
-- **Hoogtelijnen** (`contours.geojson`): `area-builder` maakt ze bij het bouwen uit `terrain.pmtiles` (zoom 12, licht gladgestreken, vereenvoudigd). Dun elke 50 m (vanaf zoom 12), dikker elke 250 m (vanaf zoom 10,5) met de hoogte erbij vanaf zoom 13. Ongeveer 1 MB, in de zip 0,3 MB. De telefoon tekent alleen lijnen, rekent niets. Code: `skibuild/contours.py` (numpy, contourpy).
+- **Hoogtelijnen** (`contours.geojson`): `area-builder` maakt ze bij het bouwen uit `terrain.pmtiles` (zoom 12, licht gladgestreken, vereenvoudigd). Rustig grijsblauw, zonder hoogtegetallen: dun elke 50 m (vanaf zoom 12), iets dikker elke 250 m (vanaf zoom 10,5). Hoogtes staan in het hoogteprofiel van de dag. Ongeveer 1 MB, in de zip 0,3 MB. De telefoon tekent alleen lijnen, rekent niets. Code: `skibuild/contours.py` (numpy, contourpy).
 
 ### Controle na het bouwen
 

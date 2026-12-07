@@ -227,7 +227,13 @@ class AppDatabase extends _$AppDatabase {
   Future<Recording?> recordingById(int id) =>
       (select(recordings)..where((r) => r.id.equals(id))).getSingleOrNull();
 
-  Future<void> deleteRecording(int id) => (delete(recordings)..where((r) => r.id.equals(id))).go();
+  /// Removes a recording with its points and runs (explicitly: SQLite does
+  /// not cascade without the foreign_keys pragma).
+  Future<void> deleteRecording(int id) => transaction(() async {
+        await (delete(trackPoints)..where((p) => p.recordingId.equals(id))).go();
+        await (delete(runs)..where((r) => r.recordingId.equals(id))).go();
+        await (delete(recordings)..where((r) => r.id.equals(id))).go();
+      });
 
   Future<List<Run>> runsOf(int recordingId) => (select(runs)
         ..where((r) => r.recordingId.equals(recordingId))

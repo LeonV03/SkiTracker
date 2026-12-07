@@ -11,12 +11,23 @@ import '../../data/remote/live_models.dart';
 import '../../widgets/format.dart';
 import '../group/group_controller.dart';
 import '../group/piste_competitions_view.dart' show gold, silver, bronze;
+import 'confirm_delete.dart';
 import 'vacation_report.dart';
 
 /// The vacation report: podium, totals, fun comparisons and awards. Also for a
 /// running vacation ("tussenstand"). Shared as an image.
 class VacationReportScreen extends StatefulWidget {
-  const VacationReportScreen({super.key, required this.group, required this.controller, this.live, this.share});
+  const VacationReportScreen({
+    super.key,
+    required this.group,
+    required this.controller,
+    this.live,
+    this.share,
+    this.canDelete = false,
+  });
+
+  /// Shows the delete button (from the history).
+  final bool canDelete;
 
   final Group group;
   final GroupController controller;
@@ -50,6 +61,22 @@ class _VacationReportScreenState extends State<VacationReportScreen> {
       }
     }
     return VacationReport(rows, pistes: pistes);
+  }
+
+  Future<void> _delete(BuildContext context) async {
+    final g = widget.group;
+    final open = !g.isClosed && g.id == widget.controller.group?.id;
+    if (open) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Deze vakantie loopt nog. Sluit hem eerst af of verlaat de groep op het tabblad Groep.')));
+      return;
+    }
+    final ok = await confirmDelete(context,
+        title: '"${g.name}" verwijderen?',
+        body: 'De groep en het rapport verdwijnen uit jouw geschiedenis. Voor de anderen blijft het rapport bestaan.');
+    if (!ok) return;
+    await widget.controller.removeFromHistory(g);
+    if (context.mounted) Navigator.of(context).pop();
   }
 
   Future<void> _shareImage(VacationReport r) async {
@@ -89,6 +116,10 @@ class _VacationReportScreenState extends State<VacationReportScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.background,
         title: Text(g.isClosed ? 'Vakantierapport' : 'Tussenstand'),
+        actions: [
+          if (widget.canDelete)
+            DeleteButton(tooltip: 'Uit geschiedenis verwijderen', onPressed: () => _delete(context)),
+        ],
       ),
       body: FutureBuilder<VacationReport?>(
         future: _report,

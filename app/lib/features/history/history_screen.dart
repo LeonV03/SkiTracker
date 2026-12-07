@@ -21,8 +21,9 @@ class HistoryScreen extends StatefulWidget {
   final AppDatabase db;
   final GroupController group;
   final String? Function(String? areaId) areaName;
-  final void Function(Recording recording) onOpenDay;
-  final void Function(Group group) onOpenGroup;
+  /// Open a day or group; the list reloads when it comes back (deleted?).
+  final Future<void> Function(Recording recording) onOpenDay;
+  final Future<void> Function(Group group) onOpenGroup;
 
   @override
   State<HistoryScreen> createState() => _HistoryScreenState();
@@ -90,7 +91,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   else
                     'Geen runs',
                 ].join('\n'),
-                onTap: () => widget.onOpenDay(d.recording),
+                onTap: () async {
+                  await widget.onOpenDay(d.recording);
+                  if (mounted) await _reload();
+                },
               ),
           ]);
         },
@@ -118,7 +122,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       ? 'Afgesloten · ${dateRange(g.period(now).$1, g.closedAt!)}'
                       : 'Loopt nog · tussenstand bekijken',
                 ].join('\n'),
-                onTap: () => widget.onOpenGroup(g),
+                onTap: () async {
+                  await widget.onOpenGroup(g);
+                  if (mounted) await _reload();
+                },
               ),
           ]);
         },

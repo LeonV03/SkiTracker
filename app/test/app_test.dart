@@ -82,7 +82,7 @@ void main() {
     await tester.pumpWidget(SkiTrackerApp(config: config, areas: c, recorder: recorder, launcher: launcherFor(c), group: group));
     await c.load();
     await tester.pump();
-    expect(find.text('Geen account nodig'), findsOneWidget);
+    expect(find.text('Je naam in de groep'), findsOneWidget);
     expect(find.text('Skigebieden'), findsNothing);
 
     final next = find.widgetWithText(FilledButton, 'Verder: kies je skigebied');
