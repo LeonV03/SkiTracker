@@ -61,24 +61,31 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    // Everything in the middle of the screen: logo, "Naam", the
+                    // field and straight under it the button.
+                    const Spacer(),
                     if (!_editing) ...[
-                      const _Logo(),
-                      const SizedBox(height: 40),
+                      const Center(child: _Logo()),
+                      const SizedBox(height: 48),
                     ],
-                    const Text('Je naam in de groep',
-                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textSoft)),
-                    const SizedBox(height: 8),
+                    Text('Naam',
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context)
+                            .textTheme
+                            .headlineLarge
+                            ?.copyWith(fontWeight: FontWeight.w800, fontSize: 40, height: 1.1)),
+                    const SizedBox(height: 16),
                     TextField(
                       controller: _name,
                       maxLength: Profile.maxNameLength,
+                      textAlign: TextAlign.center,
                       textCapitalization: TextCapitalization.words,
                       textInputAction: TextInputAction.done,
                       onSubmitted: (_) => _save(),
-                      style: const TextStyle(fontSize: 18, color: AppColors.text),
+                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: AppColors.text),
                       decoration: inputDecoration(hint: 'Bijvoorbeeld Leon'),
                     ),
-                    const Spacer(),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 16),
                     SizedBox(
                       height: 60,
                       child: FilledButton(
@@ -86,6 +93,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                         child: Text(_editing ? 'Opslaan' : 'Verder: kies je skigebied'),
                       ),
                     ),
+                    const Spacer(flex: 2),
                   ],
                 ),
               ),
@@ -125,17 +133,18 @@ class _Logo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(10)),
-          child: const Icon(Icons.landscape, color: AppColors.background, size: 24),
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(12)),
+          child: const Icon(Icons.landscape, color: AppColors.background, size: 28),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 12),
         const Text('SkiTracker',
             style: TextStyle(
-                fontFamily: AppTheme.displayFont, fontWeight: FontWeight.w700, fontSize: 22, color: AppColors.text)),
+                fontFamily: AppTheme.displayFont, fontWeight: FontWeight.w700, fontSize: 28, color: AppColors.text)),
       ],
     );
   }
