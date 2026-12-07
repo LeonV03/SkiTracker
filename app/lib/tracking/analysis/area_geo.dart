@@ -35,8 +35,19 @@ class PisteLine {
   final String pisteClass;
   final Polyline line;
 
-  /// What the app shows: the name, else the number.
-  String? get label => name ?? ref;
+  /// What the app shows: number and name as on the piste map ("24a Kammabfahrt"),
+  /// only one of them when the other is missing ("Piste 24", "Familienabfahrt").
+  String? get label => pisteLabel(name, ref);
+}
+
+/// See [PisteLine.label]. OSM sometimes has "22, 23a": the first number counts.
+String? pisteLabel(String? name, String? ref) {
+  final r = ref?.split(RegExp(r'[,;]')).first.trim();
+  final n = name?.trim();
+  if (r == null || r.isEmpty) return n == null || n.isEmpty ? null : n;
+  if (n == null || n.isEmpty) return 'Piste $r';
+  if (RegExp('^${RegExp.escape(r)}(?![0-9a-zA-Z])').hasMatch(n)) return n;
+  return '$r $n';
 }
 
 class Hut {

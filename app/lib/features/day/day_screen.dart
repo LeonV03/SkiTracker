@@ -360,7 +360,7 @@ class _RunRow extends StatelessWidget {
   /// Piste number if the name starts with one ("12 Abfahrt…"), else initials.
   static String _badge(String? piste) {
     if (piste == null || piste.isEmpty) return '–';
-    final m = RegExp(r'^(\d+[a-z]?)\b').firstMatch(piste);
+    final m = RegExp(r'^(?:Piste )?(\d+[a-z]?)\b').firstMatch(piste);
     if (m != null) return m.group(1)!;
     final words = piste.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
     return words.take(2).map((w) => w[0].toUpperCase()).join();

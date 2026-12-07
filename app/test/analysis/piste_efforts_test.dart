@@ -144,4 +144,16 @@ void main() {
     final day = analyzer.analyze(parseGpx(File('$testdata/flachau-testdag.gpx').readAsStringSync()));
     expect(pisteEffortsPerRun(day, anonymous).expand((e) => e), isEmpty);
   });
+
+  group('piste label', () {
+    test('number and name, like the piste map', () {
+      expect(pisteLabel('Kammabfahrt', '24b'), '24b Kammabfahrt');
+      expect(pisteLabel('12 Abfahrt "Rote 8er"', '12'), '12 Abfahrt "Rote 8er"', reason: 'number already in the name');
+      expect(pisteLabel('Abfahrt Grafenberg, Piste Grafenberg Schlepplift', '22, 23a'),
+          '22 Abfahrt Grafenberg, Piste Grafenberg Schlepplift');
+      expect(pisteLabel(null, '24'), 'Piste 24');
+      expect(pisteLabel('Familienabfahrt', null), 'Familienabfahrt');
+      expect(pisteLabel(null, null), isNull);
+    });
+  });
 }

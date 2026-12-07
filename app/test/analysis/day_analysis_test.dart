@@ -50,7 +50,12 @@ void main() {
       expect(got.distanceM, closeTo((want['distance_m'] as num).toDouble(), 0.08 * (want['distance_m'] as num) + 40), reason: why);
       expect(got.verticalM, closeTo((want['vertical_m'] as num).toDouble(), 25), reason: why);
       expect(got.topSpeedKmh, closeTo((want['top_speed_kmh'] as num).toDouble(), 4), reason: why);
-      final wantPistes = (want['pistes'] as List).cast<String>().toSet();
+      // Expected names are OSM names; the app shows "number name".
+      final osmNames = (want['pistes'] as List).cast<String>().toSet();
+      final wantPistes = {
+        for (final p in geo.pistes)
+          if (osmNames.contains(p.name) || osmNames.contains(p.ref)) ?p.label,
+      };
       expect(got.pistes.toSet().intersection(wantPistes), isNotEmpty, reason: '$why pistes ${got.pistes}');
     }
 
