@@ -108,15 +108,16 @@ class Group {
       };
 
   /// The period of the vacation, as the server's `group_period`: the group's
-  /// dates, else from the day it was made until it was closed (or [now]).
+  /// dates, else from the day it was made until the end of the day it was
+  /// closed (or the end of today). Never ends before it starts.
   (DateTime from, DateTime to) period(DateTime now) {
+    DateTime day(DateTime t) => DateTime(t.year, t.month, t.day);
     final made = createdAt?.toLocal();
-    final from = startsOn ?? (made == null ? DateTime.utc(2000) : DateTime(made.year, made.month, made.day));
-    final local = now.toLocal();
-    final to = endsOn != null
-        ? DateTime(endsOn!.year, endsOn!.month, endsOn!.day + 1)
-        : closedAt ?? DateTime(local.year, local.month, local.day + 1);
-    return (from, to);
+    final from = startsOn ?? (made == null ? DateTime.utc(2000) : day(made));
+    final closed = closedAt?.toLocal();
+    final end = endsOn ?? closed ?? now.toLocal();
+    final to = DateTime(end.year, end.month, end.day + 1);
+    return (from, to.isBefore(from) ? from : to);
   }
 
   static DateTime? _date(Object? v) => v is String ? DateTime.tryParse(v) : null;

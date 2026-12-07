@@ -144,13 +144,19 @@ void main() {
       expect((await c.report(gid))!.single.distanceKm, 12);
     });
 
-    test('the period runs from the day it was made until closing', () {
+    test('the period runs from the day it was made until the end of the closing day', () {
       final g = Group(
           id: 'g', code: 'K7Q4ZM', name: 'x', areaId: 'a',
-          createdAt: DateTime(2027, 1, 15, 14), closedAt: DateTime(2027, 1, 22, 18));
+          createdAt: DateTime(2027, 1, 15, 14), closedAt: DateTime(2027, 1, 22, 15));
       final (from, to) = g.period(DateTime(2027, 2, 1));
       expect(from, DateTime(2027, 1, 15));
-      expect(to, DateTime(2027, 1, 22, 18));
+      expect(to, DateTime(2027, 1, 23), reason: 'a last run that afternoon still counts');
+    });
+
+    test('a start date in the future: an empty period, no error', () {
+      final g = Group(id: 'g', code: 'K7Q4ZM', name: 'x', areaId: 'a', startsOn: DateTime(2027, 1, 30));
+      final (from, to) = g.period(DateTime(2026, 12, 7, 21));
+      expect(to, from);
     });
   });
 
