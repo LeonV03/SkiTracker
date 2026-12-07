@@ -107,3 +107,26 @@ def test_areas_index_created_when_missing(tmp_path):
     package.update_areas_index(tmp_path / "areas.json", AREA, BBOX, zip_path, TODAY)
     data = json.loads((tmp_path / "areas.json").read_text())
     assert data["version"] == 1 and len(data["areas"]) == 1
+
+
+def test_style_shows_piste_numbers_and_hut_names_early():
+    style = build_style("Test", (13.3, 47.3), BBOX)
+    layers = {l["id"]: l for l in style["layers"]}
+    refs = layers["piste-refs"]
+    assert refs["layout"]["text-field"] == ["get", "ref"]
+    assert refs["minzoom"] <= 12
+    assert layers["piste-labels"]["minzoom"] > refs["minzoom"]
+    assert layers["hut-labels"]["minzoom"] <= 13
+
+
+def test_manifest_has_emergency_numbers(tmp_path):
+    import dataclasses
+    area = dataclasses.replace(AREA, emergency=[{"label": "Pistenrettung", "number": "144"}])
+    m = package.write_manifest(_work_dir(tmp_path), area, BBOX, {}, "https://x/20261128.pmtiles", TODAY)
+    assert m["emergency"] == [{"label": "Pistenrettung", "number": "144"}]
+
+
+def test_real_area_has_emergency_numbers():
+    from skibuild.config import load_areas
+    area = load_areas()["snow-space-salzburg"]
+    assert [e["number"] for e in area.emergency] == ["144", "140", "112"]

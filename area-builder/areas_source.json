@@ -5,14 +5,38 @@
       "id": "snow-space-salzburg",
       "name": "Snow Space Salzburg",
       "region": "Ski amadé",
-      "places": ["Flachau", "Wagrain", "St. Johann", "Flachauwinkl", "Kleinarl"],
+      "places": [
+        "Flachau",
+        "Wagrain",
+        "St. Johann",
+        "Flachauwinkl",
+        "Kleinarl"
+      ],
       "osm_objects": [
         "relation/15072985",
         "way/341994406"
       ],
       "_osm_objects": "Snow Space Salzburg (Flachau, Wagrain, St. Johann-Alpendorf) + Shuttleberg Flachauwinkl-Kleinarl",
       "padding_km": 1.0,
-      "version": 1
+      "version": 2,
+      "emergency": [
+        {
+          "label": "Pistenrettung (Rode Kruis)",
+          "number": "144",
+          "note": "Ongeluk op of naast de piste. Je locatie gaat automatisch naar de pistenredding."
+        },
+        {
+          "label": "Bergrettung",
+          "number": "140",
+          "note": "Bergredding buiten de pistes."
+        },
+        {
+          "label": "Europees alarmnummer",
+          "number": "112",
+          "note": "Werkt ook zonder simkaart of bereik van je eigen provider."
+        }
+      ],
+      "_emergency": "Bron 144: snow-space.com (persbericht pistenredding, Rode Kruis / Leitstelle Salzburg). 140 en 112: algemene Oostenrijkse noodnummers."
     }
   ]
 }

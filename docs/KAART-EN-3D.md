@@ -82,6 +82,12 @@ De bbox hierboven is een voorbeeld. `size_mb` vult het script in.
 - **Bekijken**: `python serve.py` serveert `output/` met ondersteuning voor byte-ranges (PMTiles heeft die nodig) en CORS. Open `http://localhost:8000/preview.html`.
 - **TLS**: op Windows weigert de OpenSSL van Python het certificaat van overpass-api.de. Met `truststore` controleert Python via de certificaten van Windows.
 
+### Op de kaart (vanaf pakket v2)
+
+- **Pistenummers** als badge in de pistekleur (witte cijfers, zoals de bordjes op de piste), al vanaf zoom 11,5. Pistenamen pas van dichtbij (zoom 14,5).
+- **Hutten** groter en eerder zichtbaar, met de naam zoals hij op de piste bekend is: bij meerdere namen in OSM (`Naam1;Naam2`) de eerste, hutten zonder naam vallen weg. Tik op een hut voor naam en afstand tot de piste.
+- **Noodnummers** staan in `areas_source.json` (`emergency`) en komen in het manifest. In de app de rode SOS-knop bovenaan de knoppenkolom; werkt offline. Snow Space Salzburg: 144 (pistenredding via het Rode Kruis, locatie gaat automatisch mee, bron snow-space.com), 140 (Bergrettung), 112. De app zet 112 er altijd bij, ook bij een ouder pakket.
+
 ### Controle na het bouwen
 
 Het script print per gebied: aantal pistes per kleur, aantal liften, aantal hutten en de grootte van elk bestand. Vergelijk het aantal liften met de officiële pistekaart van het gebied. Ontbreekt er veel, dan ligt de bbox verkeerd of is de OSM-data daar onvolledig.

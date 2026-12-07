@@ -221,6 +221,19 @@ def _hut_point(e: dict) -> tuple[float, float] | None:
     return None
 
 
+def hut_name(tags: dict) -> str | None:
+    """The name a hut is known by on the slope. OSM sometimes lists several
+    names with ';' (e.g. "Schitreff;Sporthotel Flachauwinkl"): take the first.
+    No name at all: None, and the hut is left out of the package."""
+    for key in ("name", "name:de", "official_name", "alt_name"):
+        raw = tags.get(key)
+        if raw:
+            name = " ".join(raw.split(";")[0].split())
+            if name:
+                return name
+    return None
+
+
 def _huts(elements: list[dict], lines: list[list[tuple[float, float]]],
           max_distance_m: float) -> list[dict]:
     # Rough bbox per line to skip far-away lines quickly (~0.003 deg ≈ 200-300 m).
@@ -236,7 +249,8 @@ def _huts(elements: list[dict], lines: list[list[tuple[float, float]]],
         if not is_hut:
             continue
         osm_id = f"{e['type']}/{e['id']}"
-        if osm_id in seen:
+        name = hut_name(tags)
+        if osm_id in seen or name is None:
             continue
         p = _hut_point(e)
         if p is None:
@@ -254,7 +268,7 @@ def _huts(elements: list[dict], lines: list[list[tuple[float, float]]],
             "type": "Feature",
             "properties": {
                 "osm_id": osm_id,
-                "name": tags.get("name"),
+                "name": name,
                 "kind": tags.get("tourism") if tags.get("tourism") == "alpine_hut"
                 else tags.get("amenity"),
                 "distance_to_piste_m": round(near),

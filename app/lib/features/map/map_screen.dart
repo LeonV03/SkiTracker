@@ -11,6 +11,7 @@ import '../../data/remote/live_models.dart';
 import '../../tracking/analysis/area_geo.dart';
 import '../../tracking/recorder.dart';
 import '../../widgets/attribution_bar.dart';
+import 'emergency_sheet.dart';
 import '../group/friends_controller.dart';
 import '../group/meetups_controller.dart';
 import 'live_panel.dart';
@@ -124,11 +125,38 @@ class _MapScreenState extends State<MapScreen> {
     });
   }
 
-  /// While placing a pin, a tap on the map moves the pin there.
-  Future<void> _onMapClick(Point<double> _, LatLng at) async {
-    if (!_picking) return;
+  /// While placing a pin, a tap on the map moves the pin there. Otherwise a
+  /// tap on a hut shows its name and how far it is from the piste.
+  Future<void> _onMapClick(Point<double> point, LatLng at) async {
+    if (!_picking) {
+      await _showHutAt(point);
+      return;
+    }
     _follow = false;
     await _map?.animateCamera(CameraUpdate.newLatLng(at), duration: const Duration(milliseconds: 300));
+  }
+
+  Future<void> _showHutAt(Point<double> point) async {
+    final map = _map;
+    if (map == null) return;
+    List<dynamic> hits;
+    try {
+      final box = Rect.fromCenter(center: Offset(point.x, point.y), width: 36, height: 36);
+      hits = await map.queryRenderedFeaturesInRect(box, ['huts', 'hut-labels'], null);
+    } catch (_) {
+      return; // not supported here (e.g. some web builds)
+    }
+    if (hits.isEmpty || !mounted) return;
+    final props = (hits.first as Map)['properties'] as Map? ?? const {};
+    final name = props['name'] as String?;
+    if (name == null || name.isEmpty) return;
+    final d = props['distance_to_piste_m'];
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(d is num ? '$name · ${d.round()} m van de piste' : name),
+        duration: const Duration(seconds: 4),
+      ));
   }
 
   /// "Pin hier zetten": the pin stands in the middle of the map.
@@ -555,6 +583,7 @@ class _MapScreenState extends State<MapScreen> {
                                   MapLegend.show(context, showMeetups: widget.meetups != null, showTrail: false),
                               onNorth: _resetNorth,
                               onMeetup: widget.meetups == null ? null : _startPicking,
+                              onEmergency: () => EmergencySheet.show(context, widget.area.manifest),
                               picking: _picking,
                             ),
                           ],

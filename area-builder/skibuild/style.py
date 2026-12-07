@@ -46,7 +46,8 @@ def _src(path: str) -> str:
 
 def build_style(name: str, center: tuple[float, float], bbox: tuple) -> dict:
     piste_width = ["interpolate", ["linear"], ["zoom"], 11, 1.2, 14, 2.6, 17, 6]
-    label_text = ["coalesce", ["get", "name"], ["get", "ref"], ""]
+    # Numbers are on their own layer (piste-refs); names only up close.
+    label_text = ["coalesce", ["get", "name"], ""]
     halo = {"text-halo-color": C["label_halo"], "text-halo-width": 1.4, "text-color": C["label"]}
 
     layers = [
@@ -113,14 +114,26 @@ def build_style(name: str, center: tuple[float, float], bbox: tuple) -> dict:
         {"id": "lifts", "type": "line", "source": "lifts",
          "paint": {"line-color": C["lift"],
                    "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1, 16, 2.5]}},
-        {"id": "huts", "type": "circle", "source": "huts", "minzoom": 12,
+        {"id": "huts", "type": "circle", "source": "huts", "minzoom": 11.5,
          "paint": {"circle-color": C["hut"], "circle-stroke-color": "#FFFFFF",
-                   "circle-stroke-width": 1.5,
-                   "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 3, 16, 7]}},
+                   "circle-stroke-width": 2,
+                   "circle-radius": ["interpolate", ["linear"], ["zoom"], 11.5, 4, 14, 6, 16, 9]}},
 
         # Labels.
-        {"id": "piste-labels", "type": "symbol", "source": "pistes", "minzoom": 13,
-         "filter": ["==", ["geometry-type"], "LineString"],
+        # Piste number as a badge: white digits on the piste color, like the
+        # signs on the slope. From far out, so you can always find "24a".
+        {"id": "piste-refs", "type": "symbol", "source": "pistes", "minzoom": 11.5,
+         "filter": ["all", ["==", ["geometry-type"], "LineString"], ["has", "ref"],
+                    ["!=", ["get", "ref"], ""]],
+         "layout": {"symbol-placement": "line", "symbol-spacing": 220,
+                    "text-field": ["get", "ref"], "text-font": [FONT_MEDIUM],
+                    "text-size": ["interpolate", ["linear"], ["zoom"], 11.5, 11, 15, 14],
+                    "text-rotation-alignment": "viewport", "text-keep-upright": True,
+                    "text-padding": 4},
+         "paint": {"text-color": "#FFFFFF", "text-halo-color": ["get", "color"],
+                   "text-halo-width": 3.2}},
+        {"id": "piste-labels", "type": "symbol", "source": "pistes", "minzoom": 14.5,
+         "filter": ["all", ["==", ["geometry-type"], "LineString"], ["has", "name"]],
          "layout": {"symbol-placement": "line", "text-field": label_text,
                     "text-font": [FONT_MEDIUM], "text-size": 11},
          "paint": {**halo, "text-color": ["get", "color"]}},
@@ -128,10 +141,11 @@ def build_style(name: str, center: tuple[float, float], bbox: tuple) -> dict:
          "layout": {"symbol-placement": "line", "text-field": ["coalesce", ["get", "name"], ""],
                     "text-font": [FONT_MEDIUM], "text-size": 11},
          "paint": halo},
-        {"id": "hut-labels", "type": "symbol", "source": "huts", "minzoom": 14,
-         "layout": {"text-field": ["coalesce", ["get", "name"], ""], "text-font": [FONT_ITALIC],
-                    "text-size": 11, "text-offset": [0, 1.1], "text-anchor": "top"},
-         "paint": {**halo, "text-color": C["hut"]}},
+        {"id": "hut-labels", "type": "symbol", "source": "huts", "minzoom": 12.5,
+         "layout": {"text-field": ["coalesce", ["get", "name"], ""], "text-font": [FONT_MEDIUM],
+                    "text-size": ["interpolate", ["linear"], ["zoom"], 12.5, 12, 16, 15],
+                    "text-offset": [0, 0.9], "text-anchor": "top", "text-max-width": 9},
+         "paint": {"text-color": C["hut"], "text-halo-color": "#FFFFFF", "text-halo-width": 2}},
         {"id": "peaks", "type": "symbol", "source": "basemap", "source-layer": "pois",
          "filter": ["all", ["==", ["get", "kind"], "peak"], ["has", "name"]], "minzoom": 11,
          "layout": {"text-field": ["case", ["has", "elevation"],

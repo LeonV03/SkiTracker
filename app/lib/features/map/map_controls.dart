@@ -41,6 +41,7 @@ class MapButtonColumn extends StatelessWidget {
     required this.onNorth,
     this.onLayers,
     this.onMeetup,
+    this.onEmergency,
     this.picking = false,
   });
 
@@ -53,6 +54,9 @@ class MapButtonColumn extends StatelessWidget {
 
   /// True while waiting for that tap (the button is highlighted).
   final bool picking;
+
+  /// Emergency numbers; a red button at the top so it is always found.
+  final VoidCallback? onEmergency;
   final VoidCallback onLegend;
   final VoidCallback onNorth;
 
@@ -63,6 +67,19 @@ class MapButtonColumn extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (onEmergency != null) ...[
+          SizedBox.square(
+            dimension: 44,
+            child: IconButton(
+              onPressed: onEmergency,
+              tooltip: 'Noodnummers',
+              icon: const Icon(Icons.sos, size: 22),
+              color: Colors.white,
+              style: IconButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
         if (onLayers != null) ...[
           MapButton(icon: Icons.layers_outlined, label: 'Kaartlagen', onPressed: onLayers!),
           const SizedBox(height: 10),

@@ -147,3 +147,19 @@ def test_collections_are_geojson():
         assert c["type"] == "FeatureCollection"
         for f in c["features"]:
             assert f["type"] == "Feature"
+
+
+def test_hut_names_as_known_on_the_slope():
+    from skibuild.osm_parse import hut_name
+    assert hut_name({"name": "Schitreff;Sporthotel Flachauwinkl"}) == "Schitreff"
+    assert hut_name({"name": "  Gipfel   Stadl "}) == "Gipfel Stadl"
+    assert hut_name({"name:de": "Almhütte"}) == "Almhütte"
+    assert hut_name({"amenity": "restaurant"}) is None
+
+
+def test_huts_without_name_are_left_out():
+    data = {"elements": [dict(e) for e in SAMPLE["elements"]]}
+    data["elements"].append({"type": "node", "id": 999, "lon": 13.3021, "lat": 47.3281,
+                             "tags": {"amenity": "restaurant"}})
+    area = parse(data)
+    assert all(f["properties"]["name"] for f in area.huts)

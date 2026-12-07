@@ -102,6 +102,7 @@ def write_manifest(work_dir: Path, area, bbox: tuple, stats: dict, basemap_url: 
         "basemap_build": basemap_url.rsplit("/", 1)[-1],
         "zoom": {"basemap_max": BASEMAP_MAXZOOM, "terrain_max": TERRAIN_MAXZOOM},
         "stats": stats,
+        "emergency": list(getattr(area, "emergency", []) or []),
         "attribution": ATTRIBUTION_TEXT,
         "sources": SOURCES,
         "style": {"file": "style.json", "area_dir_token": "{{AREA_DIR}}"},

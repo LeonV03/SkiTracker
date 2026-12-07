@@ -92,6 +92,7 @@ class AreaManifest {
     required this.attribution,
     required this.files,
     required this.areaDirToken,
+    this.emergency = const [],
   });
 
   factory AreaManifest.fromJson(Map<String, dynamic> json) {
@@ -116,6 +117,11 @@ class AreaManifest {
       ],
       areaDirToken: (json['style'] as Map<String, dynamic>?)?['area_dir_token'] as String? ??
           '{{AREA_DIR}}',
+      emergency: [
+        for (final e in json['emergency'] as List? ?? const [])
+          if (e is Map && e['number'] is String && e['label'] is String)
+            EmergencyNumber(e['label'] as String, e['number'] as String, note: e['note'] as String?),
+      ],
     );
   }
 
@@ -127,4 +133,24 @@ class AreaManifest {
   final String attribution;
   final List<ManifestFile> files;
   final String areaDirToken;
+
+  /// Emergency numbers for this area (packages from version 2 on).
+  final List<EmergencyNumber> emergency;
+}
+
+/// A number to call on the mountain, e.g. 144 for the piste rescue.
+class EmergencyNumber {
+  const EmergencyNumber(this.label, this.number, {this.note});
+
+  final String label;
+  final String number;
+  final String? note;
+
+  /// The numbers to show: the area's own, and always 112 at the end.
+  static List<EmergencyNumber> forArea(List<EmergencyNumber> area) => [
+        ...area,
+        if (!area.any((e) => e.number.replaceAll(' ', '') == '112'))
+          const EmergencyNumber('Europees alarmnummer', '112',
+              note: 'Werkt ook zonder simkaart of bereik van je eigen provider.'),
+      ];
 }

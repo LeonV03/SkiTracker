@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -25,6 +25,8 @@ class AreaSource:
     osm_objects: list[str]
     padding_km: float
     version: int
+    # Emergency numbers shown in the app: [{"label", "number", "note"?}].
+    emergency: list[dict] = field(default_factory=list)
 
 
 OSM_OBJECT_TYPES = ("node", "way", "relation")
@@ -52,6 +54,17 @@ def load_areas(path: Path = SOURCE_FILE) -> dict[str, AreaSource]:
             osm_objects=objects,
             padding_km=float(raw.get("padding_km", 1.0)),
             version=int(raw["version"]),
+            emergency=[_emergency(e) for e in raw.get("emergency", [])],
         )
         areas[area.id] = area
     return areas
+
+
+def _emergency(raw: dict) -> dict:
+    number = str(raw["number"]).strip()
+    if not number or not all(ch.isdigit() or ch in "+ " for ch in number):
+        raise ValueError(f"ongeldig noodnummer: {number!r}")
+    entry = {"label": str(raw["label"]).strip(), "number": number}
+    if raw.get("note"):
+        entry["note"] = str(raw["note"]).strip()
+    return entry
