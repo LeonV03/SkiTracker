@@ -18,7 +18,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from skibuild import overpass, package, pmtiles_tool
+from skibuild import overpass, package, pmtiles_tool, contours
 from skibuild.config import OUTPUT_DIR, ROOT, load_areas
 from skibuild.geo import pad_bbox
 from skibuild.osm_parse import parse
@@ -87,6 +87,8 @@ def build_tiles(work_dir, bbox) -> str:
     print(f"[4/5] reliëf uitsnijden uit Mapterhorn (tot zoom {package.TERRAIN_MAXZOOM})")
     pmtiles_tool.extract(package.MAPTERHORN_PLANET, work_dir / "terrain.pmtiles", bbox,
                          maxzoom=package.TERRAIN_MAXZOOM)
+    n = contours.write_contours(work_dir, bbox)
+    print(f"      hoogtelijnen: {n} lijnen (elke {contours.INTERVAL_M} m)")
     return basemap_url
 
 

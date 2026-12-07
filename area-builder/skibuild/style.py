@@ -36,6 +36,8 @@ C = {
     "lift": "#111827",
     "hut": "#7C4A1E",
     "hillshade_shadow": "#2B4560",
+    "contour": "#9A7B5B",
+    "contour_label": "#7A5C3E",
     "hillshade_highlight": "#FFFFFF",
 }
 
@@ -87,6 +89,15 @@ def build_style(name: str, center: tuple[float, float], bbox: tuple) -> dict:
                    # gullies show at a glance.
                    "hillshade-exaggeration": 0.9,
                    "hillshade-illumination-direction": 315}},
+        # Contour lines: thin every 50 m, thicker every 250 m (with labels below).
+        {"id": "contours", "type": "line", "source": "contours", "minzoom": 12,
+         "filter": ["!", ["get", "index"]],
+         "paint": {"line-color": C["contour"], "line-opacity": 0.45,
+                   "line-width": ["interpolate", ["linear"], ["zoom"], 12, 0.4, 16, 0.9]}},
+        {"id": "contours-index", "type": "line", "source": "contours", "minzoom": 10.5,
+         "filter": ["get", "index"],
+         "paint": {"line-color": C["contour"], "line-opacity": 0.65,
+                   "line-width": ["interpolate", ["linear"], ["zoom"], 10.5, 0.6, 16, 1.6]}},
         {"id": "roads-path", "type": "line", "source": "basemap", "source-layer": "roads",
          "filter": ["==", ["get", "kind"], "path"], "minzoom": 13,
          "paint": {"line-color": C["path"], "line-width": 0.8, "line-dasharray": [2, 1.5]}},
@@ -130,6 +141,13 @@ def build_style(name: str, center: tuple[float, float], bbox: tuple) -> dict:
         # Labels.
         # Piste number as a badge: white digits on the piste color, like the
         # signs on the slope. From far out, so you can always find "24a".
+        {"id": "contour-labels", "type": "symbol", "source": "contours", "minzoom": 13,
+         "filter": ["get", "index"],
+         "layout": {"symbol-placement": "line", "symbol-spacing": 350,
+                    "text-field": ["concat", ["to-string", ["get", "ele"]], " m"],
+                    "text-font": [FONT_REGULAR], "text-size": 10},
+         "paint": {"text-color": C["contour_label"], "text-halo-color": C["label_halo"],
+                   "text-halo-width": 1.2}},
         {"id": "piste-refs", "type": "symbol", "source": "pistes", "minzoom": 11.5,
          "filter": ["all", ["==", ["geometry-type"], "LineString"], ["has", "ref"],
                     ["!=", ["get", "ref"], ""]],
@@ -185,6 +203,7 @@ def build_style(name: str, center: tuple[float, float], bbox: tuple) -> dict:
                        "attribution": ATTRIBUTION_OSM},
             "lifts": {"type": "geojson", "data": f"{AREA_DIR_TOKEN}/lifts.geojson"},
             "huts": {"type": "geojson", "data": f"{AREA_DIR_TOKEN}/huts.geojson"},
+            "contours": {"type": "geojson", "data": f"{AREA_DIR_TOKEN}/contours.geojson"},
         },
         "layers": layers,
     }

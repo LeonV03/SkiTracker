@@ -133,3 +133,12 @@ def test_real_area_has_emergency_numbers():
     lift = [e for e in area.emergency if e["kind"] == "lift"]
     assert "+43 59221" in [e["number"] for e in lift]
     assert len(lift) == 3
+
+
+def test_style_has_contour_lines_under_the_pistes():
+    style = build_style("Test", (13.3, 47.3), BBOX)
+    ids = [l["id"] for l in style["layers"]]
+    assert style["sources"]["contours"]["data"].endswith("/contours.geojson")
+    assert ids.index("hillshade") < ids.index("contours") < ids.index("pistes")
+    assert ids.index("contours-index") < ids.index("pistes")
+    assert "contour-labels" in ids

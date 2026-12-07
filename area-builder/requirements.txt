@@ -4,3 +4,6 @@ truststore>=0.10
 # Test GPX: read terrain.pmtiles (webp, terrarium) for elevations.
 pmtiles>=3.4
 pillow>=11
+# Contour lines (hoogtelijnen) from the terrain.
+numpy>=2
+contourpy>=1.3
