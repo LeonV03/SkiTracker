@@ -54,26 +54,23 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, box) => SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(24, _editing ? 8 : 40, 24, 24),
+            padding: EdgeInsets.fromLTRB(24, _editing ? 8 : 24, 24, 24),
             child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: box.maxHeight - (_editing ? 32 : 64)),
+              constraints: BoxConstraints(minHeight: box.maxHeight - (_editing ? 32 : 48)),
               child: IntrinsicHeight(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Everything in the middle of the screen: logo, "Naam", the
-                    // field and straight under it the button.
+                    // Logo at the top, "Naam" and the field in the middle, the
+                    // button at the bottom.
+                    if (!_editing) const Center(child: _Logo()),
                     const Spacer(),
-                    if (!_editing) ...[
-                      const Center(child: _Logo()),
-                      const SizedBox(height: 48),
-                    ],
                     Text('Naam',
                         textAlign: TextAlign.center,
                         style: Theme.of(context)
                             .textTheme
                             .headlineLarge
-                            ?.copyWith(fontWeight: FontWeight.w800, fontSize: 40, height: 1.1)),
+                            ?.copyWith(fontWeight: FontWeight.w700, fontSize: 26, height: 1.1)),
                     const SizedBox(height: 16),
                     TextField(
                       controller: _name,
@@ -85,7 +82,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                       style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: AppColors.text),
                       decoration: inputDecoration(hint: 'Bijvoorbeeld Leon'),
                     ),
-                    const SizedBox(height: 16),
+                    const Spacer(),
+                    const SizedBox(height: 24),
                     SizedBox(
                       height: 60,
                       child: FilledButton(
@@ -93,7 +91,6 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                         child: Text(_editing ? 'Opslaan' : 'Verder: kies je skigebied'),
                       ),
                     ),
-                    const Spacer(flex: 2),
                   ],
                 ),
               ),
