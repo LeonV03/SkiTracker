@@ -20,7 +20,7 @@ import 'package:skitracker/tracking/recorder.dart';
 import '../analysis/day_analysis_test.dart' show loadGeo;
 import '../features/group_fakes.dart';
 
-const tim = Profile(name: 'Tim', color: '#3B82F6');
+const tim = Profile(name: 'Tim', color: '#D946EF');
 
 /// GPS you can push fixes into.
 class PushSource implements LocationSource {
@@ -353,8 +353,8 @@ void main() {
 
   group('LeaderboardController', () {
     const rows = [
-      LeaderboardRow(userId: 'me', name: 'Leon', color: '#7DD3FC', topSpeedKmh: 81, distanceKm: 45.0, verticalM: 6620, runs: 20),
-      LeaderboardRow(userId: 'tim', name: 'Tim', color: '#3B82F6', topSpeedKmh: 87, distanceKm: 41.2, verticalM: 6480, runs: 22),
+      LeaderboardRow(userId: 'me', name: 'Leon', color: '#F97316', topSpeedKmh: 81, distanceKm: 45.0, verticalM: 6620, runs: 20),
+      LeaderboardRow(userId: 'tim', name: 'Tim', color: '#D946EF', topSpeedKmh: 87, distanceKm: 41.2, verticalM: 6480, runs: 22),
     ];
 
     test('sorts per metric and keeps the last result for offline', () async {

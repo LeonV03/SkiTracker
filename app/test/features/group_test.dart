@@ -20,7 +20,7 @@ class _NoRankingBackend extends FakeGroupBackend {
       throw const GroupException('Er ging iets mis op de server. Probeer het opnieuw.');
 }
 
-const tim = Profile(name: 'Tim', color: '#3B82F6');
+const tim = Profile(name: 'Tim', color: '#D946EF');
 
 void main() {
   group('GroupCode', () {
@@ -193,8 +193,8 @@ void main() {
     testWidgets('leaderboard tabs and sharing switch', (tester) async {
       final backend = FakeGroupBackend()
         ..board = const [
-          LeaderboardRow(userId: 'me', name: 'Leon', color: '#7DD3FC', topSpeedKmh: 81, distanceKm: 45.0, verticalM: 6620, runs: 20),
-          LeaderboardRow(userId: 'tim', name: 'Tim', color: '#3B82F6', topSpeedKmh: 87.4, distanceKm: 41.2, verticalM: 6480, runs: 22),
+          LeaderboardRow(userId: 'me', name: 'Leon', color: '#F97316', topSpeedKmh: 81, distanceKm: 45.0, verticalM: 6620, runs: 20),
+          LeaderboardRow(userId: 'tim', name: 'Tim', color: '#D946EF', topSpeedKmh: 87.4, distanceKm: 41.2, verticalM: 6480, runs: 22),
         ];
       final settings = MemorySettingsStore(profile: leon);
       final c = await groupController(backend: backend, settings: settings);
@@ -253,7 +253,7 @@ void main() {
             lengthM: 1800,
             userId: user,
             name: name,
-            color: '#3B82F6',
+            color: '#D946EF',
             bestSeconds: s,
             attempts: 2,
           );
@@ -307,7 +307,7 @@ void main() {
     test('a server without piste_ranking still shows the leaderboard', () async {
       final backend = _NoRankingBackend()
         ..board = const [
-          LeaderboardRow(userId: 'me', name: 'Leon', color: '#7DD3FC', topSpeedKmh: 81, distanceKm: 3, verticalM: 600, runs: 2),
+          LeaderboardRow(userId: 'me', name: 'Leon', color: '#F97316', topSpeedKmh: 81, distanceKm: 3, verticalM: 600, runs: 2),
         ];
       final settings = MemorySettingsStore(profile: leon);
       final c = await groupController(backend: backend, settings: settings);
@@ -330,7 +330,7 @@ void main() {
         ..pisteRows = [
           const PisteRankRow(
               pisteId: 'w1', pisteName: 'Hahnbaum', pisteClass: 'red', lengthM: 1800,
-              userId: 'me', name: 'Leon', color: '#7DD3FC', bestSeconds: 90, attempts: 1),
+              userId: 'me', name: 'Leon', color: '#F97316', bestSeconds: 90, attempts: 1),
         ];
       final settings = MemorySettingsStore(profile: leon);
       final c = await groupController(backend: backend, settings: settings);
@@ -419,28 +419,39 @@ void main() {
     GroupMember m(String id, String color) => GroupMember(userId: id, name: id, color: color, sharing: true);
 
     test('earlier members keep theirs; I take the first free one', () {
-      final members = [m('tim', '#7DD3FC'), m('sam', '#3B82F6'), m('me', '#7DD3FC')];
-      expect(assignColor(members, 'me', '#7DD3FC'), '#22C55E');
-      expect(assignColor(members, 'me', '#EC4899'), '#EC4899', reason: 'still free: keep it');
-      expect(assignColor([m('me', '#7DD3FC'), m('tim', '#7DD3FC')], 'me', '#7DD3FC'), '#7DD3FC',
+      final members = [m('tim', '#F97316'), m('sam', '#D946EF'), m('me', '#F97316')];
+      expect(assignColor(members, 'me', '#F97316'), '#84CC16');
+      expect(assignColor(members, 'me', '#14B8A6'), '#14B8A6', reason: 'still free: keep it');
+      expect(assignColor([m('me', '#F97316'), m('tim', '#F97316')], 'me', '#F97316'), '#F97316',
           reason: 'the first member never changes');
-      final seven = [for (var i = 0; i < 6; i++) m('p$i', profileColors[i].$1), m('me', '#7DD3FC')];
-      expect(assignColor(seven, 'me', '#7DD3FC'), profileColors[0].$1, reason: 'more than six: colors repeat');
+      final seven = [for (var i = 0; i < 6; i++) m('p$i', profileColors[i].$1), m('me', '#F97316')];
+      expect(assignColor(seven, 'me', '#F97316'), profileColors[0].$1, reason: 'more than six: colors repeat');
+    });
+
+    test('an old blue color from the earlier palette is replaced', () {
+      expect(assignColor([m('me', '#7DD3FC')], 'me', '#7DD3FC'), '#F97316');
+      expect(assignColor([m('tim', '#F97316'), m('me', '#3B82F6')], 'me', '#3B82F6'), '#D946EF');
+    });
+
+    test('no friend color looks like my blue dot or a piste color', () {
+      for (final (hex, label) in profileColors) {
+        expect(['#0284C7', '#2563EB', '#DC2626', '#111827', '#7DD3FC', '#3B82F6'], isNot(contains(hex)), reason: label);
+      }
     });
 
     test('joining gives me a free color, also on the server', () async {
       final backend = FakeGroupBackend();
       backend.addGroup('K7Q4ZM', 'Flachau 2027', members: {
-        'tim': const Profile(name: 'Tim', color: '#7DD3FC'),
-        'sam': const Profile(name: 'Sam', color: '#3B82F6'),
+        'tim': const Profile(name: 'Tim', color: '#F97316'),
+        'sam': const Profile(name: 'Sam', color: '#D946EF'),
       });
       final settings = MemorySettingsStore(profile: leon);
       final c = await groupController(backend: backend, settings: settings);
       expect(await c.join('K7Q 4ZM'), isTrue);
-      expect(c.profile!.color, '#22C55E');
-      expect(backend.profiles['me']!.color, '#22C55E');
-      expect(settings.profile!.color, '#22C55E');
-      expect(c.members.map((x) => x.color), ['#7DD3FC', '#3B82F6', '#22C55E']);
+      expect(c.profile!.color, '#84CC16');
+      expect(backend.profiles['me']!.color, '#84CC16');
+      expect(settings.profile!.color, '#84CC16');
+      expect(c.members.map((x) => x.color), ['#F97316', '#D946EF', '#84CC16']);
     });
   });
 }

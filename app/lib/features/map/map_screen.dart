@@ -237,6 +237,7 @@ class _MapScreenState extends State<MapScreen> {
               'type': 'Feature',
               'properties': {
                 'name': f.name,
+                'initial': f.name.trim().isEmpty ? '?' : String.fromCharCode(f.name.trim().runes.first).toUpperCase(),
                 'color': f.color,
                 'opacity': f.isStale(now) ? 0.45 : 1.0,
               },
@@ -256,16 +257,40 @@ class _MapScreenState extends State<MapScreen> {
     if (map == null) return;
     await map.addGeoJsonSource('friends', _empty);
     await map.addGeoJsonSource('me', _empty);
+    // Friends: a dark ring, a thick white border and a big bright dot with
+    // the first letter, so they stand out from pistes and your own blue dot.
+    await map.addCircleLayer(
+      'friends',
+      'friends-ring',
+      const CircleLayerProperties(
+        circleRadius: 17,
+        circleColor: '#0A1A2F',
+        circleOpacity: ['*', 0.35, ['get', 'opacity']],
+      ),
+    );
     await map.addCircleLayer(
       'friends',
       'friends-dot',
       const CircleLayerProperties(
-        circleRadius: 8,
+        circleRadius: 13,
         circleColor: ['get', 'color'],
         circleOpacity: ['get', 'opacity'],
-        circleStrokeColor: '#0A1A2F',
-        circleStrokeWidth: 2.5,
+        circleStrokeColor: '#FFFFFF',
+        circleStrokeWidth: 3.5,
         circleStrokeOpacity: ['get', 'opacity'],
+      ),
+    );
+    await map.addSymbolLayer(
+      'friends',
+      'friends-initial',
+      const SymbolLayerProperties(
+        textField: ['get', 'initial'],
+        textFont: ['Noto Sans Medium'],
+        textSize: 15,
+        textColor: '#0A1A2F',
+        textOpacity: ['get', 'opacity'],
+        textAllowOverlap: true,
+        textIgnorePlacement: true,
       ),
     );
     await map.addSymbolLayer(
@@ -274,12 +299,12 @@ class _MapScreenState extends State<MapScreen> {
       const SymbolLayerProperties(
         textField: ['get', 'name'],
         textFont: ['Noto Sans Medium'],
-        textSize: 13,
-        textOffset: [0, 1.3],
+        textSize: 14,
+        textOffset: [0, 1.6],
         textAnchor: 'top',
         textColor: '#0A1A2F',
         textHaloColor: '#FFFFFF',
-        textHaloWidth: 1.6,
+        textHaloWidth: 2.2,
         textOpacity: ['get', 'opacity'],
         textAllowOverlap: true,
       ),

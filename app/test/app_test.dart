@@ -95,7 +95,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Skigebieden'), findsOneWidget);
-    expect(settings.profile, const Profile(name: 'Sanne', color: '#7DD3FC'));
+    expect(settings.profile, const Profile(name: 'Sanne', color: '#F97316'));
   });
 
   testWidgets('map tab without an area explains what to do', (tester) async {

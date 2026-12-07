@@ -34,9 +34,9 @@ void main() {
     // A profile is required before creating or joining.
     await expectLater(b.joinGroup('ABC234'), throwsA(isA<GroupException>()));
 
-    await a.saveProfile(const Profile(name: 'Leon', color: '#7DD3FC'));
-    await b.saveProfile(const Profile(name: 'Tim', color: '#3B82F6'));
-    await a.saveProfile(const Profile(name: 'Leon', color: '#22C55E')); // upsert
+    await a.saveProfile(const Profile(name: 'Leon', color: '#F97316'));
+    await b.saveProfile(const Profile(name: 'Tim', color: '#D946EF'));
+    await a.saveProfile(const Profile(name: 'Leon', color: '#84CC16')); // upsert
 
     final g = await a.createGroup(name: 'Flachau 2027', areaId: 'snow-space-salzburg', startsOn: DateTime(2027, 1, 30));
     expect(GroupCode.isValid(g.code), isTrue, reason: g.code);
@@ -48,7 +48,7 @@ void main() {
     await b.joinGroup(g.code); // joining twice is fine
 
     final members = await b.members(g.id);
-    expect({for (final m in members) m.name: m.color}, {'Leon': '#22C55E', 'Tim': '#3B82F6'});
+    expect({for (final m in members) m.name: m.color}, {'Leon': '#84CC16', 'Tim': '#D946EF'});
 
     // RLS: someone outside the group sees nothing.
     expect(await outsider.fetchGroup(g.id), isNull);
@@ -76,7 +76,7 @@ void main() {
       return;
     }
 
-    await a.saveProfile(const Profile(name: 'Leon', color: '#7DD3FC'));
+    await a.saveProfile(const Profile(name: 'Leon', color: '#F97316'));
     final newId = await a.ensureSignedIn();
     expect(newId, isNot(oldId));
     final g = await a.createGroup(name: 'Na reset', areaId: 'snow-space-salzburg');
@@ -88,8 +88,8 @@ void main() {
     final idA = await a.ensureSignedIn();
     final idB = await b.ensureSignedIn();
     await outsider.ensureSignedIn();
-    await a.saveProfile(const Profile(name: 'Leon', color: '#7DD3FC'));
-    await b.saveProfile(const Profile(name: 'Tim', color: '#3B82F6'));
+    await a.saveProfile(const Profile(name: 'Leon', color: '#F97316'));
+    await b.saveProfile(const Profile(name: 'Tim', color: '#D946EF'));
     await outsider.saveProfile(const Profile(name: 'Vreemde', color: '#FACC15'));
     final g = await a.createGroup(name: 'Live test', areaId: 'snow-space-salzburg');
     await b.joinGroup(g.code);
@@ -163,8 +163,8 @@ void main() {
     final idA = await a.ensureSignedIn();
     final idB = await b.ensureSignedIn();
     await outsider.ensureSignedIn();
-    await a.saveProfile(const Profile(name: 'Leon', color: '#7DD3FC'));
-    await b.saveProfile(const Profile(name: 'Tim', color: '#3B82F6'));
+    await a.saveProfile(const Profile(name: 'Leon', color: '#F97316'));
+    await b.saveProfile(const Profile(name: 'Tim', color: '#D946EF'));
     await outsider.saveProfile(const Profile(name: 'Vreemde', color: '#FACC15'));
     final g = await a.createGroup(name: 'Wedstrijd', areaId: 'snow-space-salzburg');
     await b.joinGroup(g.code);
@@ -219,8 +219,8 @@ void main() {
     await a.ensureSignedIn();
     await b.ensureSignedIn();
     await outsider.ensureSignedIn();
-    await a.saveProfile(const Profile(name: 'Leon', color: '#7DD3FC'));
-    await b.saveProfile(const Profile(name: 'Tim', color: '#3B82F6'));
+    await a.saveProfile(const Profile(name: 'Leon', color: '#F97316'));
+    await b.saveProfile(const Profile(name: 'Tim', color: '#D946EF'));
     await outsider.saveProfile(const Profile(name: 'Vreemde', color: '#FACC15'));
     final g = await a.createGroup(name: 'Afspreken', areaId: 'snow-space-salzburg');
     await b.joinGroup(g.code);

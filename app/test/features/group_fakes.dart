@@ -205,7 +205,7 @@ class FakeGroupBackend implements GroupBackend, LiveBackend {
   }
 }
 
-const leon = Profile(name: 'Leon', color: '#7DD3FC');
+const leon = Profile(name: 'Leon', color: '#F97316');
 
 /// A loaded controller; with [profile] the welcome screen is skipped.
 Future<GroupController> groupController({

@@ -22,24 +22,29 @@ class Profile {
 }
 
 /// Colors for friends on the map (docs/ONTWERP.md), given out by the group
-/// in order of joining; see [assignColor]. Your own dot is always the normal blue.
+/// in order of joining; see [assignColor]. Your own dot is always the normal
+/// blue, and pistes are blue, red and black: none of these colors is close.
 const profileColors = <(String hex, String label)>[
-  ('#7DD3FC', 'IJsblauw'),
-  ('#3B82F6', 'Blauw'),
-  ('#22C55E', 'Groen'),
-  ('#A855F7', 'Paars'),
-  ('#EC4899', 'Roze'),
+  ('#F97316', 'Oranje'),
+  ('#D946EF', 'Magenta'),
+  ('#84CC16', 'Limoen'),
   ('#FACC15', 'Geel'),
+  ('#14B8A6', 'Turquoise'),
+  ('#A855F7', 'Paars'),
 ];
+
+bool _isProfileColor(String hex) =>
+    profileColors.any((c) => c.$1.toUpperCase() == hex.toUpperCase());
 
 /// My color in a group: members who joined earlier keep theirs; I take the
 /// first one nobody before me has. [members] is in order of joining.
-/// Keeps [current] when it is still free; repeats colors after six members.
+/// Keeps [current] when it is still free and still in [profileColors] (an
+/// old color from an earlier palette is replaced); repeats after six members.
 String assignColor(List<GroupMember> members, String myId, String current) {
   final index = members.indexWhere((m) => m.userId == myId);
   if (index < 0) return current;
   final taken = {for (final m in members.take(index)) m.color.toUpperCase()};
-  if (!taken.contains(current.toUpperCase())) return current;
+  if (_isProfileColor(current) && !taken.contains(current.toUpperCase())) return current;
   for (final (hex, _) in profileColors) {
     if (!taken.contains(hex.toUpperCase())) return hex;
   }

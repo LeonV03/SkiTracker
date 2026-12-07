@@ -91,7 +91,7 @@ class SupabaseGroupBackend implements GroupBackend, LiveBackend {
             GroupMember(
               userId: r['user_id'] as String,
               name: (r['profiles'] as Map?)?['name'] as String? ?? '?',
-              color: (r['profiles'] as Map?)?['color'] as String? ?? '#7DD3FC',
+              color: (r['profiles'] as Map?)?['color'] as String? ?? profileColors.first.$1,
               sharing: r['sharing'] as bool? ?? true,
             ),
         ];

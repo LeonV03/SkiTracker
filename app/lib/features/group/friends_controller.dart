@@ -219,7 +219,7 @@ class FriendsController extends ChangeNotifier {
     final f = Friend(
       userId: p.userId,
       name: old?.name ?? '?',
-      color: old?.color ?? '#7DD3FC',
+      color: old?.color ?? profileColors.first.$1,
       lat: p.lat,
       lon: p.lon,
       status: p.status,
