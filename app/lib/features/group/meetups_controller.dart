@@ -49,7 +49,7 @@ class MeetupsController extends ChangeNotifier {
   /// The next one to show on the map and the group screen.
   Meetup? get next => meetups.firstOrNull;
 
-  bool get canCreate => group.group != null;
+  bool get canCreate => group.group != null && !group.isClosed;
 
   void setMapVisible(bool visible) {
     _mapVisible = visible;

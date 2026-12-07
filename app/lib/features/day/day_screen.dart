@@ -12,7 +12,7 @@ import '../../widgets/format.dart';
 typedef DayMapBuilder = Widget Function(BuildContext context, DayAnalysis analysis, int? selectedRun);
 
 /// "Vandaag": day totals, the map of your day, height profile, last runs.
-class DayScreen extends StatefulWidget {
+class DayScreen extends StatelessWidget {
   const DayScreen({super.key, required this.recorder, this.areaName, this.dayMap, this.onFullScreen});
 
   final Recorder recorder;
@@ -26,99 +26,128 @@ class DayScreen extends StatefulWidget {
   final void Function(int? run)? onFullScreen;
 
   @override
-  State<DayScreen> createState() => _DayScreenState();
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: recorder,
+      builder: (context, _) => SafeArea(
+        bottom: false,
+        child: DayView(
+          title: 'Vandaag',
+          subtitle: areaName?.call(recorder.areaId) ?? 'Nog geen opname',
+          analysis: recorder.analysis,
+          dayMap: dayMap,
+        ),
+      ),
+    );
+  }
 }
 
-class _DayScreenState extends State<DayScreen> {
+/// A day: totals, the map of the day, height profile and the runs. Used by
+/// "Vandaag" and by a day from the history.
+class DayView extends StatefulWidget {
+  const DayView({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.analysis,
+    this.dayMap,
+    this.leading,
+    this.emptyText = 'Start een opname op de kaart. Je runs en hoogtemeters verschijnen hier.',
+  });
+
+  final String title;
+  final String subtitle;
+  final DayAnalysis? analysis;
+  final DayMapBuilder? dayMap;
+
+  /// E.g. a back button in front of the title.
+  final Widget? leading;
+  final String emptyText;
+
+  @override
+  State<DayView> createState() => _DayViewState();
+}
+
+class _DayViewState extends State<DayView> {
   /// Run shown on the map (index in the runs), or null for the whole day.
   int? _selected;
-
-  Recorder get recorder => widget.recorder;
 
   void _select(int run) => setState(() => _selected = _selected == run ? null : run);
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: recorder,
-      builder: (context, _) {
-        final a = recorder.analysis;
-        final s = recorder.stats;
-        final name = widget.areaName?.call(recorder.areaId);
-        final dayMap = widget.dayMap;
-        if (a != null && _selected != null && _selected! >= a.runs.length) _selected = null;
-        return SafeArea(
-          bottom: false,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
-            children: [
-              Text('Vandaag',
+    final a = widget.analysis;
+    final s = a?.stats ?? DayStats.empty;
+    final dayMap = widget.dayMap;
+    if (a != null && _selected != null && _selected! >= a.runs.length) _selected = null;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+      children: [
+        Row(
+          children: [
+            if (widget.leading != null) ...[widget.leading!, const SizedBox(width: 4)],
+            Expanded(
+              child: Text(widget.title,
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 4),
-              Text(name ?? 'Nog geen opname',
-                  style: const TextStyle(fontSize: 14, color: AppColors.textSoft)),
-              const SizedBox(height: 16),
-              if (a == null || a.points.isEmpty)
-                const Text('Start een opname op de kaart. Je runs en hoogtemeters verschijnen hier.',
-                    style: TextStyle(color: AppColors.textSoft))
-              else ...[
-                // Rows of two tiles that size to their content (no squashing on narrow phones).
-                _StatRow(
-                  _Stat('Hoogtemeters omlaag', metres(s.verticalDownM)),
-                  _Stat('Topsnelheid', kmh(s.topSpeedKmh), accent: true),
-                ),
-                const SizedBox(height: 10),
-                _StatRow(_Stat('Afstand op piste', km(s.skiDistanceM)), _Stat('Runs', '${s.runs}')),
-                const SizedBox(height: 10),
-                _StatRow(
-                  _Stat('Tijd in de lift', hoursMinutes(s.liftTime)),
-                  _Stat('Tijd op de piste', hoursMinutes(s.skiTime)),
-                ),
-                if (dayMap != null) ...[
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: Text('JOUW DAG OP DE KAART',
-                            style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: 0.6,
-                                color: AppColors.textQuiet)),
-                      ),
-                      if (_selected != null)
-                        TextButton(
-                          onPressed: () => setState(() => _selected = null),
-                          child: const Text('Hele dag'),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(14),
-                    child: SizedBox(height: 300, child: dayMap(context, a, _selected)),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    _selected == null
-                        ? 'Gekleurd op snelheid: groen rustig, geel gemiddeld, paars snel. Tik op een run hieronder.'
-                        : 'Run ${_selected! + 1} op de kaart. Tik nog eens om de hele dag te zien.',
-                    style: const TextStyle(fontSize: 12, color: AppColors.textQuiet),
-                  ),
-                ],
-                const SizedBox(height: 16),
-                _Profile(analysis: a),
-                const SizedBox(height: 16),
-                const Text('LAATSTE RUNS',
-                    style: TextStyle(
-                        fontSize: 13, fontWeight: FontWeight.w600, letterSpacing: 0.6, color: AppColors.textQuiet)),
-                const SizedBox(height: 4),
-                ..._runs(a, s),
-              ],
-            ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(widget.subtitle, style: const TextStyle(fontSize: 14, color: AppColors.textSoft)),
+        const SizedBox(height: 16),
+        if (a == null || a.points.isEmpty)
+          Text(widget.emptyText, style: const TextStyle(color: AppColors.textSoft))
+        else ...[
+          // Rows of two tiles that size to their content (no squashing on narrow phones).
+          _StatRow(
+            _Stat('Hoogtemeters omlaag', metres(s.verticalDownM)),
+            _Stat('Topsnelheid', kmh(s.topSpeedKmh), accent: true),
           ),
-        );
-      },
+          const SizedBox(height: 10),
+          _StatRow(_Stat('Afstand op piste', km(s.skiDistanceM)), _Stat('Runs', '${s.runs}')),
+          const SizedBox(height: 10),
+          _StatRow(
+            _Stat('Tijd in de lift', hoursMinutes(s.liftTime)),
+            _Stat('Tijd op de piste', hoursMinutes(s.skiTime)),
+          ),
+          if (dayMap != null) ...[
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                const Expanded(
+                  child: Text('JOUW DAG OP DE KAART',
+                      style: TextStyle(
+                          fontSize: 13, fontWeight: FontWeight.w600, letterSpacing: 0.6, color: AppColors.textQuiet)),
+                ),
+                if (_selected != null)
+                  TextButton(
+                    onPressed: () => setState(() => _selected = null),
+                    child: const Text('Hele dag'),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: SizedBox(height: 300, child: dayMap(context, a, _selected)),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              _selected == null
+                  ? 'Gekleurd op snelheid: groen rustig, geel gemiddeld, paars snel. Tik op een run hieronder.'
+                  : 'Run ${_selected! + 1} op de kaart. Tik nog eens om de hele dag te zien.',
+              style: const TextStyle(fontSize: 12, color: AppColors.textQuiet),
+            ),
+          ],
+          const SizedBox(height: 16),
+          _Profile(analysis: a),
+          const SizedBox(height: 16),
+          const Text('RUNS',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, letterSpacing: 0.6, color: AppColors.textQuiet)),
+          const SizedBox(height: 4),
+          ..._runs(a, s),
+        ],
+      ],
     );
   }
 

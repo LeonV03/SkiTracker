@@ -213,6 +213,22 @@ class AppDatabase extends _$AppDatabase {
         }
       });
 
+  /// Every recording with its run totals, newest first (the history).
+  Future<List<RecordingSummary>> recordingSummaries() async {
+    final recs = await (select(recordings)..orderBy([(r) => OrderingTerm.desc(r.startedAtMs)])).get();
+    final all = await select(runs).get();
+    final byRec = <int, List<Run>>{};
+    for (final r in all) {
+      (byRec[r.recordingId] ??= []).add(r);
+    }
+    return [for (final rec in recs) RecordingSummary.of(rec, byRec[rec.id] ?? const [])];
+  }
+
+  Future<Recording?> recordingById(int id) =>
+      (select(recordings)..where((r) => r.id.equals(id))).getSingleOrNull();
+
+  Future<void> deleteRecording(int id) => (delete(recordings)..where((r) => r.id.equals(id))).go();
+
   Future<List<Run>> runsOf(int recordingId) => (select(runs)
         ..where((r) => r.recordingId.equals(recordingId))
         ..orderBy([(r) => OrderingTerm(expression: r.startedAtMs)]))
@@ -271,4 +287,32 @@ class AppDatabase extends _$AppDatabase {
   Future<void> keepFriends(String groupId, Set<String> userIds) => (delete(friendsCache)
         ..where((f) => f.groupId.equals(groupId).not() | f.userId.isNotIn(userIds)))
       .go();
+}
+
+
+/// One recorded day in the history list.
+class RecordingSummary {
+  const RecordingSummary({
+    required this.recording,
+    required this.runs,
+    required this.distanceM,
+    required this.verticalM,
+    required this.topSpeedKmh,
+  });
+
+  factory RecordingSummary.of(Recording rec, List<Run> runs) => RecordingSummary(
+        recording: rec,
+        runs: runs.length,
+        distanceM: runs.fold(0.0, (t, r) => t + r.distanceM),
+        verticalM: runs.fold(0.0, (t, r) => t + r.verticalM),
+        topSpeedKmh: runs.fold(0.0, (t, r) => r.topSpeedKmh > t ? r.topSpeedKmh : t),
+      );
+
+  final Recording recording;
+  final int runs;
+  final double distanceM;
+  final double verticalM;
+  final double topSpeedKmh;
+
+  DateTime get start => DateTime.fromMillisecondsSinceEpoch(recording.startedAtMs);
 }

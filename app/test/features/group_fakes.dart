@@ -52,7 +52,9 @@ class FakeGroupBackend implements GroupBackend, LiveBackend {
   Future<Group> createGroup({required String name, required String areaId, DateTime? startsOn, DateTime? endsOn}) async {
     _check();
     _needProfile();
-    final g = Group(id: 'g${_next++}', code: 'K7Q4ZM', name: name, areaId: areaId, startsOn: startsOn, endsOn: endsOn);
+    final g = Group(
+        id: 'g${_next++}', code: 'K7Q4ZM', name: name, areaId: areaId, startsOn: startsOn, endsOn: endsOn,
+        createdBy: uid, createdAt: DateTime.utc(2027, 1, 15, 7));
     groups[g.id] = g;
     memberships[g.id] = {uid};
     return g;
@@ -87,6 +89,32 @@ class FakeGroupBackend implements GroupBackend, LiveBackend {
   Future<void> leaveGroup(String groupId) async {
     _check();
     memberships[groupId]?.remove(uid);
+  }
+
+  @override
+  Future<Group> closeGroup(String groupId) async {
+    _check();
+    final g = groups[groupId]!;
+    if (g.createdBy != uid) throw const GroupException('Alleen wie de groep maakte kan de vakantie afsluiten.');
+    final closed = Group(
+        id: g.id, code: g.code, name: g.name, areaId: g.areaId, startsOn: g.startsOn, endsOn: g.endsOn,
+        createdBy: g.createdBy, createdAt: g.createdAt, closedAt: DateTime.utc(2027, 1, 22, 17));
+    groups[groupId] = closed;
+    return closed;
+  }
+
+  @override
+  Future<List<Group>> myGroups() async {
+    _check();
+    return [for (final g in groups.values) if (memberships[g.id]?.contains(uid) ?? false) g].reversed.toList();
+  }
+
+  List<ReportRow> reportRows = const [];
+
+  @override
+  Future<List<ReportRow>> groupReport(String groupId) async {
+    _check();
+    return reportRows;
   }
 
   // ── LiveBackend ──
@@ -194,11 +222,8 @@ class FakeGroupBackend implements GroupBackend, LiveBackend {
     _live();
     final m = serverMeetups[meetupId];
     if (m == null) throw const GroupException('Afspreekpunt bestaat niet.');
-    serverMeetups[meetupId] = m.withSeen(fakeUserId);
+    serverMeetups[meetupId] = m.withSeen(uid);
   }
-
-  /// The id this fake signs in as.
-  String fakeUserId = 'me';
 
   @override
   Future<Unsubscribe> watchMeetups(String groupId, void Function() onChange) async {

@@ -103,6 +103,25 @@ class SupabaseGroupBackend implements GroupBackend, LiveBackend {
         await _client.from('group_members').delete().eq('group_id', groupId).eq('user_id', _uid);
       });
 
+  @override
+  Future<Group> closeGroup(String groupId) => _guard(() async {
+        final row = await _client.rpc('close_group', params: {'p_group': groupId});
+        return Group.fromJson(_single(row));
+      });
+
+  @override
+  Future<List<Group>> myGroups() => _guard(() async {
+        // RLS: only groups I am a member of.
+        final rows = await _client.from('groups').select().order('created_at', ascending: false);
+        return [for (final r in rows) Group.fromJson(r)];
+      });
+
+  @override
+  Future<List<ReportRow>> groupReport(String groupId) => _guard(() async {
+        final rows = await _client.rpc('group_report', params: {'p_group': groupId});
+        return [for (final r in rows as List) ReportRow.fromJson(r as Map<String, dynamic>)];
+      });
+
   // ── LiveBackend ────────────────────────────────────────────
 
   @override
@@ -290,6 +309,8 @@ class SupabaseGroupBackend implements GroupBackend, LiveBackend {
 
   static String _postgresMessage(String message) {
     if (message.contains('groep niet gevonden')) return 'Geen groep gevonden met deze code.';
+    if (message.contains('groep is afgesloten')) return 'Deze vakantie is al afgesloten. Vraag om een nieuwe code.';
+    if (message.contains('alleen de maker')) return 'Alleen wie de groep maakte kan de vakantie afsluiten.';
     if (message.contains('maak eerst een profiel aan')) return GroupException.noProfile.message;
     if (message.contains('niet ingelogd')) return 'Nog niet aangemeld. Probeer het opnieuw.';
     return 'Er ging iets mis op de server. Probeer het opnieuw.';

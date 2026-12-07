@@ -59,6 +59,9 @@ class Group {
     required this.areaId,
     this.startsOn,
     this.endsOn,
+    this.createdBy,
+    this.createdAt,
+    this.closedAt,
   });
 
   final String id;
@@ -67,6 +70,15 @@ class Group {
   final String areaId;
   final DateTime? startsOn;
   final DateTime? endsOn;
+
+  /// Who made the group: only they can close it.
+  final String? createdBy;
+  final DateTime? createdAt;
+
+  /// Set when the vacation was closed: read-only, in the history, with a report.
+  final DateTime? closedAt;
+
+  bool get isClosed => closedAt != null;
 
   static const maxNameLength = 40;
 
@@ -78,6 +90,9 @@ class Group {
         areaId: json['area_id'] as String,
         startsOn: _date(json['starts_on']),
         endsOn: _date(json['ends_on']),
+        createdBy: json['created_by'] as String?,
+        createdAt: _date(json['created_at']),
+        closedAt: _date(json['closed_at']),
       );
 
   Map<String, dynamic> toJson() => {
@@ -87,7 +102,22 @@ class Group {
         'area_id': areaId,
         'starts_on': _dateString(startsOn),
         'ends_on': _dateString(endsOn),
+        if (createdBy != null) 'created_by': createdBy,
+        if (createdAt != null) 'created_at': createdAt!.toUtc().toIso8601String(),
+        if (closedAt != null) 'closed_at': closedAt!.toUtc().toIso8601String(),
       };
+
+  /// The period of the vacation, as the server's `group_period`: the group's
+  /// dates, else from the day it was made until it was closed (or [now]).
+  (DateTime from, DateTime to) period(DateTime now) {
+    final made = createdAt?.toLocal();
+    final from = startsOn ?? (made == null ? DateTime.utc(2000) : DateTime(made.year, made.month, made.day));
+    final local = now.toLocal();
+    final to = endsOn != null
+        ? DateTime(endsOn!.year, endsOn!.month, endsOn!.day + 1)
+        : closedAt ?? DateTime(local.year, local.month, local.day + 1);
+    return (from, to);
+  }
 
   static DateTime? _date(Object? v) => v is String ? DateTime.tryParse(v) : null;
 
@@ -151,4 +181,59 @@ class GroupException implements Exception {
 
   @override
   String toString() => message;
+}
+
+/// One member in the vacation report (the `group_report` function).
+class ReportRow {
+  const ReportRow({
+    required this.userId,
+    required this.name,
+    required this.color,
+    required this.distanceKm,
+    required this.verticalM,
+    required this.runs,
+    required this.topSpeedKmh,
+    required this.days,
+    this.firstStartMin,
+    required this.longestRunM,
+  });
+
+  factory ReportRow.fromJson(Map<String, dynamic> j) => ReportRow(
+        userId: j['user_id'] as String,
+        name: j['name'] as String? ?? '?',
+        color: j['color'] as String? ?? profileColors.first.$1,
+        distanceKm: (j['distance_km'] as num?)?.toDouble() ?? 0,
+        verticalM: (j['vertical_m'] as num?)?.toDouble() ?? 0,
+        runs: (j['runs'] as num?)?.toInt() ?? 0,
+        topSpeedKmh: (j['top_speed_kmh'] as num?)?.toDouble() ?? 0,
+        days: (j['days'] as num?)?.toInt() ?? 0,
+        firstStartMin: (j['first_start_min'] as num?)?.toInt(),
+        longestRunM: (j['longest_run_m'] as num?)?.toDouble() ?? 0,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'user_id': userId,
+        'name': name,
+        'color': color,
+        'distance_km': distanceKm,
+        'vertical_m': verticalM,
+        'runs': runs,
+        'top_speed_kmh': topSpeedKmh,
+        'days': days,
+        'first_start_min': firstStartMin,
+        'longest_run_m': longestRunM,
+      };
+
+  final String userId;
+  final String name;
+  final String color;
+  final double distanceKm;
+  final double verticalM;
+  final int runs;
+  final double topSpeedKmh;
+  final int days;
+
+  /// Earliest first run of a day, in minutes after midnight (Austrian time).
+  final int? firstStartMin;
+  final double longestRunM;
 }

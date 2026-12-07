@@ -1,6 +1,8 @@
 ﻿import 'package:material_ui/material_ui.dart';
 
 import '../../config/app_colors.dart';
+import '../../data/local/database.dart';
+import '../../data/remote/group_models.dart';
 import '../../tracking/recorder.dart';
 import '../../widgets/app_nav_bar.dart';
 import '../areas/areas_controller.dart';
@@ -13,6 +15,9 @@ import '../group/leaderboard_controller.dart';
 import '../group/meetups_controller.dart';
 import '../group/group_screen.dart';
 import '../group/piste_competitions_view.dart';
+import '../history/history_day_screen.dart';
+import '../history/history_screen.dart';
+import '../history/vacation_report_screen.dart';
 import '../map/map_screen.dart';
 import '../map/meetup_sheet.dart' show MeetupSeenBanner;
 import '../map/piste_map.dart';
@@ -133,6 +138,23 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     };
   }
 
+  void _openReport(Group g) => Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => VacationReportScreen(group: g, controller: widget.group, live: widget.leaderboard?.backend),
+      ));
+
+  void _openHistoryDay(Recording rec, List<AreaState> ready) {
+    final area = ready.where((a) => a.id == rec.areaId).firstOrNull?.installed;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => HistoryDayScreen(
+        db: widget.recorder.db,
+        recording: rec,
+        areaName: _areaName(rec.areaId) ?? rec.areaId,
+        area: widget.mapBuilder == null ? area : null,
+        repository: widget.areas.repository,
+      ),
+    ));
+  }
+
   /// A new meetup of someone else stays on top of every tab until "Gezien".
   Widget _withSeenBanner(Widget page) {
     final c = widget.meetups;
@@ -217,11 +239,19 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 meetups: widget.meetups,
                 onShowMeetup: () => setState(() => _tab = AppTab.map),
                 pisteMap: _pisteMap(ready),
+                onOpenReport: _openReport,
                 onRefresh: () async {
                   await widget.onSync?.call();
                   await widget.friends?.refresh();
                   await widget.meetups?.refresh();
                 },
+              ),
+            AppTab.history => HistoryScreen(
+                db: widget.recorder.db,
+                group: widget.group,
+                areaName: _areaName,
+                onOpenDay: (rec) => _openHistoryDay(rec, ready),
+                onOpenGroup: _openReport,
               ),
             AppTab.areas => AreasScreen(
                 controller: widget.areas,

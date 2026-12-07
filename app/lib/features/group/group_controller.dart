@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 
 import '../../data/local/settings_store.dart';
@@ -35,6 +37,11 @@ class GroupController extends ChangeNotifier {
   String? error;
 
   bool get hasBackend => backend != null;
+
+  /// Only who made the group may close the vacation.
+  bool get isOwner => group?.createdBy != null && group!.createdBy == userId;
+
+  bool get isClosed => group?.isClosed ?? false;
   bool get needsProfile => loaded && profile == null;
 
   Future<void> load() async {
@@ -133,6 +140,81 @@ class GroupController extends ChangeNotifier {
         await backend!.leaveGroup(g.id);
         await _setGroup(null);
       });
+
+  /// "Vakantie afsluiten": read-only for everyone, report in the history.
+  Future<bool> closeGroup() => _run(() async {
+        final g = group;
+        if (g == null) return;
+        final closed = await backend!.closeGroup(g.id);
+        await _setGroup(closed);
+        await _rememberInHistory(closed);
+      });
+
+  /// After a closed vacation: free the group tab for a new group. Membership
+  /// stays on the server, so the old group stays in the history.
+  Future<void> startNew() async {
+    final g = group;
+    if (g != null) await _rememberInHistory(g);
+    await _setGroup(null);
+    notifyListeners();
+  }
+
+  static const _historyKey = 'groups';
+
+  /// My groups, newest first. From the server when there is signal, else the
+  /// last list kept on the phone.
+  Future<List<Group>> history() async {
+    final b = backend;
+    if (b != null && profile != null) {
+      try {
+        userId ??= await b.ensureSignedIn();
+        final list = await b.myGroups();
+        await settings.writeCache(_historyKey, jsonEncode([for (final g in list) g.toJson()]));
+        return list;
+      } on GroupException {
+        // Offline: the kept list.
+      }
+    }
+    return _cachedHistory();
+  }
+
+  Future<List<Group>> _cachedHistory() async {
+    final raw = await settings.readCache(_historyKey);
+    if (raw == null) return [?group];
+    try {
+      return [for (final j in jsonDecode(raw) as List) Group.fromJson(j as Map<String, dynamic>)];
+    } catch (_) {
+      return [?group];
+    }
+  }
+
+  Future<void> _rememberInHistory(Group g) async {
+    final list = await _cachedHistory();
+    final merged = [g, for (final x in list) if (x.id != g.id) x];
+    await settings.writeCache(_historyKey, jsonEncode([for (final x in merged) x.toJson()]));
+  }
+
+  /// The vacation report rows; kept on the phone per group for offline.
+  Future<List<ReportRow>?> report(String groupId) async {
+    final key = 'report_$groupId';
+    final b = backend;
+    if (b != null) {
+      try {
+        final rows = await b.groupReport(groupId);
+        await settings.writeCache(key, jsonEncode([for (final r in rows) r.toJson()]));
+        return rows;
+      } on GroupException {
+        // Offline: below.
+      }
+    }
+    final raw = await settings.readCache(key);
+    if (raw == null) return null;
+    try {
+      return [for (final j in jsonDecode(raw) as List) ReportRow.fromJson(j as Map<String, dynamic>)];
+    } catch (_) {
+      return null;
+    }
+  }
 
   Future<void> setSharing(bool on) async {
     if (on == sharing) return;

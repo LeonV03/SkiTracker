@@ -61,6 +61,10 @@ Een gratis project gaat in slaapstand als het een week weinig gebruikt wordt. De
 | `join_group(code)` | Wordt lid met een code (spaties en kleine letters mogen) |
 | `leaderboard(group_id, from, to)` | Topsnelheid, km, hoogtemeters en runs per lid |
 | `piste_ranking(group_id, from, to)` | Per piste de beste tijd van elk lid (piste-wedstrijden) |
+| `close_group(group_id)` | Vakantie afsluiten: alleen de maker. Zet `closed_at`, zet delen uit en wist live posities. Daarna kan niemand meer lid worden en kunnen er geen afspreekpunten bij |
+| `group_report(group_id)` | Vakantierapport per lid over de periode van de groep: km, hoogtemeters, runs, topsnelheid, dagen, vroegste start, langste run |
+
+De periode van een groep (`group_period`): de datums van de groep, anders vanaf de dag dat hij gemaakt is tot het afsluiten (of nu). Dagen en starttijden in Oostenrijkse tijd.
 
 Codes gebruiken geen tekens die op elkaar lijken (geen 0/O, 1/I/L).
 

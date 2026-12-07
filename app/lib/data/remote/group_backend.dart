@@ -25,4 +25,13 @@ abstract interface class GroupBackend {
   Future<List<GroupMember>> members(String groupId);
 
   Future<void> leaveGroup(String groupId);
+
+  /// Only for who made the group. Returns the closed group.
+  Future<Group> closeGroup(String groupId);
+
+  /// All groups I am (still) a member of, newest first: the group history.
+  Future<List<Group>> myGroups();
+
+  /// Per member: totals over the group's period, for the vacation report.
+  Future<List<ReportRow>> groupReport(String groupId);
 }

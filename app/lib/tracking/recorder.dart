@@ -315,6 +315,10 @@ class Recorder extends ChangeNotifier {
   }
 }
 
+/// Analyses stored points again (a day from the history), off the UI thread.
+Future<DayAnalysis> analyseTrack(AreaGeo geo, List<TrackPoint> points) async =>
+    (await compute(_analyse, (geo, points))).$1;
+
 (DayAnalysis, List<List<PisteEffort>>) _analyse((AreaGeo, List<TrackPoint>) input) {
   final day = DayAnalyzer(input.$1).analyze(input.$2);
   return (day, pisteEffortsPerRun(day, input.$1));

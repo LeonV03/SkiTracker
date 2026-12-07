@@ -46,6 +46,7 @@ class GroupScreen extends StatefulWidget {
     this.onRefresh,
     this.meetups,
     this.onShowMeetup,
+    this.onOpenReport,
     this.pisteMap,
   });
 
@@ -56,6 +57,9 @@ class GroupScreen extends StatefulWidget {
 
   /// Switches to the map (to see or plan a meetup).
   final VoidCallback? onShowMeetup;
+
+  /// Opens the vacation report (or the interim standings) of a group.
+  final void Function(Group group)? onOpenReport;
 
   final GroupController controller;
 
@@ -162,7 +166,25 @@ class _GroupScreenState extends State<GroupScreen> {
         const SizedBox(height: 16),
         _Notice(controller.error!, isError: true),
       ],
-      if (widget.meetups != null) ...[
+      if (group.isClosed) ...[
+        const SizedBox(height: 16),
+        _ClosedCard(
+          group: group,
+          onReport: widget.onOpenReport == null ? null : () => widget.onOpenReport!(group),
+          onNew: controller.startNew,
+        ),
+      ] else if (widget.onOpenReport != null) ...[
+        const SizedBox(height: 12),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () => widget.onOpenReport!(group),
+            icon: const Icon(Icons.emoji_events_outlined),
+            label: const Text('Tussenstand en prijzen'),
+          ),
+        ),
+      ],
+      if (widget.meetups != null && !group.isClosed) ...[
         const SizedBox(height: 16),
         _MeetupsCard(controller: widget.meetups!, onShowMap: widget.onShowMeetup),
       ],
@@ -180,11 +202,27 @@ class _GroupScreenState extends State<GroupScreen> {
           ),
         for (final m in controller.members) _MemberRow(member: m, isMe: m.userId == controller.userId),
       ],
-      const SizedBox(height: 16),
-      _SharingSwitch(controller: controller),
-      // The code is needed once, to invite: at the bottom.
-      const SizedBox(height: 20),
-      _CodeCard(group: group, onShare: () => _share(context, group)),
+      if (!group.isClosed) ...[
+        const SizedBox(height: 16),
+        _SharingSwitch(controller: controller),
+        // The code is needed once, to invite: at the bottom.
+        const SizedBox(height: 20),
+        _CodeCard(group: group, onShare: () => _share(context, group)),
+      ],
+      if (controller.isOwner && !group.isClosed) ...[
+        const SizedBox(height: 20),
+        OutlinedButton.icon(
+          key: const Key('close-vacation'),
+          onPressed: controller.busy ? null : () => _confirmClose(context, group),
+          icon: const Icon(Icons.flag_outlined),
+          label: const Text('Vakantie afsluiten'),
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(AppTheme.largeTapTarget),
+            foregroundColor: const Color(0xFFF5B301),
+            side: const BorderSide(color: Color(0xFFF5B301)),
+          ),
+        ),
+      ],
       const SizedBox(height: 24),
       _ProfileButton(controller: controller),
       const SizedBox(height: 8),
@@ -207,6 +245,26 @@ class _GroupScreenState extends State<GroupScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('WhatsApp niet gevonden. De uitnodiging staat op je klembord.')),
       );
+    }
+  }
+
+  Future<void> _confirmClose(BuildContext context, Group group) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('"${group.name}" afsluiten?'),
+        content: const Text(
+            'Iedereen krijgt het vakantierapport met het leaderboard en de prijzen. Live volgen stopt en er kan '
+            'niemand meer bij. Dit kun je niet terugdraaien.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Annuleren')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Afsluiten')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    if (await controller.closeGroup() && context.mounted) {
+      widget.onOpenReport?.call(controller.group ?? group);
     }
   }
 
@@ -719,6 +777,54 @@ class _ProfileButton extends StatelessWidget {
                 decoration: BoxDecoration(color: colorFromHex(p.color), shape: BoxShape.circle),
               ),
         label: Text(p == null ? 'Naam' : '${p.name} · naam wijzigen'),
+      ),
+    );
+  }
+}
+
+/// A closed vacation: the report, and a way to start a new group.
+class _ClosedCard extends StatelessWidget {
+  const _ClosedCard({required this.group, required this.onReport, required this.onNew});
+
+  final Group group;
+  final VoidCallback? onReport;
+  final Future<void> Function() onNew;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFF5B301), width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Row(children: [
+            Icon(Icons.emoji_events, color: Color(0xFFF5B301), size: 28),
+            SizedBox(width: 10),
+            Expanded(
+              child: Text('Vakantie afgesloten',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.text)),
+            ),
+          ]),
+          const SizedBox(height: 6),
+          const Text('Het rapport met het leaderboard en de prijzen staat ook altijd onder Geschiedenis.',
+              style: TextStyle(fontSize: 14, color: AppColors.textSoft)),
+          const SizedBox(height: 12),
+          if (onReport != null)
+            FilledButton.icon(
+              key: const Key('open-report'),
+              onPressed: onReport,
+              icon: const Icon(Icons.emoji_events),
+              label: const Text('Bekijk het vakantierapport'),
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            ),
+          const SizedBox(height: 8),
+          TextButton(onPressed: onNew, child: const Text('Nieuwe groep maken of lid worden')),
+        ],
       ),
     );
   }

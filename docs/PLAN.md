@@ -65,7 +65,11 @@ Gebruik ze in deze volgorde. Laat Claude Code bij elke opdracht eerst een plan m
 **Fase 6**
 - [x] Kaart: legenda, eigen kompas in de knoppenkolom. Het spoor (gekleurd op snelheid, liften gestippeld) staat alleen op de dagkaart in het tabblad Vandaag, niet op de live kaart.
 - [x] Piste-wedstrijden: snelste volledige afdaling per piste in de groep, als tabje "Pistes" in het leaderboard, met kaartje van de piste.
-- [x] Afspreekpunten: plek en tijd op de kaart, ook offline te maken.
+- [x] Afspreekpunten: plek en tijd op de kaart, ook offline te maken. Iedereen tikt **Gezien**; oranje balk tot je dat doet, ✓-lijst per lid.
+- [x] Noodnummers (SOS-knop): 144 pistenredding, 140, 112, en liftpersoneel en kassa. Bellen alleen via de telefoonknop.
+- [x] Pistenummers op de kaart en bij de runs ("24b Kammabfahrt"), duidelijke hutnamen.
+- [x] Geschiedenis (vijfde tabblad): je eigen dagen (offline, met dagkaart) en je groepen met rapport.
+- [x] Vakantie afsluiten (alleen de maker) en vakantierapport: podium, totalen, leuke vergelijkingen, prijzen (Snelheidsduivel, Kilometervreter, Hoogtemeterkoning, Runmachine, Lange adem, Pistekoning, Vroege vogel, Doorzetter), delen als afbeelding.
 
 ## Open vragen
 

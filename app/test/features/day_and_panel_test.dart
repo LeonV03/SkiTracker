@@ -50,7 +50,7 @@ void main() {
     expect(find.text('13'), findsOneWidget);
     expect(find.text('Hoogtemeters omlaag'), findsOneWidget);
     expect(find.textContaining('pauze in een hut'), findsOneWidget);
-    expect(find.text('LAATSTE RUNS'), findsOneWidget);
+    expect(find.text('RUNS'), findsOneWidget);
     expect(find.textContaining('Run 13'), findsOneWidget);
     // No downloaded area here: no map on the screen.
     expect(find.text('JOUW DAG OP DE KAART'), findsNothing);

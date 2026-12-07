@@ -274,6 +274,59 @@ void main() {
     await stop();
   }, skip: skip, timeout: const Timeout(Duration(minutes: 1)));
 
+  test('closing a vacation: only the maker, report, history, no more joining', () async {
+    final a = phone(), b = phone(), outsider = phone();
+    final idA = await a.ensureSignedIn(), idB = await b.ensureSignedIn();
+    await outsider.ensureSignedIn();
+    await a.saveProfile(const Profile(name: 'Leon', color: '#F97316'));
+    await b.saveProfile(const Profile(name: 'Tim', color: '#D946EF'));
+    await outsider.saveProfile(const Profile(name: 'Vreemde', color: '#FACC15'));
+    final g = await a.createGroup(name: 'Afsluiten', areaId: 'snow-space-salzburg');
+    expect(g.createdBy, idA);
+    await b.joinGroup(g.code);
+
+    final now = DateTime.now().toUtc();
+    Map<String, dynamic> run(String id, double distance, double top, int minutesAgo) => {
+          'client_id': id,
+          'started_at': now.subtract(Duration(minutes: minutesAgo)).toIso8601String(),
+          'ended_at': now.subtract(Duration(minutes: minutesAgo - 4)).toIso8601String(),
+          'piste_name': '24b Kammabfahrt',
+          'difficulty': 'intermediate',
+          'distance_m': distance,
+          'vertical_m': 300.0,
+          'top_speed_kmh': top,
+        };
+    await a.upsertRuns([run('c1', 1200, 70, 30), run('c2', 2500, 65, 20)]);
+    await b.upsertRuns([run('c3', 900, 88, 25)]);
+
+    // Only the maker.
+    await expectLater(b.closeGroup(g.id), throwsA(isA<GroupException>()));
+    final closed = await a.closeGroup(g.id);
+    expect(closed.isClosed, isTrue);
+    expect((await a.closeGroup(g.id)).isClosed, isTrue, reason: 'twice is fine');
+
+    final report = {for (final r in await b.groupReport(g.id)) r.userId: r};
+    expect(report[idA]!.runs, 2);
+    expect(report[idA]!.distanceKm, closeTo(3.7, 0.001));
+    expect(report[idA]!.longestRunM, closeTo(2500, 0.1));
+    expect(report[idA]!.days, 1);
+    expect(report[idA]!.firstStartMin, isNotNull);
+    expect(report[idB]!.topSpeedKmh, closeTo(88, 0.01));
+    expect(await outsider.groupReport(g.id), isEmpty, reason: 'RLS');
+
+    expect((await b.myGroups()).map((x) => x.id), contains(g.id));
+    expect((await outsider.myGroups()).map((x) => x.id), isNot(contains(g.id)));
+
+    // Closed: nobody new, no new meetups.
+    await expectLater(outsider.joinGroup(g.code), throwsA(isA<GroupException>()));
+    await expectLater(
+      b.upsertMeetup(Meetup(
+          id: 'c1c1c1c1-3c55-4a5e-9a51-${now.millisecondsSinceEpoch.toString().padLeft(12, '0').substring(0, 12)}',
+          groupId: g.id, lat: 47.3, lon: 13.4, place: 'Te laat', meetAt: now.add(const Duration(hours: 1)))),
+      throwsA(isA<GroupException>()),
+    );
+  }, skip: skip, timeout: const Timeout(Duration(minutes: 1)));
+
   test('no server: a Dutch offline message, no crash', () async {
     final dead = SupabaseGroupBackend(SupabaseClient('http://127.0.0.1:9', 'key'));
     await expectLater(

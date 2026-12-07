@@ -77,7 +77,7 @@ class LiveSharer {
     final g = group.group;
     final uid = group.userId;
     final p = recorder.lastPoint;
-    if (_sending || g == null || uid == null || p == null || !group.sharing) return false;
+    if (_sending || g == null || g.isClosed || uid == null || p == null || !group.sharing) return false;
     if (recorder.state != RecorderState.recording) return false;
 
     final now = _now();

@@ -28,6 +28,10 @@ abstract interface class SettingsStore {
   /// Meetups of a group as last seen (and made offline), raw JSON list.
   Future<String?> readMeetups(String groupId);
   Future<void> writeMeetups(String groupId, String json);
+
+  /// My groups and vacation reports, kept for offline (JSON).
+  Future<String?> readCache(String key);
+  Future<void> writeCache(String key, String json);
 }
 
 class PrefsSettingsStore implements SettingsStore {
@@ -75,6 +79,12 @@ class PrefsSettingsStore implements SettingsStore {
 
   @override
   Future<void> writeMeetups(String groupId, String json) => _prefs.setString('meetups_$groupId', json);
+
+  @override
+  Future<String?> readCache(String key) => _prefs.getString('cache_$key');
+
+  @override
+  Future<void> writeCache(String key, String json) => _prefs.setString('cache_$key', json);
 
   static const _sharingKey = 'sharing';
 
@@ -136,4 +146,12 @@ class MemorySettingsStore implements SettingsStore {
 
   @override
   Future<void> writeMeetups(String groupId, String json) async => meetups[groupId] = json;
+
+  final Map<String, String> cache = {};
+
+  @override
+  Future<String?> readCache(String key) async => cache[key];
+
+  @override
+  Future<void> writeCache(String key, String json) async => cache[key] = json;
 }

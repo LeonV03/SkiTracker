@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../config/app_colors.dart';
 
-enum AppTab { map, day, group, areas }
+enum AppTab { map, day, group, history, areas }
 
 /// Bottom menu from the design: Kaart, Dag, Groep, Gebieden. 72 px, glove-friendly.
 class AppNavBar extends StatelessWidget {
@@ -15,6 +15,7 @@ class AppNavBar extends StatelessWidget {
     (AppTab.map, Icons.map_outlined, 'Kaart'),
     (AppTab.day, Icons.bar_chart, 'Dag'),
     (AppTab.group, Icons.group_outlined, 'Groep'),
+    (AppTab.history, Icons.history, 'Geschiedenis'),
     (AppTab.areas, Icons.download_outlined, 'Gebieden'),
   ];
 
@@ -49,8 +50,11 @@ class AppNavBar extends StatelessWidget {
                           const SizedBox(height: 4),
                           Text(
                             label,
+                            maxLines: 1,
+                            overflow: TextOverflow.visible,
+                            softWrap: false,
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 11.5,
                               fontWeight: tab == current ? FontWeight.w700 : FontWeight.w600,
                               color: tab == current ? AppColors.accent : AppColors.textQuiet,
                             ),

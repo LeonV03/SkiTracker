@@ -42,12 +42,7 @@ enum LeaderboardMetric {
   final today = DateTime(local.year, local.month, local.day);
   return switch (period) {
     LeaderboardPeriod.today => (today, today.add(const Duration(days: 1))),
-    LeaderboardPeriod.trip => (
-        group.startsOn ?? DateTime.utc(2000),
-        group.endsOn == null
-            ? today.add(const Duration(days: 1))
-            : DateTime(group.endsOn!.year, group.endsOn!.month, group.endsOn!.day + 1),
-      ),
+    LeaderboardPeriod.trip => group.period(now),
   };
 }
 

@@ -1,0 +1,199 @@
+import 'package:drift/drift.dart' show Value;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:skitracker/data/local/database.dart';
+import 'package:skitracker/data/local/settings_store.dart';
+import 'package:skitracker/data/remote/group_models.dart';
+import 'package:skitracker/data/remote/live_models.dart';
+import 'package:skitracker/features/history/history_screen.dart';
+import 'package:skitracker/features/history/vacation_report.dart';
+import 'package:skitracker/features/history/vacation_report_screen.dart';
+
+import 'group_fakes.dart';
+
+ReportRow row(String id, String name,
+        {double km = 0, double up = 0, int runs = 0, double top = 0, int days = 0, int? first, double longest = 0}) =>
+    ReportRow(
+        userId: id, name: name, color: '#F97316', distanceKm: km, verticalM: up, runs: runs, topSpeedKmh: top,
+        days: days, firstStartMin: first, longestRunM: longest);
+
+PisteRankRow piste(String pisteId, String userId, double seconds) => PisteRankRow(
+    pisteId: pisteId, pisteName: pisteId, pisteClass: 'red', lengthM: 1000, userId: userId, name: userId,
+    color: '#F97316', bestSeconds: seconds, attempts: 1);
+
+void main() {
+  group('vacation report', () {
+    final rows = [
+      row('tim', 'Tim', km: 120, up: 21000, runs: 80, top: 92, days: 6, first: 8 * 60 + 31, longest: 4200),
+      row('me', 'Leon', km: 150, up: 19000, runs: 95, top: 81, days: 6, first: 9 * 60, longest: 3900),
+      row('sam', 'Sam', km: 60, up: 9000, runs: 40, top: 70, days: 4, first: 8 * 60 + 2, longest: 2500),
+      row('ian', 'Ian'),
+    ];
+
+    test('ranking, podium and totals', () {
+      final r = VacationReport(rows);
+      expect(r.members.map((m) => m.name), ['Leon', 'Tim', 'Sam', 'Ian']);
+      expect(r.podium.map((m) => m.name), ['Leon', 'Tim', 'Sam']);
+      expect(r.totalKm, 330);
+      expect(r.totalVerticalM, 49000);
+      expect(r.totalRuns, 215);
+      expect(r.days, 6);
+    });
+
+    test('awards: one winner each, only with something to win', () {
+      final r = VacationReport(rows, pistes: [
+        piste('p1', 'tim', 60), piste('p1', 'me', 65),
+        piste('p2', 'tim', 90), piste('p2', 'sam', 80),
+        piste('p3', 'tim', 40),
+      ]);
+      final byTitle = {for (final a in r.awards) a.title: a};
+      expect(byTitle['Snelheidsduivel']!.winner.name, 'Tim');
+      expect(byTitle['Snelheidsduivel']!.value, '92 km/u');
+      expect(byTitle['Kilometervreter']!.winner.name, 'Leon');
+      expect(byTitle['Hoogtemeterkoning']!.winner.name, 'Tim');
+      expect(byTitle['Runmachine']!.winner.name, 'Leon');
+      expect(byTitle['Lange adem']!.winner.name, 'Tim');
+      expect(byTitle['Vroege vogel']!.winner.name, 'Sam');
+      expect(byTitle['Vroege vogel']!.value, '08:02');
+      expect(byTitle['Pistekoning']!.winner.name, 'Tim');
+      expect(byTitle['Pistekoning']!.value, '2 pistes');
+      expect(byTitle['Doorzetter']!.winner.name, 'Leon', reason: 'tie on days: first name wins');
+    });
+
+    test('nothing skied: no awards, no podium, no crash', () {
+      final r = VacationReport([row('a', 'Ann'), row('b', 'Bob')]);
+      expect(r.isEmpty, isTrue);
+      expect(r.awards, isEmpty);
+      expect(r.podium, isEmpty);
+      expect(r.comparisons, isEmpty);
+    });
+
+    test('fun comparisons', () {
+      final c = VacationReport(rows).comparisons;
+      expect(c, contains('Samen 7,8 keer een marathon geskied'));
+      expect(c.any((s) => s.contains('Amsterdam – Parijs')), isTrue);
+      expect(c, contains('Samen 5,5 keer de Mount Everest naar beneden'));
+    });
+
+    testWidgets('report screen shows podium and awards and shares an image', (tester) async {
+      final backend = FakeGroupBackend()..reportRows = rows;
+      final settings = MemorySettingsStore(profile: leon);
+      final c = await groupController(backend: backend, settings: settings);
+      await c.create(name: 'Flachau 2027', areaId: 'ssz');
+      var shared = 0;
+      await tester.pumpWidget(MaterialApp(
+        home: VacationReportScreen(
+          group: c.group!,
+          controller: c,
+          share: (png, text) async => shared++,
+        ),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('Tussenstand'), findsOneWidget);
+      expect(find.text('Flachau 2027'), findsOneWidget);
+      expect(find.text('Snelheidsduivel'), findsOneWidget);
+      expect(find.text('PODIUM · KILOMETERS'), findsOneWidget);
+      await tester.scrollUntilVisible(find.byKey(const Key('share-report')), 300, scrollable: find.byType(Scrollable).first);
+      // Rendering the image needs real time, not the test clock.
+      await tester.runAsync(() async {
+        await tester.tap(find.byKey(const Key('share-report')));
+        for (var i = 0; i < 40 && shared == 0; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        }
+      });
+      await tester.pumpAndSettle();
+      expect(shared, 1);
+    });
+  });
+
+  group('closing a vacation', () {
+    test('only the maker can close; then read-only and in the history', () async {
+      final backend = FakeGroupBackend();
+      final c = await groupController(backend: backend, settings: MemorySettingsStore(profile: leon));
+      await c.create(name: 'Flachau 2027', areaId: 'ssz');
+      expect(c.isOwner, isTrue);
+      expect(await c.closeGroup(), isTrue);
+      expect(c.isClosed, isTrue);
+      expect((await c.history()).single.isClosed, isTrue);
+
+      await c.startNew();
+      expect(c.group, isNull);
+      expect((await c.history()).single.name, 'Flachau 2027', reason: 'still in the history');
+    });
+
+    test('a member who did not make it cannot close it', () async {
+      final backend = FakeGroupBackend();
+      backend.addGroup('K7Q4ZM', 'Flachau 2027', members: {'tim': const Profile(name: 'Tim', color: '#F97316')});
+      final c = await groupController(backend: backend, settings: MemorySettingsStore(profile: leon));
+      await c.join('K7Q4ZM');
+      expect(c.isOwner, isFalse);
+      expect(await c.closeGroup(), isFalse);
+      expect(c.error, contains('Alleen wie de groep maakte'));
+    });
+
+    test('history and report stay on the phone for offline', () async {
+      final backend = FakeGroupBackend()..reportRows = [row('me', 'Leon', km: 12, runs: 4)];
+      final c = await groupController(backend: backend, settings: MemorySettingsStore(profile: leon));
+      await c.create(name: 'Flachau 2027', areaId: 'ssz');
+      final gid = c.group!.id;
+      await c.history();
+      await c.report(gid);
+      backend.offline = true;
+      expect((await c.history()).single.name, 'Flachau 2027');
+      expect((await c.report(gid))!.single.distanceKm, 12);
+    });
+
+    test('the period runs from the day it was made until closing', () {
+      final g = Group(
+          id: 'g', code: 'K7Q4ZM', name: 'x', areaId: 'a',
+          createdAt: DateTime(2027, 1, 15, 14), closedAt: DateTime(2027, 1, 22, 18));
+      final (from, to) = g.period(DateTime(2027, 2, 1));
+      expect(from, DateTime(2027, 1, 15));
+      expect(to, DateTime(2027, 1, 22, 18));
+    });
+  });
+
+  group('my days', () {
+    late AppDatabase db;
+    setUp(() => db = AppDatabase(NativeDatabase.memory()));
+    tearDown(() => db.close());
+
+    testWidgets('days with their totals, newest first', (tester) async {
+      await tester.runAsync(() async {
+        for (final (day, km) in [(15, 20.0), (16, 31.5)]) {
+          final id = await db.startRecording(
+              clientId: 'r$day', areaId: 'ssz', source: 'gps', at: DateTime(2027, 1, day, 9));
+          await db.saveRuns(id, [
+            RunsCompanion.insert(
+                clientId: 'a$day', recordingId: id, startedAtMs: DateTime(2027, 1, day, 9, 10).millisecondsSinceEpoch,
+                endedAtMs: DateTime(2027, 1, day, 9, 15).millisecondsSinceEpoch, piste: const Value('24b Kammabfahrt'),
+                distanceM: km * 1000, verticalM: 3000, topSpeedKmh: 70 + day.toDouble()),
+          ]);
+        }
+      });
+      final c = await groupController(backend: FakeGroupBackend(), settings: MemorySettingsStore(profile: leon));
+      Recording? opened;
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: HistoryScreen(
+            db: db,
+            group: c,
+            areaName: (_) => 'Snow Space Salzburg',
+            onOpenDay: (r) => opened = r,
+            onOpenGroup: (_) {},
+          ),
+        ),
+      ));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+      await tester.pumpAndSettle();
+      expect(find.text('Zaterdag 16 jan 2027'), findsOneWidget);
+      expect(find.text('Vrijdag 15 jan 2027'), findsOneWidget);
+      expect(find.textContaining('31,5 km · 1 runs'), findsOneWidget);
+      final first = tester.getTopLeft(find.text('Zaterdag 16 jan 2027')).dy;
+      expect(first, lessThan(tester.getTopLeft(find.text('Vrijdag 15 jan 2027')).dy), reason: 'newest first');
+      await tester.tap(find.text('Vrijdag 15 jan 2027'));
+      expect(opened?.clientId, 'r15');
+    });
+  });
+}

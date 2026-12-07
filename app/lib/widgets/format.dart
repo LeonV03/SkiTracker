@@ -50,3 +50,20 @@ String pisteClassName(String? cls) => switch (cls) {
       'skiroute' => 'skiroute',
       _ => 'piste',
     };
+
+const _weekdays = ['maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag', 'zondag'];
+const _months = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+
+/// "zaterdag 16 jan 2027" in local time.
+String longDate(DateTime t) {
+  final l = t.toLocal();
+  return '${_weekdays[l.weekday - 1]} ${l.day} ${_months[l.month - 1]} ${l.year}';
+}
+
+/// "16 jan" or "16 jan – 23 jan 2027".
+String dateRange(DateTime from, DateTime to) {
+  final a = from.toLocal(), b = to.toLocal();
+  final left = '${a.day} ${_months[a.month - 1]}${a.year == b.year ? '' : ' ${a.year}'}';
+  final right = '${b.day} ${_months[b.month - 1]} ${b.year}';
+  return a.year == b.year && a.month == b.month && a.day == b.day ? right : '$left – $right';
+}
