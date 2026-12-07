@@ -57,7 +57,7 @@ void main() {
       ),
     ));
     expect(find.text('Liftpersoneel en kassa'), findsOneWidget);
-    await tester.tap(find.text('+43 59221'));
+    await tester.tap(find.byKey(const Key('call-+43 59221')));
     await tester.pump();
     expect(dialed, ['+43 59221']);
   });
@@ -79,8 +79,14 @@ void main() {
     expect(find.text('Noodnummers'), findsOneWidget);
     expect(find.text('144'), findsOneWidget);
     expect(find.text('112'), findsOneWidget);
+    // Tapping the block itself does nothing: no calls by accident.
     await tester.tap(find.text('144'));
+    await tester.tap(find.text('Pistenrettung (Rode Kruis)'));
+    await tester.pump();
+    expect(dialed, isEmpty);
+    await tester.tap(find.byKey(const Key('call-144')));
     await tester.pump();
     expect(dialed, ['144']);
+    expect(find.byKey(const Key('emergency-close')), findsOneWidget);
   });
 }

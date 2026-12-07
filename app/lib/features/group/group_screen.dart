@@ -162,8 +162,6 @@ class _GroupScreenState extends State<GroupScreen> {
         const SizedBox(height: 16),
         _Notice(controller.error!, isError: true),
       ],
-      const SizedBox(height: 16),
-      _CodeCard(group: group, onShare: () => _share(context, group)),
       if (widget.meetups != null) ...[
         const SizedBox(height: 16),
         _MeetupsCard(controller: widget.meetups!, onShowMap: widget.onShowMeetup),
@@ -184,6 +182,9 @@ class _GroupScreenState extends State<GroupScreen> {
       ],
       const SizedBox(height: 16),
       _SharingSwitch(controller: controller),
+      // The code is needed once, to invite: at the bottom.
+      const SizedBox(height: 20),
+      _CodeCard(group: group, onShare: () => _share(context, group)),
       const SizedBox(height: 24),
       _ProfileButton(controller: controller),
       const SizedBox(height: 8),

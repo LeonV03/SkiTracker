@@ -65,6 +65,13 @@ class EmergencySheet extends StatelessWidget {
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(color: AppColors.text),
                   ),
                 ),
+                IconButton(
+                  key: const Key('emergency-close'),
+                  tooltip: 'Sluiten',
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  icon: const Icon(Icons.close, size: 26),
+                  color: AppColors.text,
+                ),
               ],
             ),
             const SizedBox(height: 4),
@@ -111,76 +118,75 @@ class _NumberTile extends StatelessWidget {
   final bool small;
   final DialHandler dial;
 
+  Future<void> _call(BuildContext context) async {
+    final ok = await dial(entry.number);
+    if (!ok && context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Bellen lukt niet vanaf dit apparaat. Bel zelf ${entry.number}.')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: primary ? emergencyRed : AppColors.surface2,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
+    // Only the round phone button calls: tapping the rest of the block does
+    // nothing, so a number is never dialled by accident.
+    final info = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (small) ...[
+          Text(
+            entry.label,
+            style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.text, fontSize: 14),
+          ),
+          Text(
+            entry.number,
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.accent),
+          ),
+        ] else ...[
+          Text(
+            entry.number,
+            style: TextStyle(fontSize: primary ? 34 : 26, fontWeight: FontWeight.w800, color: AppColors.text),
+          ),
+          Text(
+            entry.label,
+            style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.text, fontSize: 15),
+          ),
+        ],
+        if (entry.note != null)
+          Text(
+            entry.note!,
+            style: TextStyle(
+              fontSize: small ? 12 : 12.5,
+              color: primary ? const Color(0xFFFEE2E2) : AppColors.textSoft,
+            ),
+          ),
+      ],
+    );
+    return Container(
+      decoration: BoxDecoration(
+        color: primary ? emergencyRed : AppColors.surface2,
         borderRadius: BorderRadius.circular(14),
-        onTap: () async {
-          final ok = await dial(entry.number);
-          if (!ok && context.mounted) {
-            ScaffoldMessenger.of(
-              context,
-            ).showSnackBar(SnackBar(content: Text('Bellen lukt niet vanaf dit apparaat. Bel zelf ${entry.number}.')));
-          }
-        },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          child: small
-              ? Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            entry.label,
-                            style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.text, fontSize: 14),
-                          ),
-                          Text(
-                            entry.number,
-                            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.accent),
-                          ),
-                          if (entry.note != null)
-                            Text(entry.note!, style: const TextStyle(fontSize: 12, color: AppColors.textSoft)),
-                        ],
-                      ),
-                    ),
-                    const Icon(Icons.call, color: AppColors.text),
-                  ],
-                )
-              : Row(
-                  children: [
-                    Text(
-                      entry.number,
-                      style: TextStyle(fontSize: primary ? 34 : 26, fontWeight: FontWeight.w800, color: AppColors.text),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            entry.label,
-                            style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.text, fontSize: 15),
-                          ),
-                          if (entry.note != null)
-                            Text(
-                              entry.note!,
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                color: primary ? const Color(0xFFFEE2E2) : AppColors.textSoft,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    const Icon(Icons.call, color: AppColors.text),
-                  ],
-                ),
-        ),
+      ),
+      padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+      child: Row(
+        children: [
+          Expanded(child: info),
+          const SizedBox(width: 10),
+          SizedBox.square(
+            dimension: small ? 52 : 60,
+            child: IconButton(
+              key: Key('call-${entry.number}'),
+              tooltip: 'Bel ${entry.number}',
+              onPressed: () => _call(context),
+              icon: Icon(Icons.call, size: small ? 24 : 28),
+              color: primary ? emergencyRed : Colors.white,
+              style: IconButton.styleFrom(
+                backgroundColor: primary ? Colors.white : const Color(0xFF16A34A),
+                shape: const CircleBorder(),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
