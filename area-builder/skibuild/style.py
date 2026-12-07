@@ -21,7 +21,7 @@ FONTS = [FONT_REGULAR, FONT_MEDIUM, FONT_ITALIC]
 
 C = {
     "snow": "#F4F8FB",
-    "forest": "#DDE8E3",
+    "forest": "#CFE0D5",
     "rock": "#E9ECEF",
     "glacier": "#FFFFFF",
     "settlement": "#E6ECF1",
@@ -35,7 +35,7 @@ C = {
     "label_halo": "#F4F8FB",
     "lift": "#111827",
     "hut": "#7C4A1E",
-    "hillshade_shadow": "#46627F",
+    "hillshade_shadow": "#2B4560",
     "hillshade_highlight": "#FFFFFF",
 }
 
@@ -45,7 +45,9 @@ def _src(path: str) -> str:
 
 
 def build_style(name: str, center: tuple[float, float], bbox: tuple) -> dict:
-    piste_width = ["interpolate", ["linear"], ["zoom"], 11, 1.2, 14, 2.6, 17, 6]
+    piste_width = ["interpolate", ["linear"], ["zoom"], 11, 1.6, 14, 3.2, 17, 7]
+    # White edge under each piste so it stands out from the relief.
+    casing_width = ["interpolate", ["linear"], ["zoom"], 11, 3, 14, 5.6, 17, 10]
     # Numbers are on their own layer (piste-refs); names only up close.
     label_text = ["coalesce", ["get", "name"], ""]
     halo = {"text-halo-color": C["label_halo"], "text-halo-width": 1.4, "text-color": C["label"]}
@@ -81,7 +83,9 @@ def build_style(name: str, center: tuple[float, float], bbox: tuple) -> dict:
          "paint": {"hillshade-shadow-color": C["hillshade_shadow"],
                    "hillshade-highlight-color": C["hillshade_highlight"],
                    "hillshade-accent-color": C["hillshade_shadow"],
-                   "hillshade-exaggeration": 0.55,
+                   # Strong relief like a printed piste map: steep slopes and
+                   # gullies show at a glance.
+                   "hillshade-exaggeration": 0.9,
                    "hillshade-illumination-direction": 315}},
         {"id": "roads-path", "type": "line", "source": "basemap", "source-layer": "roads",
          "filter": ["==", ["get", "kind"], "path"], "minzoom": 13,
@@ -102,7 +106,11 @@ def build_style(name: str, center: tuple[float, float], bbox: tuple) -> dict:
         # Ski data on top of the basemap.
         {"id": "piste-areas", "type": "fill", "source": "pistes",
          "filter": ["==", ["geometry-type"], "Polygon"],
-         "paint": {"fill-color": ["get", "color"], "fill-opacity": 0.12}},
+         "paint": {"fill-color": ["get", "color"], "fill-opacity": 0.2}},
+        {"id": "piste-casing", "type": "line", "source": "pistes",
+         "filter": ["==", ["geometry-type"], "LineString"],
+         "layout": {"line-cap": "round", "line-join": "round"},
+         "paint": {"line-color": "#FFFFFF", "line-width": casing_width, "line-opacity": 0.85}},
         {"id": "pistes", "type": "line", "source": "pistes",
          "filter": ["all", ["==", ["geometry-type"], "LineString"], ["!", ["get", "dashed"]]],
          "layout": {"line-cap": "round", "line-join": "round"},
