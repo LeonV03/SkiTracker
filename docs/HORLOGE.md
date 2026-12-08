@@ -23,6 +23,8 @@ Een kleine app voor Wear OS-horloges (Galaxy Watch 4 en nieuwer). De telefoon bl
 
 ## Bouwen
 
+De release-workflow bouwt hem mee: bij elke versie staat **SkiTracker-horloge.apk** naast SkiTracker.apk in de GitHub-release. Zelf bouwen kan ook:
+
 ```powershell
 cd app/android
 .\gradlew.bat :wear:assembleRelease
@@ -41,9 +43,9 @@ Gebruikt dezelfde `key.properties` als de telefoon-app.
    ```powershell
    adb pair <ip>:<koppelpoort> <code>
    adb connect <ip>:<poort>          # de poort op het scherm Foutopsporing via wifi, niet de koppelpoort
-   adb install -r app/build/wear/outputs/apk/release/wear-release.apk
+   adb install -r SkiTracker-horloge.apk   # uit de release, of app/build/wear/outputs/apk/release/wear-release.apk
    ```
 6. **Tegel toevoegen**: veeg op de wijzerplaat naar links tot het eind › **+** › SkiTracker.
 7. Zet daarna **ADB-foutopsporing** weer uit (scheelt batterij).
 
-De telefoon moet minstens de versie met horloge-ondersteuning hebben (v1.2.0).
+Telefoon en horloge moeten uit dezelfde release komen (zelfde sleutel). De telefoon moet minstens de versie met horloge-ondersteuning hebben (v1.2.0).

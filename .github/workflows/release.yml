@@ -10,7 +10,8 @@ name: Release APK
 
 on:
   push:
-    tags: ["v*"]
+    # Both spellings: tags V1.0.4 and V1.1.0 started no build at all.
+    tags: ["v*", "V*"]
 
 permissions:
   contents: write
@@ -72,17 +73,32 @@ jobs:
           SKITRACKER_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           SKITRACKER_KEY_ALIAS: upload
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${GITHUB_REF_NAME#[vV]}"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           flutter build apk --release \
             --dart-define-from-file=../env/prod.json \
             --target-platform android-arm,android-arm64 \
             --build-name="$VERSION" --build-number="${{ github.run_number }}"
           cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/SkiTracker.apk"
 
+      # Galaxy Watch app (docs/HORLOGE.md): same key, so it can talk to the phone.
+      - name: Build watch APK
+        working-directory: app/android
+        env:
+          SKITRACKER_KEYSTORE_PATH: ${{ runner.temp }}/upload.jks
+          SKITRACKER_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          SKITRACKER_KEY_ALIAS: upload
+        run: |
+          # gradlew is not in Git; flutter build apk above wrote it.
+          chmod +x gradlew
+          ./gradlew :wear:assembleRelease \
+            -PwearVersionName="$VERSION" -PwearVersionCode="${{ github.run_number }}"
+          cp ../build/wear/outputs/apk/release/wear-release.apk "$RUNNER_TEMP/SkiTracker-horloge.apk"
+
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/SkiTracker.apk" \
+          gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/SkiTracker.apk" "$RUNNER_TEMP/SkiTracker-horloge.apk" \
             --title "SkiTracker $GITHUB_REF_NAME" --latest \
-            --notes "Download **SkiTracker.apk** op je Android-telefoon en open het bestand. Sta installeren uit deze bron één keer toe."
+            --notes "Download **SkiTracker.apk** op je Android-telefoon en open het bestand. Sta installeren uit deze bron één keer toe. **SkiTracker-horloge.apk** is voor een Galaxy Watch, zie docs/HORLOGE.md."

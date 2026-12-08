@@ -32,8 +32,9 @@ android {
         // Wear OS 3 or newer (Galaxy Watch 4 and later).
         minSdk = 30
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        // The release workflow passes the tag and run number, like the phone app.
+        versionCode = (project.findProperty("wearVersionCode") as String?)?.toInt() ?: 1
+        versionName = project.findProperty("wearVersionName") as String? ?: "1.0.0"
     }
 
     signingConfigs {

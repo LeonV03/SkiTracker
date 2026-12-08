@@ -60,7 +60,8 @@ GitHub › repo › Settings › Secrets and variables › Actions › New repos
    git tag v1.0.0
    git push origin v1.0.0
    ```
-3. De Action **Release APK** (`.github/workflows/release.yml`) draait de tests, bouwt de ondertekende APK en zet hem in een Release. Duurt ongeveer 10 minuten; volg het onder het tabblad Actions.
+3. De Action **Release APK** (`.github/workflows/release.yml`) draait de tests, bouwt de ondertekende APK en de horloge-APK en zet ze in een Release. Duurt ongeveer 10 minuten; volg het onder het tabblad Actions.
+4. Controleer onder Releases dat de nieuwe versie bovenaan staat met **Latest**. Staat hij er niet, dan is er niets gebouwd en downloadt iedereen nog de oude APK. (Tags `V1.0.4` en `V1.1.0` met hoofdletter startten daardoor geen build; sinds v1.2.0 mag beide.)
 
 De Action **Supabase wakker houden** (`keep-awake.yml`) stuurt twee keer per week één klein verzoek, zodat het gratis project niet in slaapstand gaat.
 
