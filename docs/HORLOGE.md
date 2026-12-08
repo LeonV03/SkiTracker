@@ -4,7 +4,8 @@ Een kleine app voor Wear OS-horloges (Galaxy Watch 4 en nieuwer). De telefoon bl
 
 ## Wat je ziet
 
-- **Tegel** (veeg vanaf de wijzerplaat): waar je bent, snelheid, km geskied, opnametijd, runs, topsnelheid en een knop **Pauze** / **Hervatten**. Tik op de rest van de tegel om het scherm te openen.
+- **Tegel** (veeg vanaf de wijzerplaat): groot de huidige snelheid, daaronder in amber de **topsnelheid** van de dag. Een blauwe ring langs de rand laat zien hoe dicht je bij je top zit (ring vol = je top; onder 30 km/u top rekent de ring met 30). Verder waar je bent, km geskied, opnametijd, runs en een knop **Pauze** / **Hervatten**. Tik op de rest van de tegel om het scherm te openen.
+- Topsnelheid en km tellen alleen afdalingen (minstens 30 m omlaag en 200 m lang), net als in de app. Een vlakke autorit geeft dus wel snelheid, maar geen top of km. Snelheden boven 120 km/u ziet de analyse als GPS-fout.
 - **Scherm** (app SkiTracker op het horloge): hetzelfde, groter, met een klok die per seconde loopt.
 - Geen opname: "Geen opname. Start op je telefoon."
 - Langer dan 2 minuten niets van de telefoon gehoord: "Telefoon niet bereikbaar".

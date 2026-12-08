@@ -2,6 +2,7 @@ package nl.skitracker.skitracker.wear
 
 import androidx.wear.protolayout.ActionBuilders
 import androidx.wear.protolayout.ColorBuilders.argb
+import androidx.wear.protolayout.DimensionBuilders
 import androidx.wear.protolayout.DimensionBuilders.dp
 import androidx.wear.protolayout.DimensionBuilders.sp
 import androidx.wear.protolayout.LayoutElementBuilders
@@ -15,7 +16,8 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 
 /**
- * The tile (swipe from the watch face): speed, km, time and runs, with a
+ * The tile (swipe from the watch face): big current speed, the day's top
+ * speed, km, time and runs, a ring showing speed against the top, and a
  * Pauze / Hervatten button. Tapping the rest opens the watch screen.
  *
  * Refreshed when the phone sends new data (PhoneDataService); Wear OS itself
@@ -83,20 +85,58 @@ class RecordingTileService : TileService() {
             s.stale() -> "Telefoon niet bereikbaar"
             else -> s.where
         }
-        col.addContent(text(top, 13f, SOFT))
-        col.addContent(text(s.speed, 44f, WHITE, bold = true))
-        col.addContent(text("km/u", 13f, SOFT))
-        col.addContent(text("${s.distance} · ${WatchState.hoursMinutes(s.elapsedNow())}", 16f, WHITE, bold = true))
-        col.addContent(text("${s.runs} runs · top ${s.top}", 13f, SOFT))
+        val speedKmh = s.speed.toIntOrNull()
+        val topKmh = s.topKmh()
+        col.addContent(text(top, 12f, SOFT))
+        // Current speed: the biggest thing on the tile.
+        col.addContent(text(s.speed, 54f, if (speedKmh == null) SOFT else WHITE, bold = true))
+        col.addContent(text("km/u", 11f, SOFT))
+        col.addContent(spacer(2f))
+        // Top speed of the day: second most important, in its own colour.
+        col.addContent(
+            LayoutElementBuilders.Row.Builder()
+                .setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_BOTTOM)
+                .addContent(text("TOP ", 12f, TOP, bold = true))
+                .addContent(text(topKmh?.toString() ?: "–", 22f, TOP, bold = true))
+                .addContent(text(" km/u", 12f, TOP))
+                .build(),
+        )
+        col.addContent(spacer(2f))
+        col.addContent(text("${s.distance} · ${WatchState.hoursMinutes(s.elapsedNow())} · ${s.runs} runs", 12f, SOFT))
         col.addContent(spacer(6f))
         col.addContent(button(if (s.paused) "Hervatten" else "Pauze", if (s.paused) RESUME else PAUSE))
-        return box(col.build())
+
+        // Ring along the edge: how close the current speed is to the top speed
+        // (full ring = your top). Open at the bottom, where the button is.
+        val scale = maxOf(topKmh ?: 0, speedKmh ?: 0, MIN_SCALE_KMH).toFloat()
+        val fraction = ((speedKmh ?: 0) / scale).coerceIn(0f, 1f)
+        return LayoutElementBuilders.Box.Builder()
+            .setWidth(DimensionBuilders.expand())
+            .setHeight(DimensionBuilders.expand())
+            .addContent(arc(-RING_DEGREES / 2, RING_DEGREES, TRACK))
+            .apply { if (fraction > 0f) addContent(arc(-RING_DEGREES / 2, RING_DEGREES * fraction, SPEED)) }
+            .addContent(box(col.build()))
+            .build()
     }
+
+    /** A line along the edge, starting at [from] degrees (0 = 12 o'clock, clockwise). */
+    private fun arc(from: Float, length: Float, color: Int) =
+        LayoutElementBuilders.Arc.Builder()
+            .setAnchorAngle(DimensionBuilders.degrees(from))
+            .setAnchorType(LayoutElementBuilders.ARC_ANCHOR_START)
+            .addContent(
+                LayoutElementBuilders.ArcLine.Builder()
+                    .setLength(DimensionBuilders.degrees(length))
+                    .setThickness(dp(7f))
+                    .setColor(argb(color))
+                    .build(),
+            )
+            .build()
 
     private fun box(content: LayoutElementBuilders.LayoutElement) =
         LayoutElementBuilders.Box.Builder()
-            .setWidth(androidx.wear.protolayout.DimensionBuilders.expand())
-            .setHeight(androidx.wear.protolayout.DimensionBuilders.expand())
+            .setWidth(DimensionBuilders.expand())
+            .setHeight(DimensionBuilders.expand())
             .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
             .setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
             .addContent(content)
@@ -138,16 +178,16 @@ class RecordingTileService : TileService() {
                     )
                     .setPadding(
                         ModifiersBuilders.Padding.Builder()
-                            .setStart(dp(18f)).setEnd(dp(18f)).setTop(dp(6f)).setBottom(dp(6f))
+                            .setStart(dp(16f)).setEnd(dp(16f)).setTop(dp(5f)).setBottom(dp(5f))
                             .build(),
                     )
                     .build(),
             )
-            .addContent(text(label, 15f, BLACK, bold = true))
+            .addContent(text(label, 14f, BLACK, bold = true))
             .build()
 
     companion object {
-        private const val RESOURCES = "1"
+        private const val RESOURCES = "2"
         private const val OPEN = "open"
         private const val PAUSE = "pause"
         private const val RESUME = "resume"
@@ -155,5 +195,11 @@ class RecordingTileService : TileService() {
         private const val BLACK = 0xFF000000.toInt()
         private const val SOFT = 0xFFA0AEC0.toInt()
         private const val ACCENT = 0xFF38BDF8.toInt()
+        private const val SPEED = 0xFF38BDF8.toInt()
+        private const val TOP = 0xFFFBBF24.toInt()
+        private const val TRACK = 0xFF1F2937.toInt()
+        private const val RING_DEGREES = 260f
+        /** Below this the ring is not stretched to a low top speed. */
+        private const val MIN_SCALE_KMH = 30
     }
 }

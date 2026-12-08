@@ -18,7 +18,9 @@ class BarometerAltitude {
   double? _rawMin, _rawMax, _gpsMin, _gpsMax;
 
   void start() {
-    _sub = barometerEventStream(samplingPeriod: SensorInterval.normalInterval).listen(
+    // Once a second is plenty (it is only read at each GPS fix) and lets the
+    // phone sleep between readings; the default 5 per second does not.
+    _sub = barometerEventStream(samplingPeriod: const Duration(seconds: 1)).listen(
       (e) {
         available = true;
         _rawAlt = pressureToAltitude(e.pressure);

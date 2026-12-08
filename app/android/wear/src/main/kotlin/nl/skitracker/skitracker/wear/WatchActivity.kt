@@ -27,6 +27,7 @@ class WatchActivity : Activity(), DataClient.OnDataChangedListener {
     private lateinit var where: TextView
     private lateinit var speed: TextView
     private lateinit var unit: TextView
+    private lateinit var topSpeed: TextView
     private lateinit var distance: TextView
     private lateinit var totals: TextView
     private lateinit var button: TextView
@@ -44,6 +45,7 @@ class WatchActivity : Activity(), DataClient.OnDataChangedListener {
         where = text(14f, SOFT)
         speed = text(52f, Color.WHITE, bold = true)
         unit = text(14f, SOFT)
+        topSpeed = text(22f, TOP, bold = true)
         distance = text(18f, Color.WHITE, bold = true)
         totals = text(13f, SOFT)
         button = text(16f, Color.BLACK, bold = true).apply {
@@ -59,7 +61,7 @@ class WatchActivity : Activity(), DataClient.OnDataChangedListener {
             gravity = Gravity.CENTER_HORIZONTAL
             // Round screen: keep text away from the edge.
             setPadding(dp(28), dp(30), dp(28), dp(30))
-            listOf(where, speed, unit, distance, totals).forEach { addView(it) }
+            listOf(where, speed, unit, topSpeed, distance, totals).forEach { addView(it) }
             addView(button, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT,
             ).apply { topMargin = dp(10) })
@@ -107,6 +109,7 @@ class WatchActivity : Activity(), DataClient.OnDataChangedListener {
             where.text = "SkiTracker"
             speed.text = "–"
             unit.text = "km/u"
+            topSpeed.text = ""
             distance.text = "Geen opname"
             totals.text = "Start de opname op je telefoon."
             button.visibility = View.GONE
@@ -118,9 +121,11 @@ class WatchActivity : Activity(), DataClient.OnDataChangedListener {
             else -> s.where
         }
         speed.text = s.speed
+        speed.setTextColor(if (s.speed.toIntOrNull() == null) SOFT else Color.WHITE)
         unit.text = "km/u"
+        topSpeed.text = "TOP ${s.topKmh() ?: "–"} km/u"
         distance.text = "${s.distance} · ${clock(s.elapsedNow())}"
-        totals.text = "${s.runs} runs · top ${s.top}\n${s.down} omlaag"
+        totals.text = "${s.runs} runs · ${s.down} omlaag"
         button.visibility = View.VISIBLE
         button.text = if (s.paused) "Hervatten" else "Pauze"
     }
@@ -142,5 +147,6 @@ class WatchActivity : Activity(), DataClient.OnDataChangedListener {
     companion object {
         const val SOFT = 0xFFA0AEC0.toInt()
         const val ACCENT = 0xFF38BDF8.toInt()
+        const val TOP = 0xFFFBBF24.toInt()
     }
 }

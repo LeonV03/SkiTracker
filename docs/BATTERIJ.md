@@ -28,6 +28,7 @@ Code: `app/lib/tracking/location/gps_profile.dart` (de tabel), `profile_selector
 
 ### Barometer
 
+- De barometer wordt één keer per seconde gelezen (niet de standaard 5×), zodat de telefoon tussendoor kan slapen.
 - De barometer geeft het verloop van de hoogte, de GPS de absolute hoogte. De app vergelijkt ze en schuift de barometerhoogte langzaam naar de GPS (`sensors.dart`).
 - De barometer telt pas mee als hij zelf minstens 3 m verschil heeft gemeten, en niet als hij vlak blijft terwijl de GPS meer dan 50 m stijgt of daalt (kapotte sensor, of de emulator met vaste 1013 hPa). De analyse controleert dat ook over de hele opname en valt dan terug op GPS-hoogte.
 - Android geeft met `useMSLAltitude` de hoogte boven zeeniveau. Zonder die instelling zit de GPS-hoogte hier ~48 m te hoog.

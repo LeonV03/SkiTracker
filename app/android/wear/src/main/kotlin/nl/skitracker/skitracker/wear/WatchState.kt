@@ -25,6 +25,9 @@ data class WatchState(
     fun elapsedNow(now: Long = System.currentTimeMillis()): Long =
         if (!paused && clockBaseMs > 0) now - clockBaseMs else elapsedMs
 
+    /** Top speed as a number ("87 km/u" → 87), or null when there is none yet. */
+    fun topKmh(): Int? = top.takeWhile { it.isDigit() }.toIntOrNull()?.takeIf { it > 0 }
+
     /** Data older than 2 minutes while recording: the phone is out of reach. */
     fun stale(now: Long = System.currentTimeMillis()): Boolean =
         active && !paused && sentAt > 0 && now - sentAt > 120_000
