@@ -79,4 +79,6 @@ flutter {
 dependencies {
     // NotificationCompat for the recording notification (RecordingService.kt).
     implementation("androidx.core:core-ktx:1.13.1")
+    // Talks to the Galaxy Watch app (WatchLink.kt). Free, part of Google Play services.
+    implementation("com.google.android.gms:play-services-wearable:19.0.0")
 }

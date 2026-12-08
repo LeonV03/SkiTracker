@@ -24,3 +24,5 @@ plugins {
 }
 
 include(":app")
+// The Galaxy Watch app (docs/HORLOGE.md). Built on its own: gradlew :wear:assembleRelease
+include(":wear")

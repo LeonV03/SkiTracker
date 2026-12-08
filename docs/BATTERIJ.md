@@ -59,6 +59,7 @@ Tip voor op de berg: in vliegtuigmodus werkt GPS op de meeste telefoons gewoon. 
   - Zuinig: de melding ververst hooguit eens per 5 s, bij stilstand eens per 30 s, en alleen als er een nieuwe locatie of statuswijziging is (`recording_notification.dart`).
 - **App wegvegen stopt de opname niet.** De app gebruikt één Flutter-engine per proces (`MainActivity.kt`, `FlutterEngineCache`). Wegvegen sluit alleen het scherm; de dienst (`stopWithTask=false`) houdt het proces en dus de Dart-code en GPS in leven. Open je de app weer, dan zie je dezelfde lopende opname.
 - Bij een replay (testmodus) is er geen melding.
+- **Galaxy Watch** (`docs/HORLOGE.md`): dezelfde gegevens gaan op dezelfde momenten als de melding via Bluetooth naar het horloge. Eén klein bericht per update; geen extra GPS of netwerk.
 - Locatietoestemming "Tijdens gebruik" is genoeg: de foreground service blijft locaties krijgen met het scherm uit. "Altijd toestaan" is niet nodig.
 - Vraag bij de eerste opname om de app uit te zonderen van accu-optimalisatie. Leg in één zin uit waarom.
 - Sommige merken (Samsung, Xiaomi, Huawei) stoppen apps extra snel. Toon een link naar uitleg voor dat merk.

@@ -35,6 +35,15 @@ RecordingNotice noticeFor({
   required DateTime now,
 }) {
   final totals = 'Runs ${stats.runs} · top ${kmh(stats.topSpeedKmh)} · ${metres(stats.verticalDownM)} omlaag';
+  final watch = <String, Object>{
+    'speed': paused ? '–' : '${speedKmh.round()}',
+    'distance': km(stats.skiDistanceM),
+    'runs': stats.runs,
+    'top': kmh(stats.topSpeedKmh),
+    'down': metres(stats.verticalDownM),
+    'where': where,
+    'elapsedMs': elapsed.inMilliseconds,
+  };
   if (paused) {
     final short = '${km(stats.skiDistanceM)} · ${stats.runs} runs · ${hoursMinutes(elapsed)}';
     return RecordingNotice(
@@ -42,6 +51,7 @@ RecordingNotice noticeFor({
       text: short,
       bigText: '$short\n$totals',
       paused: true,
+      watch: watch,
     );
   }
   return RecordingNotice(
@@ -50,6 +60,7 @@ RecordingNotice noticeFor({
     bigText: '$where\n$totals',
     paused: false,
     clockBase: now.subtract(elapsed),
+    watch: watch,
   );
 }
 

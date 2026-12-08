@@ -10,7 +10,12 @@ class RecordingNotice {
     required this.bigText,
     required this.paused,
     this.clockBase,
+    this.watch = const {},
   });
+
+  /// The same day, as separate values for the Galaxy Watch tile and screen
+  /// (WatchLink.kt): speed, distance, runs, top, down, where, elapsedMs.
+  final Map<String, Object> watch;
 
   final String title;
 
@@ -33,6 +38,7 @@ class RecordingNotice {
         'bigText': bigText,
         'paused': paused,
         'clockBaseMs': clockBase?.millisecondsSinceEpoch,
+        'watch': watch,
       };
 
   /// Same content; the clock base is left out (it shifts by milliseconds).

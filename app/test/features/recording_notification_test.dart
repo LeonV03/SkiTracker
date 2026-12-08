@@ -76,6 +76,15 @@ void main() {
       expect(n.bigText, 'Op piste 7 · rood\nRuns 7 · top 78 km/u · 3.420 m omlaag');
       expect(n.paused, isFalse);
       expect(n.clockBase, DateTime.utc(2027, 1, 30, 11, 46));
+      expect(n.watch, {
+        'speed': '42',
+        'distance': '18,3 km',
+        'runs': 7,
+        'top': '78 km/u',
+        'down': '3.420 m',
+        'where': 'Op piste 7 · rood',
+        'elapsedMs': const Duration(hours: 2, minutes: 14).inMilliseconds,
+      });
     });
 
     test('paused: no speed, no running clock', () {

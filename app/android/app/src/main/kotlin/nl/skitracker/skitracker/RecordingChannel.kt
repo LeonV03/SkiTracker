@@ -8,7 +8,8 @@ import io.flutter.plugin.common.MethodChannel
  * The link between Dart (lib/tracking/notification/) and the recording notification.
  *
  * Dart -> Android: "show" (content of the notification) and "hide".
- * Android -> Dart: "pause" and "resume" when a notification button is tapped.
+ * Android -> Dart: "pause" and "resume" when a button in the notification or
+ * on the watch is tapped. "show" and "hide" also go to the watch (WatchLink).
  */
 object RecordingChannel {
     private const val NAME = "nl.skitracker/recording"
@@ -20,10 +21,12 @@ object RecordingChannel {
             when (call.method) {
                 "show" -> {
                     RecordingService.show(context, RecordingContent.from(call.arguments))
+                    WatchLink.send(context, call.arguments)
                     result.success(null)
                 }
                 "hide" -> {
                     RecordingService.hide(context)
+                    WatchLink.clear(context)
                     result.success(null)
                 }
                 else -> result.notImplemented()
