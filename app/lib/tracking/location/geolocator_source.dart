@@ -8,8 +8,8 @@ import 'gps_profile.dart';
 import 'location_source.dart';
 
 /// The real GPS via geolocator. On Android this uses the Fused Location
-/// Provider inside a foreground service with a fixed notification, so the
-/// recording keeps going with the screen off.
+/// Provider. RecordingService.kt (a foreground service of type location, with
+/// the live notification) keeps it going with the screen off or the app closed.
 class GeolocatorLocationSource implements LocationSource {
   StreamController<TrackPoint>? _out;
   StreamSubscription<Position>? _sub;
@@ -67,13 +67,8 @@ class GeolocatorLocationSource implements LocationSource {
         intervalDuration: r.interval,
         // Height above sea level (like the map), not above the ellipsoid (~48 m off here).
         useMSLAltitude: true,
-        foregroundNotificationConfig: const ForegroundNotificationConfig(
-          notificationTitle: 'SkiTracker neemt op',
-          notificationText: 'Je runs worden opgeslagen, ook met het scherm uit.',
-          notificationChannelName: 'Opname',
-          enableWakeLock: false,
-          setOngoing: true,
-        ),
+        // No foregroundNotificationConfig: RecordingService.kt is the foreground
+        // service, with our own live notification (features/map/recording_notification.dart).
       );
     }
     if (defaultTargetPlatform == TargetPlatform.iOS) {

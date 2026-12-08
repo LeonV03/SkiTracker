@@ -52,7 +52,13 @@ Tip voor op de berg: in vliegtuigmodus werkt GPS op de meeste telefoons gewoon. 
 
 ## Android-instellingen die nodig zijn
 
-- Foreground service met een vaste melding ("SkiTracker neemt op"). Zonder melding stopt Android de opname.
+- Foreground service met een vaste melding. Zonder melding stopt Android de opname. Het is onze eigen dienst (`RecordingService.kt`, type location), niet die van `geolocator`, zodat de melding live gegevens kan tonen:
+  - ingeklapt: snelheid en km geskied in de titel, waar je bent (piste of lift) en een opnameklok die de telefoon zelf laat lopen;
+  - uitgeklapt: runs, topsnelheid en hoogtemeters omlaag;
+  - een knop **Pauze** / **Hervatten**. Bij gepauzeerd blijft de melding staan (zonder GPS), bij stoppen verdwijnt hij.
+  - Zuinig: de melding ververst hooguit eens per 5 s, bij stilstand eens per 30 s, en alleen als er een nieuwe locatie of statuswijziging is (`recording_notification.dart`).
+- **App wegvegen stopt de opname niet.** De app gebruikt één Flutter-engine per proces (`MainActivity.kt`, `FlutterEngineCache`). Wegvegen sluit alleen het scherm; de dienst (`stopWithTask=false`) houdt het proces en dus de Dart-code en GPS in leven. Open je de app weer, dan zie je dezelfde lopende opname.
+- Bij een replay (testmodus) is er geen melding.
 - Locatietoestemming "Tijdens gebruik" is genoeg: de foreground service blijft locaties krijgen met het scherm uit. "Altijd toestaan" is niet nodig.
 - Vraag bij de eerste opname om de app uit te zonderen van accu-optimalisatie. Leg in één zin uit waarom.
 - Sommige merken (Samsung, Xiaomi, Huawei) stoppen apps extra snel. Toon een link naar uitleg voor dat merk.

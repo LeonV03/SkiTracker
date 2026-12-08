@@ -93,7 +93,7 @@ class RecordingLauncher {
     }
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return true;
 
-    // The fixed notification "SkiTracker neemt op" needs permission on Android 13+.
+    // The live recording notification (RecordingService.kt) needs permission on Android 13+.
     await Permission.notification.request();
     if (!context.mounted) return true;
     if (!await Permission.ignoreBatteryOptimizations.isGranted && context.mounted) {

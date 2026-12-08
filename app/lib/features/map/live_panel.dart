@@ -4,9 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../config/app_colors.dart';
 import '../../config/app_theme.dart';
-import '../../tracking/location/gps_profile.dart';
 import '../../tracking/recorder.dart';
 import '../../widgets/format.dart';
+import 'recording_notification.dart';
 
 /// Panel under the map: speed, where you are, recording time and day totals.
 class LivePanel extends StatefulWidget {
@@ -109,7 +109,7 @@ class _LivePanelState extends State<LivePanel> {
                     ],
                   ),
                   const SizedBox(height: 4),
-                  Text(_where(r),
+                  Text(whereLabel(r),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 13, color: AppColors.textSoft)),
@@ -165,23 +165,6 @@ class _LivePanelState extends State<LivePanel> {
         ),
       ],
     );
-  }
-
-  String _where(Recorder r) {
-    if (r.state == RecorderState.paused) return 'Gepauzeerd';
-    if (r.lastPoint == null) return 'Zoekt GPS…';
-    final lift = r.currentLift;
-    if (lift != null) return 'In de lift · ${lift.name}';
-    final piste = r.currentPiste;
-    if (piste != null) {
-      final label = piste.ref != null ? 'piste ${piste.ref}' : (piste.name ?? 'piste');
-      return 'Op $label · ${pisteClassName(piste.pisteClass)}';
-    }
-    return switch (r.profile) {
-      GpsProfile.still => 'Stil · GPS spaarstand',
-      GpsProfile.slow => 'Langzaam',
-      _ => 'Onderweg',
-    };
   }
 
   Future<void> _confirmStop(Recorder r) async {

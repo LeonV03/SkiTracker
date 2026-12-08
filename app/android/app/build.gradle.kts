@@ -75,3 +75,8 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // NotificationCompat for the recording notification (RecordingService.kt).
+    implementation("androidx.core:core-ktx:1.13.1")
+}

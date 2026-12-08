@@ -39,6 +39,7 @@ lib/
 ├── tracking/
 │   ├── location/      GPS-service, adaptieve profielen, GPX-replay
 │   ├── sensors/       barometer, bewegingsdetectie
+│   ├── notification/  vaste opnamemelding (interface; Android via RecordingService.kt)
 │   └── analysis/      segmenten, runs, piste-matching, statistieken
 ├── features/
 │   ├── welcome/       naam (kleur geeft de groep)
@@ -64,6 +65,14 @@ lib/
 | areas | Geen tabel: de map `areas/<id>-v<versie>/` met `manifest.json` is de bron (zie hieronder) | Nee |
 
 GPS-punten gaan nooit naar de server. Dat scheelt data, batterij en privacy.
+
+### Opname op de achtergrond (Android)
+
+- `MainActivity.kt` maakt één Flutter-engine per proces en bewaart die in `FlutterEngineCache`. Sluit het scherm (wegvegen, terugknop), dan blijft de engine draaien; een nieuw scherm hangt aan dezelfde engine. `main()` draait dus maar één keer per proces.
+- `RecordingService.kt` is een foreground service (type location, `stopWithTask=false`). Hij loopt zolang er een opname is (ook gepauzeerd) en houdt zo het proces in leven.
+- Dart ↔ Android via het kanaal `nl.skitracker/recording`: Dart stuurt `show` (inhoud van de melding) en `hide`; Android stuurt `pause` en `resume` bij een tik op de knop in de melding.
+- `features/map/recording_notification.dart` volgt de `Recorder` en bepaalt wat en wanneer er in de melding staat. Getest in `test/features/recording_notification_test.dart`.
+- Stopt Android het proces toch (sommige merken), dan komt de opname bij het openen gepauzeerd terug (`Recorder.restoreOpen`).
 
 ### Kaartpakketten op de telefoon (fase 2)
 

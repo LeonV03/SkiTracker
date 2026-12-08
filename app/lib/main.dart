@@ -17,7 +17,10 @@ import 'features/group/group_controller.dart';
 import 'features/group/live_services.dart';
 import 'features/home/home_shell.dart';
 import 'features/map/recording_launcher.dart';
+import 'features/map/recording_notification.dart';
 import 'tracking/analysis/area_geo.dart';
+import 'tracking/location/geolocator_source.dart';
+import 'tracking/notification/recording_notifier.dart';
 import 'tracking/recorder.dart';
 import 'tracking/sensors/sensors.dart';
 
@@ -44,6 +47,13 @@ Future<void> main() async {
     motion: kIsWeb ? null : MotionWatcher(),
   );
   final launcher = RecordingLauncher(recorder: recorder, repository: repository, config: config);
+  // The live notification; on Android it also keeps the recording going when
+  // the app is swiped away (MainActivity.kt keeps one engine for the process).
+  RecordingNotificationController(
+    recorder: recorder,
+    notifier: platformRecordingNotifier(),
+    resumeSource: GeolocatorLocationSource.new,
+  ).start();
   final settings = PrefsSettingsStore();
   // Starting the client needs no connection; signing in waits until there is one.
   final backend = config.hasSupabase
