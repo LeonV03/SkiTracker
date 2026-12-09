@@ -43,34 +43,39 @@ class LeaderboardView extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const Text('Leaderboard',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.text)),
+            const SizedBox(height: 8),
+            // Own row: next to the title the chips did not fit on a phone.
             Row(
               children: [
-                const Expanded(
-                  child: Text('Leaderboard',
-                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.text)),
-                ),
-                for (final p in LeaderboardPeriod.values)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 6),
-                    child: ChoiceChip(
-                      label: Text(p.label),
-                      selected: board.period == p,
-                      onSelected: (_) => board.setPeriod(p),
-                      showCheckmark: false,
-                      labelStyle: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: board.period == p ? AppColors.background : AppColors.textSoft,
+                for (final (i, p) in LeaderboardPeriod.values.indexed)
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.only(left: i == 0 ? 0 : 8),
+                      child: ChoiceChip(
+                        label: SizedBox(
+                          width: double.infinity,
+                          child: FittedBox(fit: BoxFit.scaleDown, child: Text(p.label, maxLines: 1)),
+                        ),
+                        selected: board.period == p,
+                        onSelected: (_) => board.setPeriod(p),
+                        showCheckmark: false,
+                        labelStyle: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: board.period == p ? AppColors.background : AppColors.textSoft,
+                        ),
+                        selectedColor: AppColors.accent,
+                        backgroundColor: AppColors.surface,
+                        side: const BorderSide(color: AppColors.border),
+                        materialTapTargetSize: MaterialTapTargetSize.padded,
                       ),
-                      selectedColor: AppColors.accent,
-                      backgroundColor: AppColors.surface,
-                      side: const BorderSide(color: AppColors.border),
-                      materialTapTargetSize: MaterialTapTargetSize.padded,
                     ),
                   ),
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             Container(
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14)),

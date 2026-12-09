@@ -311,10 +311,13 @@ class _ProfilePainter extends CustomPainter {
     double x(DateTime t) => left + (t.millisecondsSinceEpoch - t0) / (t1 - t0) * w;
     double y(double alt) => top + h - (alt - lo) / (hi - lo) * h;
 
-    const labelStyle = TextStyle(fontSize: 10.5, color: AppColors.textQuiet);
+    // A painter does not inherit the theme font: name it.
+    const labelStyle = TextStyle(fontFamily: AppTheme.bodyFont, fontSize: 10.5, color: AppColors.textQuiet);
     void label(String text, Offset at, {bool right = false, bool centre = false}) {
       final tp = TextPainter(text: TextSpan(text: text, style: labelStyle), textDirection: TextDirection.ltr)..layout();
-      final dx = right ? at.dx - tp.width : centre ? at.dx - tp.width / 2 : at.dx;
+      final raw = right ? at.dx - tp.width : centre ? at.dx - tp.width / 2 : at.dx;
+      // Never outside the card (the last hour label sits near the right edge).
+      final dx = raw.clamp(0.0, math.max(0.0, size.width - tp.width)).toDouble();
       tp.paint(canvas, Offset(dx, at.dy - tp.height / 2));
     }
 

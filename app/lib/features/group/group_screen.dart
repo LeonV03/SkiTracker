@@ -173,16 +173,6 @@ class _GroupScreenState extends State<GroupScreen> {
           onReport: widget.onOpenReport == null ? null : () => widget.onOpenReport!(group),
           onNew: controller.startNew,
         ),
-      ] else if (widget.onOpenReport != null) ...[
-        const SizedBox(height: 12),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: () => widget.onOpenReport!(group),
-            icon: const Icon(Icons.emoji_events_outlined),
-            label: const Text('Tussenstand en prijzen'),
-          ),
-        ),
       ],
       if (widget.meetups != null && !group.isClosed) ...[
         const SizedBox(height: 16),

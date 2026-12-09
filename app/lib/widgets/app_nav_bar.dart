@@ -15,7 +15,8 @@ class AppNavBar extends StatelessWidget {
     (AppTab.map, Icons.map_outlined, 'Kaart'),
     (AppTab.day, Icons.bar_chart, 'Dag'),
     (AppTab.group, Icons.group_outlined, 'Groep'),
-    (AppTab.history, Icons.history, 'Geschiedenis'),
+    // Short label: "Geschiedenis" did not fit between Groep and Gebieden.
+    (AppTab.history, Icons.history, 'Historie'),
     (AppTab.areas, Icons.download_outlined, 'Gebieden'),
   ];
 
@@ -48,15 +49,22 @@ class AppNavBar extends StatelessWidget {
                               size: 24,
                               color: tab == current ? AppColors.accent : AppColors.textQuiet),
                           const SizedBox(height: 4),
-                          Text(
-                            label,
-                            maxLines: 1,
-                            overflow: TextOverflow.visible,
-                            softWrap: false,
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: tab == current ? FontWeight.w700 : FontWeight.w600,
-                              color: tab == current ? AppColors.accent : AppColors.textQuiet,
+                          // Always a gap between the labels: a long one
+                          // ("Geschiedenis") shrinks instead of touching the next.
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 5),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                label,
+                                maxLines: 1,
+                                softWrap: false,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: tab == current ? FontWeight.w700 : FontWeight.w600,
+                                  color: tab == current ? AppColors.accent : AppColors.textQuiet,
+                                ),
+                              ),
                             ),
                           ),
                         ],

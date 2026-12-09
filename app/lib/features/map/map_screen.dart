@@ -13,6 +13,7 @@ import '../../tracking/recorder.dart';
 import '../../widgets/attribution_bar.dart';
 import 'emergency_sheet.dart';
 import '../group/friends_controller.dart';
+import 'friend_sheet.dart';
 import '../group/meetups_controller.dart';
 import 'live_panel.dart';
 import 'map_controls.dart';
@@ -136,11 +137,26 @@ class _MapScreenState extends State<MapScreen> {
   /// tap on a hut shows its name and how far it is from the piste.
   Future<void> _onMapClick(Point<double> point, LatLng at) async {
     if (!_picking) {
+      if (_showFriendAt(at)) return;
       await _showHutAt(point);
       return;
     }
     _follow = false;
     await _map?.animateCamera(CameraUpdate.newLatLng(at), duration: const Duration(milliseconds: 300));
+  }
+
+  /// A tap on a friend's dot: name, status and when it was last updated.
+  bool _showFriendAt(LatLng at) {
+    final friends = widget.friends;
+    final zoom = _map?.cameraPosition?.zoom;
+    if (friends == null || zoom == null) return false;
+    final f = friendAt(friends.friends, at.latitude, at.longitude, zoom);
+    if (f == null) return false;
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (_) => FriendSheet(friend: f, now: DateTime.now()),
+    );
+    return true;
   }
 
   Future<void> _showHutAt(Point<double> point) async {

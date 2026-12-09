@@ -32,3 +32,6 @@ supabase/inlog*
 Thumbs.db
 .idea/
 .vscode/
+
+# Screenshots from app/test_screens (made locally, checked by eye)
+app/test_screens/goldens/
