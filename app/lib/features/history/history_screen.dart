@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../config/app_colors.dart';
 import '../../data/local/database.dart';
 import '../../data/remote/group_models.dart';
+import '../../tracking/recorder.dart' show sourceTestRide;
 import '../../widgets/format.dart';
 import '../group/group_controller.dart';
 
@@ -85,7 +86,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 icon: Icons.downhill_skiing,
                 title: _capital(longDate(d.start)),
                 subtitle: [
-                  ?widget.areaName(d.recording.areaId),
+                  if (d.recording.source == sourceTestRide)
+                    'Testrit${_suffix(widget.areaName(d.recording.areaId))}'
+                  else
+                    ?widget.areaName(d.recording.areaId),
                   if (d.runs > 0)
                     '${km(d.distanceM)} · ${d.runs} runs · ${metres(d.verticalM)} ↓ · ${kmh(d.topSpeedKmh)}'
                   else
@@ -130,6 +134,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ]);
         },
       );
+
+  static String _suffix(String? s) => s == null ? '' : ' · $s';
 
   static String _capital(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 }

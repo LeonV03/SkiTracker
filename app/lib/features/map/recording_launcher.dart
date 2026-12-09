@@ -29,14 +29,17 @@ class RecordingLauncher {
 
   static const testDay = 'flachau-testdag.gpx';
 
-  Future<void> start(BuildContext context, InstalledArea area) async {
-    final source = await _chooseSource(context);
+  /// [testRide]: real GPS, but all distance counts (walking, cycling, by car).
+  Future<void> start(BuildContext context, InstalledArea area, {bool testRide = false}) async {
+    final source = testRide
+        ? (await _ensurePermissions(context) ? GeolocatorLocationSource() : null)
+        : await _chooseSource(context);
     if (source == null || !context.mounted) return;
     final geo = await repository.geo(area);
     if (recorder.state == RecorderState.paused && recorder.areaId == area.id) {
       await recorder.resume(source);
     } else {
-      await recorder.start(areaId: area.id, geo: geo, source: source);
+      await recorder.start(areaId: area.id, geo: geo, source: source, testRide: testRide);
     }
   }
 

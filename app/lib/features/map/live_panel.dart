@@ -10,12 +10,15 @@ import 'recording_notification.dart';
 
 /// Panel under the map: speed, where you are, recording time and day totals.
 class LivePanel extends StatefulWidget {
-  const LivePanel({super.key, required this.recorder, required this.onStart});
+  const LivePanel({super.key, required this.recorder, required this.onStart, this.onStartTestRide});
 
   final Recorder recorder;
 
   /// Start a new recording or resume a paused one.
   final VoidCallback onStart;
+
+  /// Start a test ride: all distance counts (to try the app off the slopes).
+  final VoidCallback? onStartTestRide;
 
   @override
   State<LivePanel> createState() => _LivePanelState();
@@ -74,6 +77,11 @@ class _LivePanelState extends State<LivePanel> {
           label: const Text('Start opname'),
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(AppTheme.largeTapTarget)),
         ),
+        if (widget.onStartTestRide != null)
+          TextButton(
+            onPressed: widget.onStartTestRide,
+            child: const Text('Testrit (alle afstand telt)'),
+          ),
       ],
     );
   }
@@ -148,6 +156,12 @@ class _LivePanelState extends State<LivePanel> {
             child: Text('Testmodus: GPX wordt afgespeeld',
                 style: TextStyle(fontSize: 12, color: Color(0xFFFACC15))),
           ),
+        if (r.testRide && !r.isReplay)
+          const Padding(
+            padding: EdgeInsets.only(top: 6),
+            child: Text('Testrit: alle afstand telt, ook vlak en bergop',
+                style: TextStyle(fontSize: 12, color: Color(0xFFFACC15))),
+          ),
         if (r.error != null)
           Padding(
             padding: const EdgeInsets.only(top: 6),
@@ -158,7 +172,10 @@ class _LivePanelState extends State<LivePanel> {
           children: [
             Expanded(child: _Tile('Topsnelheid', kmh(s.topSpeedKmh))),
             const SizedBox(width: 10),
-            Expanded(child: _Tile('Omlaag', metres(s.verticalDownM))),
+            Expanded(
+                child: r.testRide
+                    ? _Tile('Afstand', km(s.skiDistanceM))
+                    : _Tile('Omlaag', metres(s.verticalDownM))),
             const SizedBox(width: 10),
             Expanded(child: _Tile('Runs', '${s.runs}')),
           ],

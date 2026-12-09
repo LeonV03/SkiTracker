@@ -9,6 +9,7 @@ import 'package:skitracker/tracking/analysis/area_geo.dart';
 import 'package:skitracker/tracking/analysis/gpx.dart';
 import 'package:skitracker/tracking/analysis/track_point.dart';
 import 'package:skitracker/tracking/location/gps_profile.dart';
+import 'package:skitracker/tracking/location/location_source.dart';
 import 'package:skitracker/tracking/location/profile_selector.dart';
 import 'package:skitracker/tracking/location/replay_source.dart';
 import 'package:skitracker/tracking/recorder.dart';
@@ -66,6 +67,51 @@ void main() {
 
     test('still uses network location, not passive', () {
       expect(gpsRequestFor(GpsProfile.still, BatteryMode.normaal).accuracy, GpsAccuracy.low);
+    });
+  });
+
+  group('test ride', () {
+    // A flat drive of 10 minutes at 130 km/h, ending where it began in height.
+    final base = DateTime.utc(2027, 1, 5, 9);
+    final drive = [
+      for (var i = 0; i < 600; i++)
+        TrackPoint(
+          time: base.add(Duration(seconds: i)),
+          lat: 52.0 + i * 36.1 / 111320, // ~36 m per second
+          lon: 5.0,
+          gpsAlt: 10,
+          speed: 36.1,
+          accuracy: 5,
+        ),
+    ];
+
+    test('a ski day ignores a flat drive', () async {
+      final day = await analyseTrack(geo, drive);
+      expect(day.stats.runs, 0);
+    });
+
+    test('a test ride counts all distance, also above 120 km/h', () async {
+      final day = await analyseTrack(geo, drive, testRide: true);
+      expect(day.stats.runs, 1);
+      expect(day.stats.skiDistanceM, closeTo(21600, 300));
+      expect(day.stats.verticalDownM, 0);
+    });
+
+    test('the recorder stores a test ride and remembers it after a restart', () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final r = Recorder(db: db);
+      await r.start(areaId: 'x', geo: geo, source: _ListSource(drive), testRide: true);
+      await Future<void>.delayed(Duration.zero);
+      await r.stop();
+      expect(r.points.length, drive.length);
+      expect((await db.latestRecording())!.source, sourceTestRide);
+      expect((await db.runsOf(r.recordingId!)).length, 1);
+
+      final again = Recorder(db: db);
+      await again.showLatest((_) async => geo);
+      expect(again.testRide, isTrue);
+      expect(again.stats.runs, 1);
     });
   });
 
@@ -217,4 +263,23 @@ class ProfileSelectorProbe {
     }
     return last;
   }
+}
+
+/// Plays fixes as if they came from the real GPS (not a replay).
+class _ListSource implements LocationSource {
+  _ListSource(this.fixes);
+
+  final List<TrackPoint> fixes;
+
+  @override
+  bool get isReplay => false;
+
+  @override
+  Stream<TrackPoint> start(GpsRequest request) => Stream.fromIterable(fixes);
+
+  @override
+  Future<void> update(GpsRequest request) async {}
+
+  @override
+  Future<void> stop() async {}
 }

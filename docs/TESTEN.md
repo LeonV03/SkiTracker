@@ -55,6 +55,12 @@ adb shell cmd connectivity airplane-mode disable
 
 Let op: `flutter install` verwijdert eerst de app, en daarmee ook de gedownloade gebieden.
 
+## Testrit: thuis testen met echte GPS
+
+Onder "Start opname" staat de knop "Testrit (alle afstand telt)". Dat is een gewone opname met echte GPS, maar elk stuk bewegen van minstens 200 m telt als run, ook vlak of bergop, tot ongeveer 250 km/u. Zo test je lopend, fietsend of met de auto de achtergrond-opname, het opslaan, de geschiedenis en de groep. Een gewone opname telt alleen afdalingen (zie ARCHITECTUUR.md), dus een autorit geeft daar "Geen runs".
+
+De dag heet "Testrit" in de geschiedenis (`recordings.source = 'test'`). De runs gaan ook naar je groep. Verwijder de dag daarna in Geschiedenis, dan verdwijnen ze ook weer uit het leaderboard.
+
 ## Nep-GPS: replay-modus
 
 Met `ENABLE_GPS_REPLAY=true` vraagt de app bij "Start opname" of je echte GPS wilt of de testdag wilt afspelen, op 1x, 5x of 20x. De testdag komt van `serve.py` (`/testdata/flachau-testdag.gpx`, naast `areas.json`), dus hij zit niet in de app zelf. De app doet dan alsof je echt skiet: kaart, live paneel en dagoverzicht werken. Op 20x duurt de testdag ongeveer 12 minuten.

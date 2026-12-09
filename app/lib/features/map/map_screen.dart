@@ -30,6 +30,7 @@ class MapScreen extends StatefulWidget {
     required this.worksOffline,
     required this.recorder,
     required this.onStartRecording,
+    this.onStartTestRide,
     this.friends,
     this.meetups,
     DateTime Function()? now,
@@ -43,6 +44,7 @@ class MapScreen extends StatefulWidget {
   final bool worksOffline;
   final Recorder recorder;
   final VoidCallback onStartRecording;
+  final VoidCallback? onStartTestRide;
 
   /// Friends of the active group. Realtime is open only while this screen is.
   final FriendsController? friends;
@@ -651,6 +653,7 @@ class _MapScreenState extends State<MapScreen> {
             LivePanel(
               recorder: widget.recorder,
               onStart: widget.onStartRecording,
+              onStartTestRide: widget.onStartTestRide,
             ),
           ],
         );

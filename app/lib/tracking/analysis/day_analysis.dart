@@ -26,6 +26,11 @@ class AnalysisSettings {
     this.pisteMaxDistanceM = 35,
   });
 
+  /// A test ride (walking, cycling, by car): every moving stretch of 200 m or
+  /// more counts as a "run", also on the flat or uphill, up to ~250 km/h.
+  const AnalysisSettings.testRide()
+      : this(maxSpeedMs: 70, runMinDropM: double.negativeInfinity);
+
   final double maxAccuracyM;
   final double maxSpeedMs;
   final double liftMaxDistanceM;
@@ -504,7 +509,8 @@ class DayAnalyzer {
       pistes: pistes.$1,
       pisteClass: pistes.$2,
       distanceM: distance,
-      verticalM: drop,
+      // Only a test ride can end higher than it began: then 0 m down.
+      verticalM: math.max(0, drop),
       topSpeedKmh: _topSpeed(pts, speed, a, b) * 3.6,
       firstIndex: a,
       lastIndex: b,

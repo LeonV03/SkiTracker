@@ -226,6 +226,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                       worksOffline: widget.areas.worksOffline,
                       recorder: widget.recorder,
                       onStartRecording: () => widget.launcher.start(context, area.installed!),
+                      onStartTestRide: () => widget.launcher.start(context, area.installed!, testRide: true),
                       friends: widget.friends,
                       meetups: widget.meetups,
                     )),

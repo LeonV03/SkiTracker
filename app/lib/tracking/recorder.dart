@@ -59,6 +59,9 @@ class Recorder extends ChangeNotifier {
   Duration _accumulated = Duration.zero;
   DateTime? _activeSince;
 
+  /// A test ride: all distance counts, not only descents (recording source 'test').
+  bool testRide = false;
+
   /// Set when a replay has played to the end.
   bool replayFinished = false;
 
@@ -105,9 +108,15 @@ class Recorder extends ChangeNotifier {
   }
 
   /// Starts a new recording.
-  Future<void> start({required String areaId, required AreaGeo geo, required LocationSource source}) async {
+  Future<void> start({
+    required String areaId,
+    required AreaGeo geo,
+    required LocationSource source,
+    bool testRide = false,
+  }) async {
     if (state != RecorderState.idle) await stop();
     this.areaId = areaId;
+    this.testRide = testRide;
     this.geo = geo;
     points.clear();
     analysis = null;
@@ -117,7 +126,7 @@ class Recorder extends ChangeNotifier {
     recordingId = await db.startRecording(
       clientId: const Uuid().v4(),
       areaId: areaId,
-      source: source.isReplay ? 'replay' : 'gps',
+      source: source.isReplay ? 'replay' : (testRide ? sourceTestRide : 'gps'),
       at: DateTime.now().toUtc(),
     );
     _begin(source);
@@ -129,6 +138,7 @@ class Recorder extends ChangeNotifier {
     if (open == null) return false;
     recordingId = open.id;
     areaId = open.areaId;
+    testRide = open.source == sourceTestRide;
     geo = await geoFor(open.areaId);
     points
       ..clear()
@@ -165,6 +175,7 @@ class Recorder extends ChangeNotifier {
     if (last == null) return;
     recordingId = last.id;
     areaId = last.areaId;
+    testRide = last.source == sourceTestRide;
     geo = await geoFor(last.areaId);
     points
       ..clear()
@@ -299,7 +310,7 @@ class Recorder extends ChangeNotifier {
     if (g == null || id == null || points.isEmpty) return;
     _analysisDirty = false;
     {
-      final (result, efforts) = await compute(_analyse, (g, List.of(points)));
+      final (result, efforts) = await compute(_analyse, (g, List.of(points), testRide));
       analysis = result;
       await db.saveRuns(id, [
         for (final (i, r) in result.runs.indexed)
@@ -333,11 +344,15 @@ class Recorder extends ChangeNotifier {
   }
 }
 
-/// Analyses stored points again (a day from the history), off the UI thread.
-Future<DayAnalysis> analyseTrack(AreaGeo geo, List<TrackPoint> points) async =>
-    (await compute(_analyse, (geo, points))).$1;
+/// The `source` of a recording made as a test ride.
+const sourceTestRide = 'test';
 
-(DayAnalysis, List<List<PisteEffort>>) _analyse((AreaGeo, List<TrackPoint>) input) {
-  final day = DayAnalyzer(input.$1).analyze(input.$2);
+/// Analyses stored points again (a day from the history), off the UI thread.
+Future<DayAnalysis> analyseTrack(AreaGeo geo, List<TrackPoint> points, {bool testRide = false}) async =>
+    (await compute(_analyse, (geo, points, testRide))).$1;
+
+(DayAnalysis, List<List<PisteEffort>>) _analyse((AreaGeo, List<TrackPoint>, bool) input) {
+  final settings = input.$3 ? const AnalysisSettings.testRide() : const AnalysisSettings();
+  final day = DayAnalyzer(input.$1, settings: settings).analyze(input.$2);
   return (day, pisteEffortsPerRun(day, input.$1));
 }

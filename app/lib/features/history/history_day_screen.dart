@@ -47,7 +47,7 @@ class _HistoryDayScreenState extends State<HistoryDayScreen> {
     if (area == null || repo == null) return null;
     final points = await widget.db.pointsOf(widget.recording.id);
     if (points.isEmpty) return null;
-    return analyseTrack(await repo.geo(area), points);
+    return analyseTrack(await repo.geo(area), points, testRide: widget.recording.source == sourceTestRide);
   }
 
   @override
