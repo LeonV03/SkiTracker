@@ -78,7 +78,9 @@ class ProfileSelector {
   double _speedOver(Duration span) {
     if (_recent.length < 2) return _recent.lastOrNull?.speed ?? 0;
     final last = _recent.last;
-    if (last.speed != null && span <= const Duration(seconds: 5)) return last.speed!;
+    // A speed of exactly 0 usually means "not measured" (network location,
+    // browsers): then the displacement tells more.
+    if (last.speed != null && last.speed! > 0 && span <= const Duration(seconds: 5)) return last.speed!;
     var first = _recent.first;
     for (final p in _recent.reversed.skip(1)) {
       first = p;

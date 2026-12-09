@@ -38,12 +38,22 @@ class LiveServices {
     };
     final sharer = backend == null ? null : LiveSharer(recorder: recorder, group: group, backend: backend);
     sharer?.start();
+    final leaderboard = LeaderboardController(group: group, settings: settings, backend: backend);
+    final meetups = MeetupsController(group: group, settings: settings, outbox: outbox, backend: backend);
+    // Your runs reach the server a moment after the analysis: fetch the
+    // leaderboard again then, or the group tab shows the old standing. Only
+    // while it is on screen (runs go out every 30 s while recording).
+    final meetupsOnSent = outbox.onSent;
+    outbox.onSent = () {
+      meetupsOnSent?.call();
+      if (leaderboard.onScreen) unawaited(leaderboard.refresh());
+    };
     return LiveServices._(
       outbox,
       FriendsController(db: db, group: group, backend: backend),
-      LeaderboardController(group: group, settings: settings, backend: backend),
+      leaderboard,
       sharer,
-      MeetupsController(group: group, settings: settings, outbox: outbox, backend: backend),
+      meetups,
     );
   }
 

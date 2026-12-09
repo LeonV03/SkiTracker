@@ -195,7 +195,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Zaterdag 16 jan 2027'), findsOneWidget);
       expect(find.text('Vrijdag 15 jan 2027'), findsOneWidget);
-      expect(find.textContaining('31,5 km · 1 runs'), findsOneWidget);
+      expect(find.textContaining('31,5 km · 1 run ·'), findsOneWidget);
       final first = tester.getTopLeft(find.text('Zaterdag 16 jan 2027')).dy;
       expect(first, lessThan(tester.getTopLeft(find.text('Vrijdag 15 jan 2027')).dy), reason: 'newest first');
       await tester.tap(find.text('Vrijdag 15 jan 2027'));

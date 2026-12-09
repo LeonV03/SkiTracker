@@ -91,7 +91,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   else
                     ?widget.areaName(d.recording.areaId),
                   if (d.runs > 0)
-                    '${km(d.distanceM)} · ${d.runs} runs · ${metres(d.verticalM)} ↓ · ${kmh(d.topSpeedKmh)}'
+                    '${km(d.distanceM)} · ${d.runs} ${d.runs == 1 ? 'run' : 'runs'} ·${metres(d.verticalM)} ↓ · ${kmh(d.topSpeedKmh)}'
                   else
                     'Geen runs',
                 ].join('\n'),

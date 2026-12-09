@@ -45,7 +45,7 @@ RecordingNotice noticeFor({
     'elapsedMs': elapsed.inMilliseconds,
   };
   if (paused) {
-    final short = '${km(stats.skiDistanceM)} · ${stats.runs} runs · ${hoursMinutes(elapsed)}';
+    final short = '${km(stats.skiDistanceM)} · ${stats.runs} ${stats.runs == 1 ? 'run' : 'runs'} · ${hoursMinutes(elapsed)}';
     return RecordingNotice(
       title: 'Opname gepauzeerd',
       text: short,

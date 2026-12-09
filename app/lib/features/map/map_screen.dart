@@ -1,5 +1,7 @@
 import 'dart:async';
-import 'dart:math' show Point;
+import 'dart:math' show Point, pow, sqrt;
+
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -68,6 +70,7 @@ class _MapScreenState extends State<MapScreen> {
   double _tilt = 0;
 
   static const _empty = {'type': 'FeatureCollection', 'features': <Object>[]};
+  static const _startZoom = 12.5;
 
   @override
   void initState() {
@@ -137,7 +140,7 @@ class _MapScreenState extends State<MapScreen> {
   /// tap on a hut shows its name and how far it is from the piste.
   Future<void> _onMapClick(Point<double> point, LatLng at) async {
     if (!_picking) {
-      if (_showFriendAt(at)) return;
+      if (await _showFriendAt(point, at)) return;
       await _showHutAt(point);
       return;
     }
@@ -146,15 +149,37 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   /// A tap on a friend's dot: name, status and when it was last updated.
-  bool _showFriendAt(LatLng at) {
+  Future<bool> _showFriendAt(Point<double> point, LatLng at) async {
     final friends = widget.friends;
-    final zoom = _map?.cameraPosition?.zoom;
-    if (friends == null || zoom == null) return false;
-    final f = friendAt(friends.friends, at.latitude, at.longitude, zoom);
-    if (f == null) return false;
+    final map = _map;
+    if (friends == null || map == null) return false;
+    final withPosition = friends.friends.where((f) => f.hasPosition).toList();
+    if (withPosition.isEmpty) return false;
+    Friend? f;
+    try {
+      // Compare on the screen: exact whatever the zoom, tilt or rotation.
+      // The map reports physical pixels on Android, logical ones elsewhere.
+      final scale = !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+          ? MediaQuery.devicePixelRatioOf(context)
+          : 1.0;
+      final spots = await map.toScreenLocationBatch([for (final x in withPosition) LatLng(x.lat!, x.lon!)]);
+      var best = 32.0 * scale;
+      for (final (i, s) in spots.indexed) {
+        final d = sqrt(pow(s.x - point.x, 2) + pow(s.y - point.y, 2));
+        if (d <= best) {
+          best = d.toDouble();
+          f = withPosition[i];
+        }
+      }
+    } catch (_) {
+      // Not supported here: by distance at the current zoom.
+      f = friendAt(withPosition, at.latitude, at.longitude, map.cameraPosition?.zoom ?? _startZoom);
+    }
+    final tapped = f;
+    if (tapped == null || !mounted) return false;
     showModalBottomSheet<void>(
       context: context,
-      builder: (_) => FriendSheet(friend: f, now: DateTime.now()),
+      builder: (_) => FriendSheet(friend: tapped, now: DateTime.now()),
     );
     return true;
   }
@@ -323,6 +348,8 @@ class _MapScreenState extends State<MapScreen> {
         circleColor: '#0A1A2F',
         circleOpacity: ['*', 0.35, ['get', 'opacity']],
       ),
+      // Taps go to onMapClick (an interactive layer would swallow them).
+      enableInteraction: false,
     );
     await map.addCircleLayer(
       'friends',
@@ -335,6 +362,8 @@ class _MapScreenState extends State<MapScreen> {
         circleStrokeWidth: 3.5,
         circleStrokeOpacity: ['get', 'opacity'],
       ),
+      // Taps go to onMapClick (an interactive layer would swallow them).
+      enableInteraction: false,
     );
     await map.addSymbolLayer(
       'friends',
@@ -348,6 +377,8 @@ class _MapScreenState extends State<MapScreen> {
         textAllowOverlap: true,
         textIgnorePlacement: true,
       ),
+      // Taps go to onMapClick (an interactive layer would swallow them).
+      enableInteraction: false,
     );
     await map.addSymbolLayer(
       'friends',
@@ -364,6 +395,8 @@ class _MapScreenState extends State<MapScreen> {
         textOpacity: ['get', 'opacity'],
         textAllowOverlap: true,
       ),
+      // Taps go to onMapClick (an interactive layer would swallow them).
+      enableInteraction: false,
     );
     await map.addCircleLayer(
       'me',
@@ -373,6 +406,8 @@ class _MapScreenState extends State<MapScreen> {
         circleColor: '#0284C7',
         circleOpacity: 0.18,
       ),
+      // Taps go to onMapClick (an interactive layer would swallow them).
+      enableInteraction: false,
     );
     await map.addCircleLayer(
       'me',
@@ -383,6 +418,8 @@ class _MapScreenState extends State<MapScreen> {
         circleStrokeColor: '#FFFFFF',
         circleStrokeWidth: 3,
       ),
+      // Taps go to onMapClick (an interactive layer would swallow them).
+      enableInteraction: false,
     );
     // Pins: a red dot at the exact spot (always works), the pin image on top,
     // and the text under it. If the image cannot be added, dot and text remain.
@@ -406,6 +443,8 @@ class _MapScreenState extends State<MapScreen> {
           circleStrokeColor: '#FFFFFF',
           circleStrokeWidth: 2,
         ),
+        // Taps go to onMapClick (an interactive layer would swallow them).
+        enableInteraction: false,
       );
       await map.addSymbolLayer(
         source,
@@ -425,6 +464,8 @@ class _MapScreenState extends State<MapScreen> {
           textHaloWidth: 1.8,
           textAllowOverlap: true,
         ),
+        // Taps go to onMapClick (an interactive layer would swallow them).
+        enableInteraction: false,
       );
     }
     _styleReady = true;
@@ -537,7 +578,7 @@ class _MapScreenState extends State<MapScreen> {
                       styleString: snapshot.data!,
                       initialCameraPosition: CameraPosition(
                         target: LatLng(m.center[1], m.center[0]),
-                        zoom: 12.5,
+                        zoom: _startZoom,
                       ),
                       cameraTargetBounds: CameraTargetBounds(
                         LatLngBounds(

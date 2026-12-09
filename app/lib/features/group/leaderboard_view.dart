@@ -141,7 +141,9 @@ class LeaderboardView extends StatelessWidget {
                 rank: i + 1,
                 row: r,
                 isMe: r.userId == myId,
-                value: format(board.metric, r),
+                // Nothing yet (no runs in this period): no trophy, no place.
+                scored: board.metric.valueOf(r) > 0,
+                value: board.metric.valueOf(r) > 0 ? format(board.metric, r) : '–',
                 status: r.userId == myId ? null : friends?.byId(r.userId),
                 now: now,
               ),
@@ -157,6 +159,7 @@ class _Row extends StatelessWidget {
     required this.rank,
     required this.row,
     required this.isMe,
+    required this.scored,
     required this.value,
     required this.status,
     required this.now,
@@ -165,6 +168,7 @@ class _Row extends StatelessWidget {
   final int rank;
   final LeaderboardRow row;
   final bool isMe;
+  final bool scored;
   final String value;
   final Friend? status;
   final DateTime now;
@@ -179,7 +183,9 @@ class _Row extends StatelessWidget {
         children: [
           SizedBox(
             width: 28,
-            child: medalColor(rank - 1) == null
+            child: !scored
+                ? const SizedBox.shrink()
+                : medalColor(rank - 1) == null
                 ? Text('$rank',
                     textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textQuiet))
@@ -207,7 +213,7 @@ class _Row extends StatelessWidget {
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: rank == 1 ? gold : AppColors.text,
+                color: rank == 1 && scored ? gold : (scored ? AppColors.text : AppColors.textQuiet),
               )),
         ],
       ),

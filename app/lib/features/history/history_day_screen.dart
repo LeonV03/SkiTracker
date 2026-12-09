@@ -93,7 +93,8 @@ class _HistoryDayScreenState extends State<HistoryDayScreen> {
                       },
                     ),
               title: date[0].toUpperCase() + date.substring(1),
-              subtitle: widget.areaName,
+              subtitle: widget.recording.source == sourceTestRide ? 'Testrit · ${widget.areaName}' : widget.areaName,
+              testRide: widget.recording.source == sourceTestRide,
               analysis: snap.data,
               emptyText: area == null
                   ? 'Download ${widget.areaName} onder Gebieden om deze dag op de kaart en per run te zien.'

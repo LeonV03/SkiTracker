@@ -99,7 +99,11 @@ class _GroupScreenState extends State<GroupScreen> {
     final id = controller.group?.id;
     if (id == _shownGroup) return;
     _shownGroup = id;
-    if (id != null) unawaited(widget.leaderboard?.refresh());
+    if (id != null) {
+      unawaited(widget.leaderboard?.refresh());
+      // The status lines ("In de lift · nu") otherwise show what the map last saw.
+      unawaited(widget.friends?.refresh());
+    }
   }
 
   Future<void> _refresh() async {

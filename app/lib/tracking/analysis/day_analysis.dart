@@ -303,7 +303,9 @@ class DayAnalyzer {
     final out = List<double>.filled(pts.length, 0);
     for (var i = 0; i < pts.length; i++) {
       final s = pts[i].speed;
-      if (s != null) {
+      // 0 is usually "not measured" (network location); standing still gives
+      // about 0 from the neighbours too.
+      if (s != null && s > 0) {
         out[i] = s;
         continue;
       }

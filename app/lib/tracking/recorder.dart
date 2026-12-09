@@ -71,7 +71,13 @@ class Recorder extends ChangeNotifier {
 
   TrackPoint? get lastPoint => points.lastOrNull;
 
-  double get speedKmh => (_selector?.speedMs ?? 0) * 3.6;
+  /// Current speed. Standing still brings no new fixes (distance filter), so
+  /// an old last fix means 0 rather than the speed you had back then.
+  double get speedKmh {
+    final p = lastPoint;
+    if (p == null || DateTime.now().difference(p.time) > const Duration(seconds: 15)) return 0;
+    return (_selector?.speedMs ?? 0) * 3.6;
+  }
 
   /// Recording time. A replay runs faster than real time, so there it is
   /// the time covered by the track.
@@ -223,6 +229,8 @@ class Recorder extends ChangeNotifier {
     final p = baroAlt == null ? raw : raw.copyWith(baroAlt: baroAlt);
     points.add(p);
     _unsaved.add((p, profile.name));
+    // A fix came in: an earlier GPS error is over.
+    error = null;
     _analysisDirty = true;
 
     final next = _selector!.add(p);
@@ -273,6 +281,9 @@ class Recorder extends ChangeNotifier {
     final id = recordingId;
     if (id != null) await db.endRecording(id, DateTime.now().toUtc());
     await _runAnalysis();
+    // An analysis already running used the points from before: run it once
+    // more, or the last fixes (maybe the last run) would be missing.
+    if (_analysisDirty) await _runAnalysis();
     state = RecorderState.idle;
     notifyListeners();
   }

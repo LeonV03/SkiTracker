@@ -33,7 +33,11 @@ class DayScreen extends StatelessWidget {
         bottom: false,
         child: DayView(
           title: 'Vandaag',
-          subtitle: areaName?.call(recorder.areaId) ?? 'Nog geen opname',
+          subtitle: [
+            if (recorder.testRide) 'Testrit',
+            areaName?.call(recorder.areaId) ?? 'Nog geen opname',
+          ].join(' · '),
+          testRide: recorder.testRide,
           analysis: recorder.analysis,
           dayMap: dayMap,
         ),
@@ -54,7 +58,11 @@ class DayView extends StatefulWidget {
     this.leading,
     this.trailing,
     this.emptyText = 'Start een opname op de kaart. Je runs en hoogtemeters verschijnen hier.',
+    this.testRide = false,
   });
+
+  /// A test ride: the distance is all distance, not only on the piste.
+  final bool testRide;
 
   final String title;
   final String subtitle;
@@ -109,7 +117,7 @@ class _DayViewState extends State<DayView> {
             _Stat('Topsnelheid', kmh(s.topSpeedKmh), accent: true),
           ),
           const SizedBox(height: 10),
-          _StatRow(_Stat('Afstand op piste', km(s.skiDistanceM)), _Stat('Runs', '${s.runs}')),
+          _StatRow(_Stat(widget.testRide ? 'Afstand' : 'Afstand op piste', km(s.skiDistanceM)), _Stat('Runs', '${s.runs}')),
           const SizedBox(height: 10),
           _StatRow(
             _Stat('Tijd in de lift', hoursMinutes(s.liftTime)),

@@ -67,6 +67,9 @@ class LeaderboardController extends ChangeNotifier {
   /// Piste competitions of the same period, most contested first.
   List<PisteCompetition> get competitions => PisteCompetition.fromRows(_pisteRows);
 
+  /// Someone shows the board (the group tab is open).
+  bool get onScreen => hasListeners;
+
   /// True when [rows] come from the phone's cache (no connection).
   bool fromCache = false;
   DateTime? updatedAt;

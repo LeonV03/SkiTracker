@@ -179,6 +179,8 @@ class FriendsController extends ChangeNotifier {
 
   /// Pull to refresh on the group screen: one fetch, no Realtime.
   Future<void> refresh() async {
+    // Right after joining, the group listener may not have run yet.
+    if (_groupId != group.group?.id) await _update();
     final gid = _groupId;
     if (gid == null || backend == null) return;
     try {

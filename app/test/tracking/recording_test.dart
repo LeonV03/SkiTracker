@@ -62,7 +62,19 @@ void main() {
       expect(s.profile, GpsProfile.still);
       // A minute later 800 m further (driving off), speed not reported.
       s.add(TrackPoint(time: base.add(const Duration(seconds: 320)), lat: 47.3374, lon: 13.35, speed: 0, accuracy: 40));
-      expect(s.profile, GpsProfile.slow);
+      // 800 m in a minute: straight to the 1 s GPS.
+      expect(s.profile, GpsProfile.run);
+    });
+
+    test('fixes without a measured speed (0) still count as moving fast', () {
+      final s = ProfileSelector(geo);
+      final base = DateTime.utc(2027);
+      for (var i = 0; i < 30; i++) {
+        // 17 m per second north (~60 km/h); the device reports speed 0.
+        s.add(TrackPoint(time: base.add(Duration(seconds: i)), lat: 47.30 + i * 0.000153, lon: 13.39, speed: 0));
+      }
+      expect(s.profile, GpsProfile.run);
+      expect(s.speedMs * 3.6, closeTo(61, 3));
     });
 
     test('still uses network location, not passive', () {
@@ -95,6 +107,25 @@ void main() {
       expect(day.stats.runs, 1);
       expect(day.stats.skiDistanceM, closeTo(21600, 300));
       expect(day.stats.verticalDownM, 0);
+    });
+
+    test('stopping while an analysis runs still analyses the last fixes', () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final r = Recorder(db: db);
+      final source = _ControlledSource();
+      await r.start(areaId: 'x', geo: geo, source: source, testRide: true);
+      // First half of the drive, and an analysis that is still busy...
+      drive.take(300).forEach(source.add);
+      await Future<void>.delayed(Duration.zero);
+      final busy = r.analyseNow();
+      // ...while the second half comes in and you press stop.
+      drive.skip(300).forEach(source.add);
+      await Future<void>.delayed(Duration.zero);
+      await r.stop();
+      await busy;
+      expect(r.analysis!.points.length, drive.length);
+      expect(r.stats.skiDistanceM, closeTo(21600, 300));
     });
 
     test('the recorder stores a test ride and remembers it after a restart', () async {
@@ -276,6 +307,25 @@ class _ListSource implements LocationSource {
 
   @override
   Stream<TrackPoint> start(GpsRequest request) => Stream.fromIterable(fixes);
+
+  @override
+  Future<void> update(GpsRequest request) async {}
+
+  @override
+  Future<void> stop() async {}
+}
+
+/// A GPS that delivers fixes when the test says so.
+class _ControlledSource implements LocationSource {
+  final _out = StreamController<TrackPoint>();
+
+  void add(TrackPoint p) => _out.add(p);
+
+  @override
+  bool get isReplay => false;
+
+  @override
+  Stream<TrackPoint> start(GpsRequest request) => _out.stream;
 
   @override
   Future<void> update(GpsRequest request) async {}
