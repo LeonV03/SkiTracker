@@ -58,7 +58,9 @@ class GeolocatorLocationSource implements LocationSource {
     final accuracy = switch (r.accuracy) {
       GpsAccuracy.high => LocationAccuracy.best,
       GpsAccuracy.balanced => LocationAccuracy.medium,
-      GpsAccuracy.low => LocationAccuracy.lowest,
+      // Network location (Fused LOW_POWER). Not `lowest`: that is PASSIVE and
+      // asks for no fixes at all, so the GPS never noticed you moving again.
+      GpsAccuracy.low => LocationAccuracy.low,
     };
     if (defaultTargetPlatform == TargetPlatform.android) {
       return AndroidSettings(

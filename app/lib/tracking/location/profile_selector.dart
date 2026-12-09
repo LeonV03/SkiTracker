@@ -37,6 +37,14 @@ class ProfileSelector {
     final fast = speedMs > 8 / 3.6 && windowSpeed > 1;
     if (fast) _lastFast = now;
 
+    // In `still` the fixes come from network location about once a minute and
+    // carry no speed. When one lies clearly away from the one before, you are
+    // moving again, also if the accelerometer missed it (screen off, in a car).
+    if (_profile == GpsProfile.still && _movedSinceLastFix()) {
+      _profile = GpsProfile.slow;
+      _slowSince = null;
+    }
+
     if (_onLift()) {
       _profile = GpsProfile.lift;
       _slowSince = null;
@@ -79,6 +87,18 @@ class ProfileSelector {
     final dt = last.time.difference(first.time).inMilliseconds / 1000;
     if (dt <= 0) return 0;
     return haversineM(first.lon, first.lat, last.lon, last.lat) / dt;
+  }
+
+  /// The last fix is further from the one before than either could be off,
+  /// at walking pace or more.
+  bool _movedSinceLastFix() {
+    if (_recent.length < 2) return false;
+    final a = _recent[_recent.length - 2], b = _recent.last;
+    final dt = b.time.difference(a.time).inMilliseconds / 1000;
+    if (dt <= 0) return false;
+    final d = haversineM(a.lon, a.lat, b.lon, b.lat);
+    final noise = math.max(30.0, math.max(a.accuracy ?? 0, b.accuracy ?? 0));
+    return d > noise && d / dt >= 0.7;
   }
 
   /// Close to a lift line and moving towards its top station.

@@ -48,6 +48,25 @@ void main() {
       expect(s.profile, GpsProfile.still);
       expect(s.wake(), GpsProfile.slow);
     });
+
+    test('a network fix far from the last one wakes the GPS from still (no accelerometer)', () {
+      final s = ProfileSelector(geo);
+      final base = DateTime.utc(2027);
+      for (var i = 0; i < 200; i++) {
+        s.add(TrackPoint(time: base.add(Duration(seconds: i)), lat: 47.33, lon: 13.35, speed: 0));
+      }
+      expect(s.profile, GpsProfile.still);
+      // Jitter within the accuracy keeps it still.
+      s.add(TrackPoint(time: base.add(const Duration(seconds: 260)), lat: 47.3302, lon: 13.35, speed: 0, accuracy: 40));
+      expect(s.profile, GpsProfile.still);
+      // A minute later 800 m further (driving off), speed not reported.
+      s.add(TrackPoint(time: base.add(const Duration(seconds: 320)), lat: 47.3374, lon: 13.35, speed: 0, accuracy: 40));
+      expect(s.profile, GpsProfile.slow);
+    });
+
+    test('still uses network location, not passive', () {
+      expect(gpsRequestFor(GpsProfile.still, BatteryMode.normaal).accuracy, GpsAccuracy.low);
+    });
   });
 
   group('barometer', () {
