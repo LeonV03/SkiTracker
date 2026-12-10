@@ -54,8 +54,9 @@ class RecordingNotice {
   String toString() => 'RecordingNotice($title | $text | $bigText | paused: $paused)';
 }
 
-/// A tap on the button in the notification.
-enum NoticeAction { pause, resume }
+/// A tap on a button in a notification: Pauze / Hervatten in the live one,
+/// "Ja, doorgaan" (keepGoing) / "Stop opname" (stop) in "Ski je nog?".
+enum NoticeAction { pause, resume, keepGoing, stop }
 
 /// The fixed notification during a recording. Platform code stays behind this
 /// interface (CLAUDE.md: Android first, iOS possible).
@@ -67,8 +68,14 @@ abstract interface class RecordingNotifier {
   /// Removes the notification and stops the service.
   Future<void> hide();
 
-  /// Called when the Pauze / Hervatten button is tapped.
+  /// Called when a button in a notification is tapped.
   set onAction(void Function(NoticeAction action)? handler);
+
+  /// Shows "Ben je nog aan het skiën?" with "Ja, doorgaan" and "Stop opname".
+  Future<void> askStillSkiing();
+
+  /// Removes that question (activity again, or the recording stopped).
+  Future<void> clearAsk();
 }
 
 /// Android: RecordingService.kt via a method channel.
@@ -78,6 +85,8 @@ class AndroidRecordingNotifier implements RecordingNotifier {
       final action = switch (call.method) {
         'pause' => NoticeAction.pause,
         'resume' => NoticeAction.resume,
+        'keepGoing' => NoticeAction.keepGoing,
+        'stop' => NoticeAction.stop,
         _ => null,
       };
       if (action != null) _onAction?.call(action);
@@ -95,6 +104,12 @@ class AndroidRecordingNotifier implements RecordingNotifier {
 
   @override
   Future<void> hide() => _channel.invokeMethod<void>('hide');
+
+  @override
+  Future<void> askStillSkiing() => _channel.invokeMethod<void>('askStillSkiing');
+
+  @override
+  Future<void> clearAsk() => _channel.invokeMethod<void>('clearAsk');
 }
 
 /// Web, and iOS for now (iOS shows its own blue location bar).
@@ -107,6 +122,12 @@ class NoRecordingNotifier implements RecordingNotifier {
 
   @override
   Future<void> hide() async {}
+
+  @override
+  Future<void> askStillSkiing() async {}
+
+  @override
+  Future<void> clearAsk() async {}
 }
 
 RecordingNotifier platformRecordingNotifier() =>

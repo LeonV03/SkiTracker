@@ -4,22 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:skitracker/config/app_config.dart';
 import 'package:skitracker/data/local/database.dart';
 import 'package:skitracker/features/map/recording_launcher.dart';
-import 'package:skitracker/tracking/power/power_save.dart';
 import 'package:skitracker/tracking/recorder.dart';
 
+import 'device_fakes.dart';
 import 'fakes.dart';
-
-class FakePowerSave implements PowerSave {
-  FakePowerSave(this.on);
-  final bool on;
-  int opened = 0;
-
-  @override
-  Future<bool> isOn() async => on;
-
-  @override
-  Future<void> openSettings() async => opened++;
-}
 
 void main() {
   late Recorder recorder;
@@ -39,7 +27,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  RecordingLauncher launcher(PowerSave p) => RecordingLauncher(
+  RecordingLauncher launcher(FakeDevice d) => RecordingLauncher(
         recorder: recorder,
         repository: controllerWith(FakeAreaStore(), []).repository,
         config: const AppConfig(
@@ -49,30 +37,31 @@ void main() {
           areasIndexUrl: '',
           enableGpsReplay: false,
         ),
-        powerSave: p,
+        device: d,
       );
 
   testWidgets('no dialog when battery saver is off', (tester) async {
-    await run(tester, launcher(FakePowerSave(false)));
+    await run(tester, launcher(FakeDevice()));
     expect(find.text('Spaarstand staat aan'), findsNothing);
   });
 
   testWidgets('warns when battery saver is on and opens the settings', (tester) async {
-    final p = FakePowerSave(true);
-    await run(tester, launcher(p));
+    final d = FakeDevice(powerSave: true);
+    await run(tester, launcher(d));
     expect(find.text('Spaarstand staat aan'), findsOneWidget);
+    expect(find.textContaining('Zuinig'), findsNothing, reason: 'there is no battery mode to choose');
     await tester.tap(find.text('Spaarstand uitzetten'));
     await tester.pumpAndSettle();
     expect(find.text('Spaarstand staat aan'), findsNothing);
-    expect(p.opened, 1);
+    expect(d.opened, 1);
   });
 
   testWidgets('"Toch starten" closes the warning without opening settings', (tester) async {
-    final p = FakePowerSave(true);
-    await run(tester, launcher(p));
+    final d = FakeDevice(powerSave: true);
+    await run(tester, launcher(d));
     await tester.tap(find.text('Toch starten'));
     await tester.pumpAndSettle();
     expect(find.text('Spaarstand staat aan'), findsNothing);
-    expect(p.opened, 0);
+    expect(d.opened, 0);
   });
 }

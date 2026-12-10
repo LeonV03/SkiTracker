@@ -21,7 +21,7 @@ class MainActivity : FlutterActivity() {
         val app = context.applicationContext
         val engine = FlutterEngine(app)
         RecordingChannel.attach(app, engine)
-        PowerChannel.attach(app, engine)
+        DeviceChannel.attach(app, engine)
         engine.dartExecutor.executeDartEntrypoint(DartExecutor.DartEntrypoint.createDefault())
         cache.put(ENGINE_ID, engine)
         return engine

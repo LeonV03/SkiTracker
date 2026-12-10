@@ -57,7 +57,7 @@ Let op: `flutter install` verwijdert eerst de app, en daarmee ook de gedownloade
 
 ## Testrit: thuis testen met echte GPS
 
-Onder "Start opname" staat de knop "Testrit (alle afstand telt)". Dat is een gewone opname met echte GPS, maar elk stuk bewegen van minstens 200 m telt als run, ook vlak of bergop, tot ongeveer 250 km/u. Zo test je lopend, fietsend of met de auto de achtergrond-opname, het opslaan, de geschiedenis en de groep. Een gewone opname telt alleen afdalingen (zie ARCHITECTUUR.md), dus een autorit geeft daar "Geen runs".
+De knop is verborgen, zodat vrienden niet per ongeluk testritten in de groep zetten. Tik in Gebieden 7 keer snel op het versienummer onderaan ("SkiTracker 1.2.5"). Dan staat onder "Start opname" de knop "Testrit (alle afstand telt)". Nog eens 7 keer tikken zet hem weer uit. De keuze blijft bewaard na herstarten. Dat is een gewone opname met echte GPS, maar elk stuk bewegen van minstens 200 m telt als run, ook vlak of bergop, tot ongeveer 250 km/u. Zo test je lopend, fietsend of met de auto de achtergrond-opname, het opslaan, de geschiedenis en de groep. Een gewone opname telt alleen afdalingen (zie ARCHITECTUUR.md), dus een autorit geeft daar "Geen runs".
 
 De dag heet "Testrit" in de geschiedenis (`recordings.source = 'test'`). De runs gaan ook naar je groep. Verwijder de dag daarna in Geschiedenis, dan verdwijnen ze ook weer uit het leaderboard.
 

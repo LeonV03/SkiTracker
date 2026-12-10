@@ -142,4 +142,32 @@ void main() {
     expect(d.segments.map((s) => s.type), [SegmentType.hut]);
     expect(d.segments.single.duration.inMinutes, 40);
   });
+
+  group('descentM: every descent in a run counts', () {
+    test('straight down: the same as top minus bottom', () {
+      expect(DayAnalyzer.descentM([2000, 1950, 1900, 1800]), 200);
+    });
+
+    test('down, a short climb, down again: both descents count', () {
+      // 2000 -> 1900, up 20 m to 1920, down to 1800: 100 + 120.
+      expect(DayAnalyzer.descentM([2000, 1950, 1900, 1910, 1920, 1880, 1800]), 220);
+    });
+
+    test('wobbles under 3 m are noise', () {
+      expect(DayAnalyzer.descentM([2000, 1990, 1992, 1989, 1991, 1980]), 20);
+    });
+
+    test('missing altitudes are skipped; nothing known is 0', () {
+      expect(DayAnalyzer.descentM([2000, null, 1950, null]), 50);
+      expect(DayAnalyzer.descentM([null, null]), 0);
+      expect(DayAnalyzer.descentM([1800, 1850]), 0, reason: 'only up');
+    });
+
+    test('test day: never less than top minus bottom', () {
+      for (final r in day.runs) {
+        final net = day.altitude[r.firstIndex]! - day.altitude[r.lastIndex]!;
+        expect(r.verticalM, greaterThanOrEqualTo(net - 0.001));
+      }
+    });
+  });
 }

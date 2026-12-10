@@ -69,6 +69,9 @@ class Recorder extends ChangeNotifier {
 
   bool get isReplay => _source?.isReplay ?? false;
 
+  /// When the recording was last started or resumed; null when not recording.
+  DateTime? get activeSince => _activeSince;
+
   TrackPoint? get lastPoint => points.lastOrNull;
 
   /// Current speed. Standing still brings no new fixes (distance filter), so
@@ -138,10 +141,12 @@ class Recorder extends ChangeNotifier {
     _begin(source);
   }
 
-  /// Continues a recording that was open when the app stopped (killed, crash).
+  /// Loads a recording that was open when the app stopped (killed, crash), as
+  /// paused. See [canAutoResume].
   Future<bool> restoreOpen(FutureOr<AreaGeo?> Function(String areaId) geoFor) async {
     final open = await db.openRecording();
     if (open == null) return false;
+    _restored = open;
     recordingId = open.id;
     areaId = open.areaId;
     testRide = open.source == sourceTestRide;
@@ -154,6 +159,20 @@ class Recorder extends ChangeNotifier {
     _scheduleAnalysis(immediately: true);
     notifyListeners();
     return true;
+  }
+
+  Recording? _restored;
+
+  /// A restored recording goes on by itself with the real GPS when it was a
+  /// GPS recording (not a replay) of today. An older one stays paused: it
+  /// would otherwise glue two days together.
+  bool canAutoResume({DateTime? now}) {
+    final r = _restored;
+    if (r == null || state != RecorderState.paused || r.id != recordingId) return false;
+    if (r.source == 'replay') return false;
+    final today = (now ?? DateTime.now()).toLocal();
+    final started = DateTime.fromMillisecondsSinceEpoch(r.startedAtMs, isUtc: true).toLocal();
+    return started.year == today.year && started.month == today.month && started.day == today.day;
   }
 
   /// Deletes a finished day: points and runs on the phone, and its runs in the

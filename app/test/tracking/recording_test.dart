@@ -241,6 +241,27 @@ void main() {
       await recorder.analyseNow(); // let the analysis finish before the db closes
     });
 
+    test('a restored GPS recording of today goes on by itself; older or replay does not', () async {
+      final started = DateTime(2027, 1, 30, 9, 15);
+      final id = await db.startRecording(
+          clientId: 'auto', areaId: 'snow-space-salzburg', source: 'gps', at: started.toUtc());
+      await db.addPoints(id, [for (final p in day.take(20)) (p, 'run')]);
+      final recorder = Recorder(db: db);
+      await recorder.restoreOpen((_) => geo);
+      expect(recorder.canAutoResume(now: DateTime(2027, 1, 30, 13)), isTrue, reason: 'same day');
+      expect(recorder.canAutoResume(now: DateTime(2027, 1, 31, 9)), isFalse, reason: 'the next morning');
+      await recorder.analyseNow();
+
+      await db.endRecording(id, started.toUtc());
+      final replay = await db.startRecording(
+          clientId: 'rp', areaId: 'snow-space-salzburg', source: 'replay', at: started.toUtc());
+      await db.addPoints(replay, [for (final p in day.take(20)) (p, 'run')]);
+      final again = Recorder(db: db);
+      await again.restoreOpen((_) => geo);
+      expect(again.canAutoResume(now: DateTime(2027, 1, 30, 13)), isFalse, reason: 'a replay');
+      await again.analyseNow();
+    });
+
     test('deleting a day: not while recording; afterwards gone and its runs sent away', () async {
       final id = await db.startRecording(
           clientId: 'd', areaId: 'snow-space-salzburg', source: 'gps', at: DateTime.utc(2027));

@@ -94,6 +94,6 @@ Code: `app/lib/tracking/analysis/day_analysis.dart`. Tests: `app/test/analysis/`
 - **Afdaling (run)**: alles tussen die stukken dat minstens 30 m daalt en 200 m lang is. Een run loopt dus van het einde van een lift tot de rij of pauze daarna. Een hutbezoek splitst een afdaling in twee runs. Afstand telt alleen als je beweegt, zodat GPS-ruis bij stilstand niet meetelt.
 - **Piste per run**: de pistes waar de punten van de run het dichtst bij liggen (binnen 35 m), in volgorde.
 - **Topsnelheid**: de hoogste snelheid die je 3 seconden vasthoudt, alleen met punten die nauwkeuriger zijn dan 10 m.
-- **Hoogtemeters**: hoogte afgevlakt over ±10 s; barometer als die er is, anders GPS. Per run: hoogte bij het begin min hoogte aan het eind.
+- **Hoogtemeters**: hoogte afgevlakt over ±10 s; barometer als die er is, anders GPS. Per run tellen alle stukken omlaag, ook na een kort klimmetje (`DayAnalyzer.descentM`); een omkeer telt pas na 3 m de andere kant op, zodat ruis niets toevoegt. Of iets een run is, blijft afhangen van begin min eind (minstens 30 m). Omhoog telt alleen de lift.
 
 Deze waarden zijn een startpunt. Stel ze bij met echte testdata.

@@ -2,14 +2,18 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../config/app_colors.dart';
 import '../../config/app_theme.dart';
+import '../../data/local/dev_options.dart';
 import 'areas_controller.dart';
 
 /// "Skigebieden": choose an area, download it at home, use it offline.
 class AreasScreen extends StatefulWidget {
-  const AreasScreen({super.key, required this.controller, required this.onOpenMap});
+  const AreasScreen({super.key, required this.controller, required this.onOpenMap, this.dev});
 
   final AreasController controller;
   final ValueChanged<String> onOpenMap;
+
+  /// Version number at the bottom; 7 taps turn the hidden Testrit on or off.
+  final DevOptions? dev;
 
   @override
   State<AreasScreen> createState() => _AreasScreenState();
@@ -17,6 +21,25 @@ class AreasScreen extends StatefulWidget {
 
 class _AreasScreenState extends State<AreasScreen> {
   String _query = '';
+  int _taps = 0;
+  DateTime? _lastTap;
+
+  Future<void> _onVersionTap() async {
+    final dev = widget.dev;
+    if (dev == null) return;
+    final now = DateTime.now();
+    final last = _lastTap;
+    _taps = (last != null && now.difference(last) < const Duration(seconds: 2)) ? _taps + 1 : 1;
+    _lastTap = now;
+    if (_taps < DevOptions.tapsNeeded) return;
+    _taps = 0;
+    final on = await dev.toggleTestRide();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+          content: Text(on ? 'Testrit staat aan: de knop staat onder Start opname.' : 'Testrit staat uit.')));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -95,6 +118,22 @@ class _AreasScreenState extends State<AreasScreen> {
                       onRemove: () => _confirmRemove(context, area),
                     ),
                   ],
+                ],
+                if (widget.dev != null) ...[
+                  const SizedBox(height: 32),
+                  Center(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: _onVersionTap,
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Text(
+                          'SkiTracker ${widget.dev!.version ?? ''}'.trim(),
+                          style: const TextStyle(fontSize: 12, color: AppColors.textQuiet),
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
               ],
             ),

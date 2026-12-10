@@ -35,7 +35,7 @@ Code: `app/lib/tracking/location/gps_profile.dart` (de tabel), `profile_selector
 
 ## Zuinig delen met de groep
 
-- **Versturen**: elke 30 s één kleine `upsert` van je positie via HTTP (Zuinig 60 s, Precies 15 s), alleen tijdens een opname. Geen open WebSocket als de app op de achtergrond staat. Bij stilstand of in een hut maar eens per 5 minuten, of meteen als je status verandert.
+- **Versturen**: elke 30 s één kleine `upsert` van je positie via HTTP, alleen tijdens een opname. Geen open WebSocket als de app op de achtergrond staat. Bij stilstand of in een hut maar eens per 5 minuten, of meteen als je status verandert.
 - **Ontvangen**: Supabase Realtime alleen zolang het kaartscherm open is en de app op de voorgrond staat. Daarna sluit de app de verbinding.
 - **Runs**: één samenvatting per run, gebundeld met andere wachtende berichten.
 - **Geen bereik**: niet steeds opnieuw proberen. Wachttijd loopt op: 1, 2, 5, 10 minuten.
@@ -43,13 +43,17 @@ Code: `app/lib/tracking/location/gps_profile.dart` (de tabel), `profile_selector
 
 Tip voor op de berg: in vliegtuigmodus werkt GPS op de meeste telefoons gewoon. De app neemt dan alles op en verstuurt het later. Dat is de zuinigste stand.
 
-## Batterijmodus in de instellingen
+## Batterijmodus
 
-| Modus | Afdaling | Lift | Live delen | Voor wie |
-| --- | --- | --- | --- | --- |
-| Zuinig | Elke 2 s | Elke 10 s | Elke 60 s | Oude telefoon, lange dag, koud |
-| Normaal (standaard) | Elke 1 s | Elke 5 s | Elke 30 s | Iedereen |
-| Precies | Elke 1 s | Elke 2 s | Elke 15 s | Korte dag, powerbank mee |
+Iedereen draait op **Normaal**: afdaling elke 1 s, lift elke 5 s, live delen elke 30 s. Er is bewust geen keuze in de app (besluit 2026-12-10). De code kent nog Zuinig en Precies (`gps_profile.dart`), maar die zijn niet te kiezen.
+
+## Accu in beeld
+
+Tijdens een opname staat onder het live paneel "Accu 64% · tot ~16:40" (`battery_watch.dart`). De app leest het accupercentage eens per 2 minuten, alleen tijdens een opname. De schatting is een rechte lijn vanaf de eerste meting; pas na 20 minuten en 2% verbruik. Opladen tussendoor begint een nieuwe lijn. Oranje als de accu het niet tot 17:00 haalt.
+
+## Ski je nog?
+
+Vanaf 16:30, na 30 minuten zonder run of lift, komt een melding "Ben je nog aan het skiën?" met **Ja, doorgaan** en **Stop opname** (`recording_notification.dart`, `Alerts.kt`). Na "Ja, doorgaan" pas weer na 30 minuten. Er is geen automatische stop.
 
 ## Android-instellingen die nodig zijn
 
@@ -63,7 +67,8 @@ Tip voor op de berg: in vliegtuigmodus werkt GPS op de meeste telefoons gewoon. 
 - **Galaxy Watch** (`docs/HORLOGE.md`): dezelfde gegevens gaan op dezelfde momenten als de melding via Bluetooth naar het horloge. Eén klein bericht per update; geen extra GPS of netwerk.
 - Locatietoestemming "Tijdens gebruik" is genoeg: de foreground service blijft locaties krijgen met het scherm uit. "Altijd toestaan" is niet nodig.
 - Vraag bij de eerste opname om de app uit te zonderen van accu-optimalisatie. Leg in één zin uit waarom.
-- **Spaarstand** van de telefoon (Samsung: Energiebesparing) zet op veel toestellen de GPS uit als het scherm uit is. Android kent hiervoor geen uitzondering per app. Daarom waarschuwt de app bij **elke** start of hervatting van een opname als de spaarstand aan staat, met een knop naar die instelling (`PowerChannel.kt`, `lib/tracking/power/`). De opname start daarna hoe dan ook. Wie zuinig wil zijn, kiest de stand "Zuinig" in de app.
+- **Spaarstand** van de telefoon (Samsung: Energiebesparing) zet op veel toestellen de GPS uit als het scherm uit is. Android kent hiervoor geen uitzondering per app. Daarom waarschuwt de app bij **elke** start of hervatting van een opname als de spaarstand aan staat, met een knop naar die instelling (`DeviceChannel.kt`, `lib/tracking/device/`). De opname start daarna hoe dan ook. Gaat de spaarstand **tijdens** de opname aan (Samsung vraagt dat zelf bij 15%), dan geeft `RecordingService.kt` meteen een melding met dezelfde knop (`Alerts.kt`).
+- **Na een crash of herstart** gaat een opname van vandaag vanzelf verder zodra je de app opent (als locatie aan staat). De tijd ertussen ontbreekt. Een opname van een eerdere dag blijft op pauze, anders lopen twee dagen in elkaar.
 - Sommige merken (Samsung, Xiaomi, Huawei) stoppen apps extra snel. Toon een link naar uitleg voor dat merk.
 
 ## Meten

@@ -31,6 +31,13 @@ class GeolocatorLocationSource implements LocationSource {
     };
   }
 
+  /// Location is on and allowed, without asking (for an automatic resume).
+  static Future<bool> hasPermission() async {
+    if (!await Geolocator.isLocationServiceEnabled()) return false;
+    final p = await Geolocator.checkPermission();
+    return p == LocationPermission.always || p == LocationPermission.whileInUse;
+  }
+
   @override
   Stream<TrackPoint> start(GpsRequest request) {
     _out = StreamController<TrackPoint>(onCancel: stop);

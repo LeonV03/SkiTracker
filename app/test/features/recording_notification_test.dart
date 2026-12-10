@@ -44,6 +44,15 @@ class FakeNotifier implements RecordingNotifier {
 
   @override
   Future<void> hide() async => hidden++;
+
+  int asked = 0;
+  int cleared = 0;
+
+  @override
+  Future<void> askStillSkiing() async => asked++;
+
+  @override
+  Future<void> clearAsk() async => cleared++;
 }
 
 void main() {
@@ -100,6 +109,27 @@ void main() {
       expect(n.text, '18,3 km · 7 runs · 2u 14m');
       expect(n.paused, isTrue);
       expect(n.clockBase, isNull);
+    });
+  });
+
+  group('shouldAskStillSkiing', () {
+    final last = DateTime(2027, 1, 30, 16, 0);
+
+    test('not before 16:30, however long it has been quiet', () {
+      expect(shouldAskStillSkiing(now: DateTime(2027, 1, 30, 16, 29), lastActivity: DateTime(2027, 1, 30, 12)), isFalse);
+    });
+
+    test('from 16:30 after 30 minutes without a run or lift', () {
+      expect(shouldAskStillSkiing(now: DateTime(2027, 1, 30, 16, 29), lastActivity: last), isFalse);
+      expect(shouldAskStillSkiing(now: DateTime(2027, 1, 30, 16, 30), lastActivity: last), isTrue);
+      expect(shouldAskStillSkiing(now: DateTime(2027, 1, 30, 16, 45), lastActivity: DateTime(2027, 1, 30, 16, 20)),
+          isFalse);
+    });
+
+    test('after asking: 30 minutes from the question', () {
+      final asked = DateTime(2027, 1, 30, 16, 40);
+      expect(shouldAskStillSkiing(now: DateTime(2027, 1, 30, 17, 9), lastActivity: last, askedAt: asked), isFalse);
+      expect(shouldAskStillSkiing(now: DateTime(2027, 1, 30, 17, 10), lastActivity: last, askedAt: asked), isTrue);
     });
   });
 
@@ -183,6 +213,44 @@ void main() {
     test('no notification for a replay (test mode)', () async {
       await recorder.start(areaId: 'ssz', geo: geo, source: FakeSource(isReplay: true));
       expect(notifier.shown, isEmpty);
+    });
+
+    test('"Ski je nog?": asks late in the day, "Stop opname" stops', () async {
+      await recorder.start(areaId: 'ssz', geo: geo, source: FakeSource());
+      // Far after the start (real clock), at 17:00 local time.
+      now = DateTime(2100, 1, 30, 17);
+      expect(controller.checkStillSkiing(), isTrue);
+      expect(notifier.asked, 1);
+      expect(controller.checkStillSkiing(), isFalse, reason: 'asked a minute ago');
+
+      notifier.handler!(NoticeAction.stop);
+      await settle();
+      expect(recorder.state, RecorderState.idle);
+    });
+
+    test('"Ja, doorgaan" asks again only after another 30 minutes', () async {
+      await recorder.start(areaId: 'ssz', geo: geo, source: FakeSource());
+      now = DateTime(2100, 1, 30, 17);
+      controller.checkStillSkiing();
+      notifier.handler!(NoticeAction.keepGoing);
+      expect(recorder.state, RecorderState.recording);
+
+      now = now.add(const Duration(minutes: 29));
+      expect(controller.checkStillSkiing(), isFalse);
+      now = now.add(const Duration(minutes: 1));
+      expect(controller.checkStillSkiing(), isTrue);
+      expect(notifier.asked, 2);
+    });
+
+    test('never asks for a replay or when paused', () async {
+      await recorder.start(areaId: 'ssz', geo: geo, source: FakeSource(isReplay: true));
+      now = DateTime(2100, 1, 30, 17);
+      expect(controller.checkStillSkiing(), isFalse);
+      await recorder.stop();
+      await recorder.start(areaId: 'ssz', geo: geo, source: FakeSource());
+      await recorder.pause();
+      expect(controller.checkStillSkiing(), isFalse);
+      expect(notifier.asked, 0);
     });
 
     test('a recording restored as paused shows nothing until resumed', () async {

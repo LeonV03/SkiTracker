@@ -4,15 +4,27 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../config/app_colors.dart';
 import '../../config/app_theme.dart';
+import '../../tracking/device/battery_watch.dart';
 import '../../tracking/recorder.dart';
 import '../../widgets/format.dart';
 import 'recording_notification.dart';
 
 /// Panel under the map: speed, where you are, recording time and day totals.
 class LivePanel extends StatefulWidget {
-  const LivePanel({super.key, required this.recorder, required this.onStart, this.onStartTestRide});
+  const LivePanel({
+    super.key,
+    required this.recorder,
+    required this.onStart,
+    this.onStartTestRide,
+    this.battery,
+    DateTime Function()? now,
+  }) : now = now ?? DateTime.now;
 
   final Recorder recorder;
+
+  /// Battery level and how long it lasts; null when unknown (web, tests).
+  final BatteryWatch? battery;
+  final DateTime Function() now;
 
   /// Start a new recording or resume a paused one.
   final VoidCallback onStart;
@@ -45,7 +57,7 @@ class _LivePanelState extends State<LivePanel> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: widget.recorder,
+      listenable: Listenable.merge([widget.recorder, if (widget.battery != null) widget.battery!]),
       builder: (context, _) {
         final r = widget.recorder;
         return Container(
@@ -180,7 +192,26 @@ class _LivePanelState extends State<LivePanel> {
             Expanded(child: _Tile('Runs', '${s.runs}')),
           ],
         ),
+        ?_battery(),
       ],
+    );
+  }
+
+  Widget? _battery() {
+    final b = widget.battery;
+    final p = b?.percent;
+    if (b == null || p == null) return null;
+    final label = batteryLabel(p, b.emptyAt, now: widget.now());
+    final color = label.low ? const Color(0xFFFB923C) : AppColors.textQuiet;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        children: [
+          Icon(Icons.battery_std, size: 16, color: color),
+          const SizedBox(width: 4),
+          Expanded(child: Text(label.text, style: TextStyle(fontSize: 12, color: color))),
+        ],
+      ),
     );
   }
 

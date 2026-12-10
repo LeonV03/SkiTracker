@@ -511,13 +511,47 @@ class DayAnalyzer {
       pistes: pistes.$1,
       pisteClass: pistes.$2,
       distanceM: distance,
-      // Only a test ride can end higher than it began: then 0 m down.
-      verticalM: math.max(0, drop),
+      // Every descent inside the run counts, also after a short climb (like
+      // other ski apps); wobbles under [descentStepM] do not.
+      verticalM: descentM(alt.sublist(a, b + 1)),
       topSpeedKmh: _topSpeed(pts, speed, a, b) * 3.6,
       firstIndex: a,
       lastIndex: b,
     );
   }
+
+  /// Sum of all descents in [alt] (smoothed altitudes; nulls skipped), with
+  /// hysteresis: a turn from down to up or back only counts once the altitude
+  /// moved [step] metres the other way, so noise adds nothing.
+  static double descentM(List<double?> alt, {double step = descentStepM}) {
+    final values = alt.whereType<double>();
+    if (values.isEmpty) return 0;
+    var peak = values.first, trough = values.first;
+    var down = false;
+    var total = 0.0;
+    for (final v in values.skip(1)) {
+      if (!down) {
+        if (v > peak) {
+          peak = v;
+        } else if (peak - v >= step) {
+          down = true;
+          trough = v;
+        }
+      } else {
+        if (v < trough) {
+          trough = v;
+        } else if (v - trough >= step) {
+          total += peak - trough;
+          down = false;
+          peak = v;
+        }
+      }
+    }
+    if (down) total += peak - trough;
+    return total;
+  }
+
+  static const descentStepM = 3.0;
 
   /// Highest speed held for the whole window, using accurate fixes only.
   double _topSpeed(List<TrackPoint> pts, List<double> speed, int a, int b) {

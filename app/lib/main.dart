@@ -10,6 +10,7 @@ import 'config/app_theme.dart';
 import 'data/areas/area_store_platform.dart';
 import 'data/areas/areas_repository.dart';
 import 'data/local/database.dart';
+import 'data/local/dev_options.dart';
 import 'data/local/settings_store.dart';
 import 'data/remote/supabase_backend.dart';
 import 'features/areas/areas_controller.dart';
@@ -19,6 +20,8 @@ import 'features/home/home_shell.dart';
 import 'features/map/recording_launcher.dart';
 import 'features/map/recording_notification.dart';
 import 'tracking/analysis/area_geo.dart';
+import 'tracking/device/battery_watch.dart';
+import 'tracking/device/device.dart';
 import 'tracking/location/geolocator_source.dart';
 import 'tracking/notification/recording_notifier.dart';
 import 'tracking/recorder.dart';
@@ -46,7 +49,9 @@ Future<void> main() async {
     barometer: kIsWeb ? null : BarometerAltitude(),
     motion: kIsWeb ? null : MotionWatcher(),
   );
-  final launcher = RecordingLauncher(recorder: recorder, repository: repository, config: config);
+  final device = platformDevice();
+  final launcher = RecordingLauncher(recorder: recorder, repository: repository, config: config, device: device);
+  final battery = BatteryWatch(recorder: recorder, device: device)..start();
   // The live notification; on Android it also keeps the recording going when
   // the app is swiped away (MainActivity.kt keeps one engine for the process).
   RecordingNotificationController(
@@ -61,6 +66,7 @@ Future<void> main() async {
       : null;
   final group = GroupController(settings: settings, backend: backend, inviteUrl: config.inviteUrl);
   final live = LiveServices(db: db, settings: settings, group: group, recorder: recorder, backend: backend);
+  final dev = DevOptions(settings: settings, device: device);
 
   runApp(SkiTrackerApp(
     config: config,
@@ -69,8 +75,11 @@ Future<void> main() async {
     launcher: launcher,
     group: group,
     live: live,
+    dev: dev,
+    battery: battery,
   ));
 
+  unawaited(dev.load());
   await group.load();
   flushWhenSignedIn(group, live);
   unawaited(group.sync());
@@ -80,9 +89,16 @@ Future<void> main() async {
     return installed == null ? null : repository.geo(installed.installed!);
   }
 
-  // A recording left open (app killed during the day) comes back paused;
-  // otherwise the day screen shows the last recording.
-  if (!await recorder.restoreOpen(geoFor)) await recorder.showLatest(geoFor);
+  // A recording left open (app killed, crash, phone restarted) of today goes
+  // on by itself; an older one comes back paused. Otherwise the day screen
+  // shows the last recording.
+  if (await recorder.restoreOpen(geoFor)) {
+    if (!kIsWeb && recorder.canAutoResume() && await GeolocatorLocationSource.hasPermission()) {
+      await recorder.resume(GeolocatorLocationSource());
+    }
+  } else {
+    await recorder.showLatest(geoFor);
+  }
 }
 
 class SkiTrackerApp extends StatelessWidget {
@@ -95,7 +111,12 @@ class SkiTrackerApp extends StatelessWidget {
     required this.group,
     this.live,
     this.home,
+    this.dev,
+    this.battery,
   });
+
+  final DevOptions? dev;
+  final BatteryWatch? battery;
 
   /// Sharing with the group; null in widget tests that do not need it.
   final LiveServices? live;
@@ -124,6 +145,8 @@ class SkiTrackerApp extends StatelessWidget {
             leaderboard: live?.leaderboard,
             meetups: live?.meetups,
             onSync: live?.sync,
+            dev: dev,
+            battery: battery,
           ),
     );
   }

@@ -11,7 +11,7 @@ import '../../tracking/analysis/gpx.dart';
 import '../../tracking/location/geolocator_source.dart';
 import '../../tracking/location/location_source.dart';
 import '../../tracking/location/replay_source.dart';
-import '../../tracking/power/power_save.dart';
+import '../../tracking/device/device.dart';
 import '../../tracking/recorder.dart';
 
 /// Starts or resumes a recording: picks the source, asks for permissions.
@@ -21,15 +21,15 @@ class RecordingLauncher {
     required this.repository,
     required this.config,
     http.Client? client,
-    PowerSave? powerSave,
+    Device? device,
   })  : _client = client ?? repository.client,
-        _powerSave = powerSave ?? platformPowerSave();
+        _device = device ?? platformDevice();
 
   final Recorder recorder;
   final AreasRepository repository;
   final AppConfig config;
   final http.Client _client;
-  final PowerSave _powerSave;
+  final Device _device;
 
   static const testDay = 'flachau-testdag.gpx';
 
@@ -124,23 +124,23 @@ class RecordingLauncher {
 
   /// Battery saver often stops the GPS while the screen is off, and Android has
   /// no per-app exception. Asked at every start, so it is not forgotten. The
-  /// recording starts either way.
+  /// recording starts either way. Turned on later, RecordingService.kt warns.
   Future<void> warnPowerSave(BuildContext context) async {
-    if (!await _powerSave.isOn() || !context.mounted) return;
+    if (!await _device.isPowerSaveOn() || !context.mounted) return;
     final open = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Spaarstand staat aan'),
         content: const Text('Je GPS kan stoppen als je scherm uit gaat. Dan mist je opname stukken van je dag.\n\n'
-            'Zet de spaarstand uit voor een goede opname. Zuinig skiën kan ook met de stand '
-            '"Zuinig" in SkiTracker.'),
+            'Zet de spaarstand uit voor een goede opname. SkiTracker is zelf al zuinig: '
+            'in de lift en bij stilstand meet de GPS minder vaak.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Toch starten')),
           TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Spaarstand uitzetten')),
         ],
       ),
     );
-    if (open == true) await _powerSave.openSettings();
+    if (open == true) await _device.openPowerSaveSettings();
   }
 
   void _say(BuildContext context, String text) =>

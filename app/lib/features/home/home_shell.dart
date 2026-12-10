@@ -2,6 +2,8 @@
 
 import '../../config/app_colors.dart';
 import '../../data/local/database.dart';
+import '../../data/local/dev_options.dart';
+import '../../tracking/device/battery_watch.dart';
 import '../../data/remote/group_models.dart';
 import '../../tracking/recorder.dart';
 import '../../widgets/app_nav_bar.dart';
@@ -39,9 +41,17 @@ class HomeShell extends StatefulWidget {
     this.leaderboard,
     this.meetups,
     this.onSync,
+    this.dev,
+    this.battery,
   });
 
   final MeetupsController? meetups;
+
+  /// Hidden options (Testrit). Without it there is no Testrit button.
+  final DevOptions? dev;
+
+  /// Battery in the live panel.
+  final BatteryWatch? battery;
 
   final AreasController areas;
   final Recorder recorder;
@@ -204,7 +214,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([widget.areas, widget.group]),
+      listenable: Listenable.merge([widget.areas, widget.group, if (widget.dev != null) widget.dev!]),
       builder: (context, _) {
         if (!widget.group.loaded) return const Scaffold(body: SizedBox.shrink());
         if (widget.group.needsProfile) {
@@ -226,9 +236,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                       worksOffline: widget.areas.worksOffline,
                       recorder: widget.recorder,
                       onStartRecording: () => widget.launcher.start(context, area.installed!),
-                      onStartTestRide: () => widget.launcher.start(context, area.installed!, testRide: true),
+                      onStartTestRide: widget.dev?.testRide == true
+                          ? () => widget.launcher.start(context, area.installed!, testRide: true)
+                          : null,
                       friends: widget.friends,
                       meetups: widget.meetups,
+                      battery: widget.battery,
                     )),
             AppTab.day => DayScreen(
                 recorder: widget.recorder,
@@ -262,6 +275,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               ),
             AppTab.areas => AreasScreen(
                 controller: widget.areas,
+                dev: widget.dev,
                 onOpenMap: (id) => setState(() {
                   _areaId = id;
                   _tab = AppTab.map;

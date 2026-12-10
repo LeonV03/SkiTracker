@@ -8,9 +8,11 @@ import android.app.Service
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
@@ -46,6 +48,26 @@ data class RecordingContent(
 class RecordingService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
+    /** Battery saver turned on during a recording: warn (docs/BATTERIJ.md). */
+    private val powerSaveReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (DeviceChannel.isPowerSaveMode(context)) {
+                Alerts.powerSaveOn(context)
+            } else {
+                Alerts.cancel(context, Alerts.POWER_SAVE)
+            }
+        }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        ContextCompat.registerReceiver(
+            this, powerSaveReceiver,
+            IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val content = current
         if (content == null) {
@@ -75,6 +97,9 @@ class RecordingService : Service() {
 
     override fun onDestroy() {
         running = false
+        unregisterReceiver(powerSaveReceiver)
+        Alerts.cancel(this, Alerts.POWER_SAVE)
+        Alerts.cancel(this, Alerts.STILL_SKIING)
         super.onDestroy()
     }
 
@@ -171,12 +196,20 @@ object RecordingNotification {
     }
 }
 
-/** The Pause / Hervatten button in the notification. */
+/** The Pause / Hervatten button in the notification, and the "Ski je nog?" answers. */
 class RecordingActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             RecordingNotification.ACTION_PAUSE -> RecordingChannel.send("pause")
             RecordingNotification.ACTION_RESUME -> RecordingChannel.send("resume")
+            Alerts.ACTION_KEEP_GOING -> {
+                Alerts.cancel(context, Alerts.STILL_SKIING)
+                RecordingChannel.send("keepGoing")
+            }
+            Alerts.ACTION_STOP -> {
+                Alerts.cancel(context, Alerts.STILL_SKIING)
+                RecordingChannel.send("stop")
+            }
         }
     }
 }

@@ -11,6 +11,7 @@ import '../../data/areas/area_store.dart';
 import '../../data/areas/areas_repository.dart';
 import '../../data/remote/live_models.dart';
 import '../../tracking/analysis/area_geo.dart';
+import '../../tracking/device/battery_watch.dart';
 import '../../tracking/recorder.dart';
 import '../../widgets/attribution_bar.dart';
 import 'emergency_sheet.dart';
@@ -36,10 +37,14 @@ class MapScreen extends StatefulWidget {
     this.onStartTestRide,
     this.friends,
     this.meetups,
+    this.battery,
     DateTime Function()? now,
   }) : now = now ?? DateTime.now;
 
   final MeetupsController? meetups;
+
+  /// Battery level and estimate in the live panel; null when unknown.
+  final BatteryWatch? battery;
   final DateTime Function() now;
 
   final InstalledArea area;
@@ -711,6 +716,7 @@ class _MapScreenState extends State<MapScreen> {
               recorder: widget.recorder,
               onStart: widget.onStartRecording,
               onStartTestRide: widget.onStartTestRide,
+              battery: widget.battery,
             ),
           ],
         );
