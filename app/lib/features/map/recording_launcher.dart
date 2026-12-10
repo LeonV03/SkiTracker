@@ -11,6 +11,7 @@ import '../../tracking/analysis/gpx.dart';
 import '../../tracking/location/geolocator_source.dart';
 import '../../tracking/location/location_source.dart';
 import '../../tracking/location/replay_source.dart';
+import '../../tracking/power/power_save.dart';
 import '../../tracking/recorder.dart';
 
 /// Starts or resumes a recording: picks the source, asks for permissions.
@@ -20,12 +21,15 @@ class RecordingLauncher {
     required this.repository,
     required this.config,
     http.Client? client,
-  }) : _client = client ?? repository.client;
+    PowerSave? powerSave,
+  })  : _client = client ?? repository.client,
+        _powerSave = powerSave ?? platformPowerSave();
 
   final Recorder recorder;
   final AreasRepository repository;
   final AppConfig config;
   final http.Client _client;
+  final PowerSave _powerSave;
 
   static const testDay = 'flachau-testdag.gpx';
 
@@ -114,7 +118,29 @@ class RecordingLauncher {
       );
       if (ok == true) await Permission.ignoreBatteryOptimizations.request();
     }
+    if (context.mounted) await warnPowerSave(context);
     return true;
+  }
+
+  /// Battery saver often stops the GPS while the screen is off, and Android has
+  /// no per-app exception. Asked at every start, so it is not forgotten. The
+  /// recording starts either way.
+  Future<void> warnPowerSave(BuildContext context) async {
+    if (!await _powerSave.isOn() || !context.mounted) return;
+    final open = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Spaarstand staat aan'),
+        content: const Text('Je GPS kan stoppen als je scherm uit gaat. Dan mist je opname stukken van je dag.\n\n'
+            'Zet de spaarstand uit voor een goede opname. Zuinig skiën kan ook met de stand '
+            '"Zuinig" in SkiTracker.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Toch starten')),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Spaarstand uitzetten')),
+        ],
+      ),
+    );
+    if (open == true) await _powerSave.openSettings();
   }
 
   void _say(BuildContext context, String text) =>

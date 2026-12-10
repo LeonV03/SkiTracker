@@ -63,6 +63,7 @@ Tip voor op de berg: in vliegtuigmodus werkt GPS op de meeste telefoons gewoon. 
 - **Galaxy Watch** (`docs/HORLOGE.md`): dezelfde gegevens gaan op dezelfde momenten als de melding via Bluetooth naar het horloge. Eén klein bericht per update; geen extra GPS of netwerk.
 - Locatietoestemming "Tijdens gebruik" is genoeg: de foreground service blijft locaties krijgen met het scherm uit. "Altijd toestaan" is niet nodig.
 - Vraag bij de eerste opname om de app uit te zonderen van accu-optimalisatie. Leg in één zin uit waarom.
+- **Spaarstand** van de telefoon (Samsung: Energiebesparing) zet op veel toestellen de GPS uit als het scherm uit is. Android kent hiervoor geen uitzondering per app. Daarom waarschuwt de app bij **elke** start of hervatting van een opname als de spaarstand aan staat, met een knop naar die instelling (`PowerChannel.kt`, `lib/tracking/power/`). De opname start daarna hoe dan ook. Wie zuinig wil zijn, kiest de stand "Zuinig" in de app.
 - Sommige merken (Samsung, Xiaomi, Huawei) stoppen apps extra snel. Toon een link naar uitleg voor dat merk.
 
 ## Meten
