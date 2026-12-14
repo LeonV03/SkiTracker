@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import time
 import urllib.error
 import urllib.parse
@@ -42,6 +43,36 @@ def objects_bbox_query(refs: list[str]) -> str:
     """Bounds of OSM objects like ["relation/15072985", "way/341994406"]."""
     parts = "".join(f"{kind}({num});" for kind, num in (parse_osm_object(r) for r in refs))
     return f"[out:json][timeout:60];({parts});out tags bb;"
+
+
+def named_areas_query(names: list[str], around: BBox) -> str:
+    """Ski areas (landuse=winter_sports) whose name contains one of `names`."""
+    min_lon, min_lat, max_lon, max_lat = around
+    b = f"{min_lat},{min_lon},{max_lat},{max_lon}"
+    pattern = "|".join(re.escape(n) for n in names)
+    return (f'[out:json][timeout:60];'
+            f'(wr["landuse"="winter_sports"]["name"~"{pattern}",i]({b}););out tags bb;')
+
+
+def named_areas(names: list[str], around: BBox, **kwargs) -> tuple[BBox, list[str]]:
+    """Combined bounds of the ski areas named `names` inside `around`, and
+    which objects they are ("way/123 Zauchensee"). Fails if a name has none."""
+    data = run(named_areas_query(names, around), **kwargs)
+    found = [e for e in data["elements"] if "bounds" in e]
+    for n in names:
+        if not any(n.lower() in e.get("tags", {}).get("name", "").lower() for e in found):
+            raise RuntimeError(
+                f"Geen skigebied met naam '{n}' gevonden (landuse=winter_sports). "
+                f"Zoek het op openstreetmap.org en zet het id in osm_objects.")
+    bs = [e["bounds"] for e in found]
+    bbox = (min(b["minlon"] for b in bs), min(b["minlat"] for b in bs),
+            max(b["maxlon"] for b in bs), max(b["maxlat"] for b in bs))
+    refs = [f"{e['type']}/{e['id']} {e.get('tags', {}).get('name', '')}".strip() for e in found]
+    return bbox, refs
+
+
+def union_bbox(a: BBox, b: BBox) -> BBox:
+    return (min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3]))
 
 
 def _query(bbox: BBox, body: str) -> str:

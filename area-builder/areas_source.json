@@ -10,15 +10,20 @@
         "Wagrain",
         "St. Johann",
         "Flachauwinkl",
-        "Kleinarl"
+        "Kleinarl",
+        "Zauchensee"
       ],
       "osm_objects": [
         "relation/15072985",
         "way/341994406"
       ],
       "_osm_objects": "Snow Space Salzburg (Flachau, Wagrain, St. Johann-Alpendorf) + Shuttleberg Flachauwinkl-Kleinarl",
+      "osm_named": [
+        "Zauchensee"
+      ],
+      "_osm_named": "Zauchensee (Ski amadé, via Flachauwinkl verbonden) op naam gezocht binnen search_km van de objecten hierboven. Het gevonden OSM-id staat in de uitvoer van build_area.py: zet het daarna in osm_objects.",
       "padding_km": 1.0,
-      "version": 6,
+      "version": 7,
       "emergency": [
         {
           "label": "Pistenrettung (Rode Kruis)",

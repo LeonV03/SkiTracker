@@ -80,3 +80,31 @@ def test_areas_source_is_valid():
     assert ssz.osm_objects == ["relation/15072985", "way/341994406"]
     assert ssz.version >= 1
     assert {"Flachau", "Kleinarl"} <= set(ssz.places)
+
+
+def test_named_areas_query_searches_ski_areas_by_name():
+    q = overpass.named_areas_query(["Zauchensee"], (13.2, 47.2, 13.6, 47.5))
+    assert '["landuse"="winter_sports"]["name"~"Zauchensee",i](47.2,13.2,47.5,13.6)' in q
+    assert q.endswith("out tags bb;")
+
+
+def test_named_areas_bounds_and_missing_name(tmp_path):
+    around = (13.2, 47.2, 13.6, 47.5)
+    _cache(tmp_path, overpass.named_areas_query(["Zauchensee"], around), [
+        {"type": "way", "id": 9, "tags": {"name": "Skigebiet Zauchensee"},
+         "bounds": {"minlat": 47.26, "minlon": 13.42, "maxlat": 47.31, "maxlon": 13.50}},
+    ])
+    bbox, refs = overpass.named_areas(["Zauchensee"], around, cache_dir=tmp_path)
+    assert bbox == (13.42, 47.26, 13.50, 47.31)
+    assert refs == ["way/9 Skigebiet Zauchensee"]
+    assert overpass.union_bbox((13.3, 47.25, 13.45, 47.4), bbox) == (13.3, 47.25, 13.50, 47.4)
+
+    _cache(tmp_path, overpass.named_areas_query(["Nergens"], around), [])
+    with pytest.raises(RuntimeError, match="Nergens"):
+        overpass.named_areas(["Nergens"], around, cache_dir=tmp_path)
+
+
+def test_real_area_includes_zauchensee():
+    area = load_areas()["snow-space-salzburg"]
+    assert "Zauchensee" in area.osm_named
+    assert "Zauchensee" in area.places

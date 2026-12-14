@@ -27,6 +27,11 @@ class AreaSource:
     version: int
     # Emergency numbers shown in the app: [{"label", "number", "note"?}].
     emergency: list[dict] = field(default_factory=list)
+    # Ski areas found by name (landuse=winter_sports) near osm_objects, for
+    # parts whose OSM id is not known yet, e.g. ["Zauchensee"].
+    osm_named: list[str] = field(default_factory=list)
+    # How far around osm_objects to look for osm_named.
+    search_km: float = 15.0
 
 
 OSM_OBJECT_TYPES = ("node", "way", "relation")
@@ -55,6 +60,8 @@ def load_areas(path: Path = SOURCE_FILE) -> dict[str, AreaSource]:
             padding_km=float(raw.get("padding_km", 1.0)),
             version=int(raw["version"]),
             emergency=[_emergency(e) for e in raw.get("emergency", [])],
+            osm_named=[str(n).strip() for n in raw.get("osm_named", []) if str(n).strip()],
+            search_km=float(raw.get("search_km", 15.0)),
         )
         areas[area.id] = area
     return areas
