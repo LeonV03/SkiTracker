@@ -167,19 +167,21 @@ void main() {
 
     testWidgets('days with their totals, newest first', (tester) async {
       await tester.runAsync(() async {
-        for (final (day, km) in [(15, 20.0), (16, 31.5)]) {
+        // The 16th was stopped at lunch and started again: still one day.
+        for (final (day, hour, km) in [(15, 9, 20.0), (16, 9, 31.5), (16, 13, 10.0)]) {
           final id = await db.startRecording(
-              clientId: 'r$day', areaId: 'ssz', source: 'gps', at: DateTime(2027, 1, day, 9));
+              clientId: 'r$day-$hour', areaId: 'ssz', source: 'gps', at: DateTime(2027, 1, day, hour));
           await db.saveRuns(id, [
             RunsCompanion.insert(
-                clientId: 'a$day', recordingId: id, startedAtMs: DateTime(2027, 1, day, 9, 10).millisecondsSinceEpoch,
-                endedAtMs: DateTime(2027, 1, day, 9, 15).millisecondsSinceEpoch, piste: const Value('24b Kammabfahrt'),
+                clientId: 'a$day-$hour', recordingId: id,
+                startedAtMs: DateTime(2027, 1, day, hour, 10).millisecondsSinceEpoch,
+                endedAtMs: DateTime(2027, 1, day, hour, 15).millisecondsSinceEpoch, piste: const Value('24b Kammabfahrt'),
                 distanceM: km * 1000, verticalM: 3000, topSpeedKmh: 70 + day.toDouble()),
           ]);
         }
       });
       final c = await groupController(backend: FakeGroupBackend(), settings: MemorySettingsStore(profile: leon));
-      Recording? opened;
+      RecordingSummary? opened;
       await tester.pumpWidget(MaterialApp(
         home: Scaffold(
           body: HistoryScreen(
@@ -195,11 +197,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Zaterdag 16 jan 2027'), findsOneWidget);
       expect(find.text('Vrijdag 15 jan 2027'), findsOneWidget);
-      expect(find.textContaining('31,5 km · 1 run ·'), findsOneWidget);
+      expect(find.text('Zaterdag 16 jan 2027'), findsOneWidget, reason: 'two recordings, one day');
+      expect(find.textContaining('41,5 km · 2 runs ·'), findsOneWidget);
       final first = tester.getTopLeft(find.text('Zaterdag 16 jan 2027')).dy;
       expect(first, lessThan(tester.getTopLeft(find.text('Vrijdag 15 jan 2027')).dy), reason: 'newest first');
       await tester.tap(find.text('Vrijdag 15 jan 2027'));
-      expect(opened?.clientId, 'r15');
+      expect(opened?.recording.clientId, 'r15-9');
+      await tester.tap(find.text('Zaterdag 16 jan 2027'));
+      expect(opened?.recordings.map((r) => r.clientId), ['r16-9', 'r16-13']);
     });
   });
 

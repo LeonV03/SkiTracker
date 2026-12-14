@@ -217,23 +217,41 @@ class DayAnalyzer {
     }
     segments.sort((x, y) => x.firstIndex.compareTo(y.firstIndex));
 
-    // Whatever lies between those segments is moving: a run if it goes down enough.
+    // Whatever lies between those segments is moving: a run if it goes down
+    // enough. Never across a break in the recording (stopped, then started
+    // again somewhere else): that is not skiing.
+    final breaks = _breaks(pts);
     final result = <Segment>[];
+    void runs(int a, int b) {
+      var from = a;
+      for (final i in breaks) {
+        if (i <= from || i > b) continue;
+        final run = _maybeRun(pts, alt, speed, from, i - 1);
+        if (run != null) result.add(run);
+        from = i;
+      }
+      final run = _maybeRun(pts, alt, speed, from, b);
+      if (run != null) result.add(run);
+    }
+
     var cursor = 0;
     for (final s in segments) {
-      if (s.firstIndex > cursor) {
-        final run = _maybeRun(pts, alt, speed, cursor, s.firstIndex);
-        if (run != null) result.add(run);
-      }
+      if (s.firstIndex > cursor) runs(cursor, s.firstIndex);
       result.add(s);
       cursor = math.max(cursor, s.lastIndex);
     }
-    if (cursor < pts.length - 1) {
-      final run = _maybeRun(pts, alt, speed, cursor, pts.length - 1);
-      if (run != null) result.add(run);
-    }
+    if (cursor < pts.length - 1) runs(cursor, pts.length - 1);
     return DayAnalysis(points: pts, segments: result, altitude: alt);
   }
+
+  /// Indexes i where the recording had a break before point i: no fixes for
+  /// over 5 minutes while you went more than 200 m (GPS off, not standing still).
+  List<int> _breaks(List<TrackPoint> pts) => [
+        for (var i = 1; i < pts.length; i++)
+          if (pts[i].time.difference(pts[i - 1].time) > const Duration(minutes: 5) &&
+              haversineM(pts[i - 1].lon, pts[i - 1].lat, pts[i].lon, pts[i].lat) > 200)
+            i,
+      ];
 
   // -- cleaning ------------------------------------------------------------------------
 

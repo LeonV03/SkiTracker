@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/foundation.dart';
@@ -132,13 +133,52 @@ class Recorder extends ChangeNotifier {
     replayFinished = false;
     error = null;
     _accumulated = Duration.zero;
-    recordingId = await db.startRecording(
-      clientId: const Uuid().v4(),
-      areaId: areaId,
-      source: source.isReplay ? 'replay' : (testRide ? sourceTestRide : 'gps'),
-      at: DateTime.now().toUtc(),
-    );
+    final kind = source.isReplay ? 'replay' : (testRide ? sourceTestRide : 'gps');
+    final now = DateTime.now();
+    // Stopped earlier today? Then this is the same ski day: go on with it.
+    final today = source.isReplay ? null : await _joinDay(areaId, kind, now);
+    if (today != null) {
+      recordingId = today.id;
+      await db.reopenRecording(today.id);
+      points.addAll(await db.pointsOf(today.id));
+      _accumulated = _activeTime;
+    } else {
+      recordingId = await db.startRecording(
+        clientId: const Uuid().v4(),
+        areaId: areaId,
+        source: kind,
+        at: now.toUtc(),
+      );
+    }
     _begin(source);
+    if (today != null) _scheduleAnalysis(immediately: true);
+  }
+
+  /// Recording time of a day spread over several recordings.
+  Duration _activeTime = Duration.zero;
+
+  /// Merges the recordings of [areaId] and [kind] on the day of [day] into the
+  /// first one and returns it, or null when there are none. The runs of the
+  /// merged ones leave the group via the outbox; the next analysis sends the
+  /// runs of the whole day again.
+  Future<Recording?> _joinDay(String areaId, String kind, DateTime day) async {
+    final recs = await db.recordingsOfDay(areaId, kind, day);
+    if (recs.isEmpty) return null;
+    var active = Duration.zero;
+    for (final r in recs) {
+      final pts = await db.pointsOf(r.id);
+      final end = r.endedAtMs ?? pts.lastOrNull?.time.millisecondsSinceEpoch ?? r.startedAtMs;
+      active += Duration(milliseconds: math.max(0, end - r.startedAtMs));
+    }
+    _activeTime = active;
+    final keep = recs.first;
+    final others = [for (final r in recs.skip(1)) r.id];
+    for (final id in others) {
+      await db.saveRuns(id, const []);
+      onRunsSaved?.call(id);
+    }
+    await db.mergeRecordings(keep.id, others);
+    return db.recordingById(keep.id);
   }
 
   /// Loads a recording that was open when the app stopped (killed, crash), as
@@ -193,11 +233,27 @@ class Recorder extends ChangeNotifier {
     return true;
   }
 
+  /// Deletes a day of one or more recordings; false (and nothing deleted)
+  /// when one of them is still being recorded.
+  Future<bool> deleteDay(List<int> ids) async {
+    if (state != RecorderState.idle && ids.contains(recordingId)) return false;
+    for (final id in ids) {
+      await deleteRecording(id);
+    }
+    return true;
+  }
+
   /// Shows the most recent finished recording (the day screen after a restart).
   Future<void> showLatest(Future<AreaGeo?> Function(String areaId) geoFor) async {
     if (state != RecorderState.idle) return;
-    final last = await db.latestRecording();
-    if (last == null) return;
+    final latest = await db.latestRecording();
+    if (latest == null) return;
+    // Older versions made a new recording after every stop: one day again.
+    final last = latest.source == 'replay'
+        ? latest
+        : await _joinDay(latest.areaId, latest.source,
+                DateTime.fromMillisecondsSinceEpoch(latest.startedAtMs)) ??
+            latest;
     recordingId = last.id;
     areaId = last.areaId;
     testRide = last.source == sourceTestRide;
@@ -205,8 +261,9 @@ class Recorder extends ChangeNotifier {
     points
       ..clear()
       ..addAll(await db.pointsOf(last.id));
-    final end = last.endedAtMs ?? last.startedAtMs;
-    _accumulated = Duration(milliseconds: end - last.startedAtMs);
+    _accumulated = last.id == latest.id
+        ? Duration(milliseconds: (last.endedAtMs ?? last.startedAtMs) - last.startedAtMs)
+        : _activeTime;
     await _runAnalysis();
     notifyListeners();
   }
@@ -244,6 +301,10 @@ class Recorder extends ChangeNotifier {
   }
 
   void _onPoint(TrackPoint raw) {
+    // A cached fix older than the last one (the provider hands out an old
+    // position after a change of settings) is not where you are now.
+    final last = points.lastOrNull;
+    if (last != null && !raw.time.isAfter(last.time)) return;
     final baroAlt = barometer?.altitudeFor(gpsAlt: raw.gpsAlt, accuracy: raw.accuracy);
     final p = baroAlt == null ? raw : raw.copyWith(baroAlt: baroAlt);
     points.add(p);

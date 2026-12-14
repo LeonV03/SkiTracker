@@ -170,4 +170,29 @@ void main() {
       }
     });
   });
+
+  group('breaks in the recording', () {
+    test('no run across a break (stopped, moved elsewhere, started again)', () {
+      final base = DateTime.utc(2027, 1, 5, 10);
+      // 5 minutes straight down at 10 m/s, 1 m lower per second...
+      List<TrackPoint> descent(DateTime from, double lat0, double alt0) => [
+            for (var i = 0; i < 300; i++)
+              TrackPoint(
+                  time: from.add(Duration(seconds: i)),
+                  lat: lat0 - i * 10 / 111320,
+                  lon: 13.10,
+                  gpsAlt: alt0 - i,
+                  speed: 10,
+                  accuracy: 5),
+          ];
+      // ...then the recording stopped for an hour, and 5 km further on another one.
+      final pts = [
+        ...descent(base, 47.20, 2000),
+        ...descent(base.add(const Duration(hours: 1)), 47.20 - 8000 / 111320, 1700),
+      ];
+      final d = DayAnalyzer(geo).analyze(pts);
+      expect(d.stats.runs, 2);
+      expect(d.stats.skiDistanceM, closeTo(6000, 100), reason: 'the 5 km in between is not skied');
+    });
+  });
 }

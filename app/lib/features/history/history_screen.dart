@@ -23,7 +23,7 @@ class HistoryScreen extends StatefulWidget {
   final GroupController group;
   final String? Function(String? areaId) areaName;
   /// Open a day or group; the list reloads when it comes back (deleted?).
-  final Future<void> Function(Recording recording) onOpenDay;
+  final Future<void> Function(RecordingSummary day) onOpenDay;
   final Future<void> Function(Group group) onOpenGroup;
 
   @override
@@ -96,7 +96,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     'Geen runs',
                 ].join('\n'),
                 onTap: () async {
-                  await widget.onOpenDay(d.recording);
+                  await widget.onOpenDay(d);
                   if (mounted) await _reload();
                 },
               ),

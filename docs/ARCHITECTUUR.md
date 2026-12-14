@@ -66,6 +66,13 @@ lib/
 
 GPS-punten gaan nooit naar de server. Dat scheelt data, batterij en privacy.
 
+### Eén skidag is één opname
+
+- Start je op een dag waarop je in hetzelfde gebied al hebt opgenomen (en gestopt), dan gaat de app verder met die opname (`Recorder.start`). Een testrit en een replay blijven apart.
+- Oude dagen die nog in stukken staan, toont de geschiedenis als één dag (`recordingSummaries`, sleutel: datum + gebied + soort). De laatste dag wordt bij het openen van de app ook in de database samengevoegd; de runs van de samengevoegde opnames gaan via de outbox uit de groep en komen terug met de nieuwe analyse.
+- De analyse laat geen run over een gat in de opname lopen (langer dan 5 min geen punten en meer dan 200 m verder).
+- De groep telt al per datum (`started_at` in Europe/Vienna), dus daar is één dag ook één dag.
+
 ### Opname op de achtergrond (Android)
 
 - `MainActivity.kt` maakt één Flutter-engine per proces en bewaart die in `FlutterEngineCache`. Sluit het scherm (wegvegen, terugknop), dan blijft de engine draaien; een nieuw scherm hangt aan dezelfde engine. `main()` draait dus maar één keer per proces.

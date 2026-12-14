@@ -201,6 +201,49 @@ class AppDatabase extends _$AppDatabase {
         ..limit(1))
       .getSingleOrNull();
 
+  /// Recordings of [areaId] with this [source] that started on the same local
+  /// day as [day], oldest first. A ski day is one day, also when the recording
+  /// was stopped and started again.
+  Future<List<Recording>> recordingsOfDay(String areaId, String source, DateTime day) async {
+    final local = day.toLocal();
+    final from = DateTime(local.year, local.month, local.day);
+    final to = DateTime(local.year, local.month, local.day + 1);
+    return (select(recordings)
+          ..where((r) =>
+              r.areaId.equals(areaId) &
+              r.source.equals(source) &
+              r.startedAtMs.isBiggerOrEqualValue(from.millisecondsSinceEpoch) &
+              r.startedAtMs.isSmallerThanValue(to.millisecondsSinceEpoch))
+          ..orderBy([(r) => OrderingTerm(expression: r.startedAtMs)]))
+        .get();
+  }
+
+  /// Moves the points of [others] into [keepId] and removes [others] with
+  /// their runs. Remove their runs from the group first (outbox).
+  Future<void> mergeRecordings(int keepId, List<int> others) => transaction(() async {
+        if (others.isEmpty) return;
+        final all = await (select(recordings)..where((r) => r.id.isIn([keepId, ...others]))).get();
+        final start = all.map((r) => r.startedAtMs).reduce((a, b) => a < b ? a : b);
+        await (update(trackPoints)..where((p) => p.recordingId.isIn(others)))
+            .write(TrackPointsCompanion(recordingId: Value(keepId)));
+        await (delete(runs)..where((r) => r.recordingId.isIn(others))).go();
+        await (delete(recordings)..where((r) => r.id.isIn(others))).go();
+        final ends = all.map((r) => r.endedAtMs);
+        final end = ends.contains(null) ? null : ends.whereType<int>().reduce((a, b) => a > b ? a : b);
+        await (update(recordings)..where((r) => r.id.equals(keepId)))
+            .write(RecordingsCompanion(startedAtMs: Value(start), endedAtMs: Value(end)));
+      });
+
+  /// Opens a stopped recording again, to go on with the same day.
+  Future<void> reopenRecording(int id) => (update(recordings)..where((r) => r.id.equals(id)))
+      .write(const RecordingsCompanion(endedAtMs: Value(null)));
+
+  /// Points of several recordings (one day in the history), in time order.
+  Future<List<TrackPoint>> pointsOfAll(List<int> ids) async {
+    final all = [for (final id in ids) ...await pointsOf(id)];
+    return all..sort((a, b) => a.time.compareTo(b.time));
+  }
+
   /// Replaces the stored run summaries of a recording. Keeps client ids of runs
   /// that already existed (same start time) so uploads stay deduplicated.
   Future<void> saveRuns(int recordingId, List<RunsCompanion> fresh) => transaction(() async {
@@ -213,15 +256,23 @@ class AppDatabase extends _$AppDatabase {
         }
       });
 
-  /// Every recording with its run totals, newest first (the history).
+  /// Every day with its run totals, newest first (the history). Recordings of
+  /// the same day, area and kind are one day.
   Future<List<RecordingSummary>> recordingSummaries() async {
-    final recs = await (select(recordings)..orderBy([(r) => OrderingTerm.desc(r.startedAtMs)])).get();
+    final recs = await (select(recordings)..orderBy([(r) => OrderingTerm(expression: r.startedAtMs)])).get();
     final all = await select(runs).get();
     final byRec = <int, List<Run>>{};
     for (final r in all) {
       (byRec[r.recordingId] ??= []).add(r);
     }
-    return [for (final rec in recs) RecordingSummary.of(rec, byRec[rec.id] ?? const [])];
+    final days = <String, List<Recording>>{};
+    for (final rec in recs) {
+      (days[dayKeyOf(rec)] ??= []).add(rec);
+    }
+    return [
+      for (final day in days.values.toList().reversed)
+        RecordingSummary.of(day, [for (final rec in day) ...?byRec[rec.id]]),
+    ];
   }
 
   Future<Recording?> recordingById(int id) =>
@@ -296,29 +347,40 @@ class AppDatabase extends _$AppDatabase {
 }
 
 
-/// One recorded day in the history list.
+/// Recordings with the same key belong to one ski day: local date, area and
+/// kind (gps, test ride, replay).
+String dayKeyOf(Recording r) {
+  final d = DateTime.fromMillisecondsSinceEpoch(r.startedAtMs);
+  return '${d.year}-${d.month}-${d.day}|${r.areaId}|${r.source}';
+}
+
+/// One recorded day in the history list (one or more recordings).
 class RecordingSummary {
   const RecordingSummary({
-    required this.recording,
+    required this.recordings,
     required this.runs,
     required this.distanceM,
     required this.verticalM,
     required this.topSpeedKmh,
   });
 
-  factory RecordingSummary.of(Recording rec, List<Run> runs) => RecordingSummary(
-        recording: rec,
+  factory RecordingSummary.of(List<Recording> recs, List<Run> runs) => RecordingSummary(
+        recordings: recs,
         runs: runs.length,
         distanceM: runs.fold(0.0, (t, r) => t + r.distanceM),
         verticalM: runs.fold(0.0, (t, r) => t + r.verticalM),
         topSpeedKmh: runs.fold(0.0, (t, r) => r.topSpeedKmh > t ? r.topSpeedKmh : t),
       );
 
-  final Recording recording;
+  /// Oldest first; at least one.
+  final List<Recording> recordings;
   final int runs;
   final double distanceM;
   final double verticalM;
   final double topSpeedKmh;
+
+  /// The first recording of the day (area, kind, start).
+  Recording get recording => recordings.first;
 
   DateTime get start => DateTime.fromMillisecondsSinceEpoch(recording.startedAtMs);
 }

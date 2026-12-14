@@ -157,16 +157,17 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         ),
       ));
 
-  Future<void> _openHistoryDay(Recording rec, List<AreaState> ready) {
+  Future<void> _openHistoryDay(RecordingSummary day, List<AreaState> ready) {
+    final rec = day.recording;
     final area = ready.where((a) => a.id == rec.areaId).firstOrNull?.installed;
     return Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => HistoryDayScreen(
         db: widget.recorder.db,
-        recording: rec,
+        recordings: day.recordings,
         areaName: _areaName(rec.areaId) ?? rec.areaId,
         area: widget.mapBuilder == null ? area : null,
         repository: widget.areas.repository,
-        onDelete: () => widget.recorder.deleteRecording(rec.id),
+        onDelete: () => widget.recorder.deleteDay(day.recordings.map((r) => r.id).toList()),
       ),
     ));
   }

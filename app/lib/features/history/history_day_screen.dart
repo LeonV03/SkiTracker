@@ -17,7 +17,7 @@ class HistoryDayScreen extends StatefulWidget {
   const HistoryDayScreen({
     super.key,
     required this.db,
-    required this.recording,
+    required this.recordings,
     required this.areaName,
     this.area,
     this.repository,
@@ -25,7 +25,9 @@ class HistoryDayScreen extends StatefulWidget {
   });
 
   final AppDatabase db;
-  final Recording recording;
+  /// The recordings of this day, oldest first (one, or more when the
+  /// recording was stopped and started again with an older version).
+  final List<Recording> recordings;
   final String areaName;
 
   /// Null when the area of that day is not downloaded (anymore).
@@ -42,17 +44,19 @@ class HistoryDayScreen extends StatefulWidget {
 class _HistoryDayScreenState extends State<HistoryDayScreen> {
   late final Future<DayAnalysis?> _analysis = _load();
 
+  Recording get _first => widget.recordings.first;
+
   Future<DayAnalysis?> _load() async {
     final area = widget.area, repo = widget.repository;
     if (area == null || repo == null) return null;
-    final points = await widget.db.pointsOf(widget.recording.id);
+    final points = await widget.db.pointsOfAll([for (final r in widget.recordings) r.id]);
     if (points.isEmpty) return null;
-    return analyseTrack(await repo.geo(area), points, testRide: widget.recording.source == sourceTestRide);
+    return analyseTrack(await repo.geo(area), points, testRide: _first.source == sourceTestRide);
   }
 
   @override
   Widget build(BuildContext context) {
-    final date = longDate(DateTime.fromMillisecondsSinceEpoch(widget.recording.startedAtMs));
+    final date = longDate(DateTime.fromMillisecondsSinceEpoch(_first.startedAtMs));
     final area = widget.area, repo = widget.repository;
     return Scaffold(
       body: SafeArea(
@@ -93,8 +97,8 @@ class _HistoryDayScreenState extends State<HistoryDayScreen> {
                       },
                     ),
               title: date[0].toUpperCase() + date.substring(1),
-              subtitle: widget.recording.source == sourceTestRide ? 'Testrit · ${widget.areaName}' : widget.areaName,
-              testRide: widget.recording.source == sourceTestRide,
+              subtitle: _first.source == sourceTestRide ? 'Testrit · ${widget.areaName}' : widget.areaName,
+              testRide: _first.source == sourceTestRide,
               analysis: snap.data,
               emptyText: area == null
                   ? 'Download ${widget.areaName} onder Gebieden om deze dag op de kaart en per run te zien.'
