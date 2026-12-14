@@ -99,6 +99,14 @@ Future<void> main() async {
   } else {
     await recorder.showLatest(geoFor);
   }
+
+  // New analysis rules: work out the stored days again, once. The group gets
+  // the changed runs through the outbox.
+  const key = 'analysis_version';
+  if (await settings.readCache(key) != '${Recorder.analysisVersion}') {
+    await recorder.reanalyseStored(geoFor);
+    await settings.writeCache(key, '${Recorder.analysisVersion}');
+  }
 }
 
 class SkiTrackerApp extends StatelessWidget {

@@ -74,6 +74,7 @@ GPS-punten gaan nooit naar de server. Dat scheelt data, batterij en privacy.
 - Een klim van meer dan 40 m binnen een stuk zonder bekende lift (een lift die niet op de kaart staat, of omhoog lopen) telt nooit als run.
 - Topsnelheid: eerst alleen fixes tot 10 m nauwkeurig; heeft de telefoon die niet (op de berg vaak 10–20 m), dan alle bewaarde fixes (tot 25 m). Fixes mogen tot 2,5 s uit elkaar liggen. Vroeger gaf dat 0 km/u bij veel telefoons.
 - De live snelheid gebruikt het moment waarop de fix binnenkwam, niet de tijd in de fix. Geeft een telefoon een veel te lage eigen snelheid (1 km/u terwijl je 60 gaat), dan telt de verplaatsing.
+- **Nieuwe rekenregels gelden ook voor oude dagen.** Bij de eerste start na een wijziging van `Recorder.analysisVersion` rekent de app alle afgeronde dagen opnieuw door (`reanalyseStored`). Veranderde runs gaan via de outbox naar de groep (zelfde client-id bij dezelfde starttijd, verdwenen runs worden verwijderd). Dagen van een gebied dat niet op de telefoon staat, blijven zoals ze waren. Verhoog `analysisVersion` bij elke wijziging in de analyse.
 - De groep telt al per datum (`started_at` in Europe/Vienna), dus daar is één dag ook één dag.
 
 ### Opname op de achtergrond (Android)

@@ -460,7 +460,37 @@ class Recorder extends ChangeNotifier {
     {
       final (result, efforts) = await compute(_analyse, (g, List.of(points), testRide));
       analysis = result;
-      await db.saveRuns(id, [
+      await _saveRuns(id, result, efforts);
+      onRunsSaved?.call(id);
+      notifyListeners();
+    }
+  }
+
+  /// Version of the analysis rules. Raise it when they change: at the next
+  /// start every stored day is analysed again ([reanalyseStored]).
+  /// 2: top speed held 2 s, ordinary phones, unknown lifts, breaks (2026-12-14).
+  static const analysisVersion = 2;
+
+  /// Analyses every finished day again with the current rules and stores the
+  /// runs; changed runs go to the group via the outbox. Days of an area that
+  /// is not on this phone are skipped. Returns how many days were done.
+  Future<int> reanalyseStored(FutureOr<AreaGeo?> Function(String areaId) geoFor) async {
+    var done = 0;
+    for (final rec in await db.allRecordings()) {
+      if (rec.id == recordingId) continue; // analysed already when it was loaded
+      final g = await geoFor(rec.areaId);
+      if (g == null) continue;
+      final pts = await db.pointsOf(rec.id);
+      if (pts.isEmpty) continue;
+      final (result, efforts) = await compute(_analyse, (g, pts, rec.source == sourceTestRide));
+      await _saveRuns(rec.id, result, efforts);
+      onRunsSaved?.call(rec.id);
+      done++;
+    }
+    return done;
+  }
+
+  Future<void> _saveRuns(int id, DayAnalysis result, List<List<PisteEffort>> efforts) => db.saveRuns(id, [
         for (final (i, r) in result.runs.indexed)
           RunsCompanion.insert(
             clientId: const Uuid().v4(),
@@ -475,10 +505,6 @@ class Recorder extends ChangeNotifier {
             efforts: Value(jsonEncode([for (final e in efforts[i]) e.toJson()])),
           ),
       ]);
-      onRunsSaved?.call(id);
-      notifyListeners();
-    }
-  }
 
   /// For tests: run the analysis now and wait for it.
   @visibleForTesting

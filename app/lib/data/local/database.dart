@@ -275,6 +275,10 @@ class AppDatabase extends _$AppDatabase {
     ];
   }
 
+  /// Every recording, oldest first.
+  Future<List<Recording>> allRecordings() =>
+      (select(recordings)..orderBy([(r) => OrderingTerm(expression: r.startedAtMs)])).get();
+
   Future<Recording?> recordingById(int id) =>
       (select(recordings)..where((r) => r.id.equals(id))).getSingleOrNull();
 

@@ -385,6 +385,29 @@ void main() {
       await r.stop();
     });
 
+    test('stored days are worked out again with new rules; changed runs go to the group', () async {
+      // A day stored by an older version: one run with a top speed of 1 km/h.
+      final old = await db.startRecording(clientId: 'old', areaId: 'snow-space-salzburg', source: 'gps', at: DateTime.utc(2027));
+      await db.addPoints(old, [for (final p in day) (p, 'run')]);
+      await db.endRecording(old, DateTime.utc(2027, 1, 1, 17));
+      await db.saveRuns(old, [
+        RunsCompanion.insert(clientId: 'stale', recordingId: old, startedAtMs: 1, endedAtMs: 2,
+            distanceM: 1, verticalM: 1, topSpeedKmh: 1),
+      ]);
+      // A day in an area that is not on this phone stays as it is.
+      final other = await db.startRecording(clientId: 'o', areaId: 'elsewhere', source: 'gps', at: DateTime.utc(2027, 2));
+      await db.addPoints(other, [for (final p in day.take(100)) (p, 'run')]);
+
+      final sent = <int>[];
+      final r = Recorder(db: db)..onRunsSaved = sent.add;
+      final done = await r.reanalyseStored((id) => id == 'snow-space-salzburg' ? geo : null);
+      expect(done, 1);
+      expect(sent, [old]);
+      final runs = await db.runsOf(old);
+      expect(runs.length, expectedOf('run').length);
+      expect(runs.map((x) => x.topSpeedKmh).reduce((a, b) => a > b ? a : b), greaterThan(50));
+    });
+
     test('restore picks up a recording that was not stopped', () async {
       final id = await db.startRecording(
           clientId: 'x', areaId: 'snow-space-salzburg', source: 'gps', at: DateTime.utc(2027));
