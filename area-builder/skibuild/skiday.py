@@ -227,7 +227,7 @@ class DaySimulator:
         self.t += dt.timedelta(seconds=1)
 
     def _move(self, path: list[Coord], speed_fn, state: str) -> tuple[float, float]:
-        """Move along a polyline at 1 Hz. Returns (distance, top speed sustained 3 s)."""
+        """Move along a polyline at 1 Hz. Returns (distance, top speed sustained 2 s)."""
         speeds: list[float] = []
         v = 0.0 if state == "run" else speed_fn(0.0)
         travelled = 0.0
@@ -257,7 +257,7 @@ class DaySimulator:
                 pos = (a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f)
             self._emit(pos, v, state)
             speeds.append(v)
-        sustained = max((min(speeds[i:i + 3]) for i in range(len(speeds) - 2)), default=0.0)
+        sustained = max((min(speeds[i:i + 2]) for i in range(len(speeds) - 1)), default=0.0)
         return total, sustained
 
     def _slope(self, path: list[Coord], i: int) -> float:

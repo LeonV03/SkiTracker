@@ -126,7 +126,7 @@ def main(argv: list[str] | None = None) -> int:
     }
     expected = {
         "description": "Nep-skidag in Snow Space Salzburg, gemaakt door make_test_gpx.py. "
-                       "Waarden zonder GPS-ruis; topsnelheid = hoogste snelheid die 3 s is "
+                       "Waarden zonder GPS-ruis; topsnelheid = hoogste snelheid die 2 s is "
                        "volgehouden. Een hutbezoek splitst een afdaling in twee runs.",
         "area": area.id, "seed": args.seed, "points": len(noisy),
         "start": segments[0]["start"], "end": segments[-1]["end"],

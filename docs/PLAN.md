@@ -52,7 +52,7 @@ Gebruik ze in deze volgorde. Laat Claude Code bij elke opdracht eerst een plan m
 
 **Fase 3**
 - [x] "Bouw de opname volgens docs/BATTERIJ.md: foreground service, adaptieve GPS per toestand, barometer, opslag in drift. Plus een replay-modus die een GPX-bestand afspeelt als nep-GPS."
-- [x] "Bouw de analyse: segmenten lift/afdaling/pauze/hut, piste per run, topsnelheid met 3-secondenregel, hoogtemeters met barometer. Unit tests op testdata/."
+- [x] "Bouw de analyse: segmenten lift/afdaling/pauze/hut, piste per run, topsnelheid met 2-secondenregel (was 3), hoogtemeters met barometer. Unit tests op testdata/."
 - [x] "Bouw het dagoverzicht en het live paneel onder de kaart volgens het ontwerp."
 
 **Fase 4**

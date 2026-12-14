@@ -27,7 +27,7 @@ void main() {
     expect(runPieces.length, greaterThan(day.runs.length * 5));
 
     // Piece speeds are plausible and the fastest is close to the day's top speed
-    // (pieces average ~40 m, the top speed is held for 3 s: same ballpark).
+    // (pieces average ~40 m, the top speed is held for 2 s: same ballpark).
     final speeds = [for (final x in runPieces) ((x['properties'] as Map)['kmh'] as num).toDouble()];
     expect(speeds.every((v) => v >= 0 && v < 130), isTrue);
     expect(speeds.reduce((a, b) => a > b ? a : b), closeTo(day.stats.topSpeedKmh, 15));

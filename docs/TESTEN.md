@@ -96,7 +96,7 @@ cd area-builder
 
 De dag bekijken op de kaart: start `serve.py` en open `http://localhost:8000/preview.html?gpx=flachau-testdag.gpx`.
 
-Waarden in `expected.json` zijn zonder GPS-ruis berekend. Topsnelheid is de hoogste snelheid die 3 seconden is volgehouden. Een hutbezoek splitst een afdaling in twee runs.
+Waarden in `expected.json` zijn zonder GPS-ruis berekend. Topsnelheid is de hoogste snelheid die 2 seconden is volgehouden. Een hutbezoek splitst een afdaling in twee runs.
 
 ## Android-emulator met een route
 

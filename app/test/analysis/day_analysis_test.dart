@@ -208,6 +208,24 @@ void main() {
       expect(DayAnalyzer(geo).analyze(rough).stats.topSpeedKmh, closeTo(truth, 4));
     });
 
+    test('the top speed is held for 2 s, not 3', () {
+      final base = DateTime.utc(2027, 1, 5, 10);
+      // Down at 10 m/s, with 2 seconds at 20 m/s (72 km/h) in the middle.
+      final speeds = [for (var i = 0; i < 120; i++) i == 60 || i == 61 ? 20.0 : 10.0];
+      var lat = 47.20;
+      final pts = <TrackPoint>[];
+      for (final (i, v) in speeds.indexed) {
+        lat -= v / 111320;
+        pts.add(TrackPoint(
+            time: base.add(Duration(seconds: i)), lat: lat, lon: 13.10, gpsAlt: 2000.0 - i, speed: v, accuracy: 5));
+      }
+      expect(DayAnalyzer(geo).analyze(pts).stats.topSpeedKmh, closeTo(72, 0.1));
+      // A single fast fix is a spike, not a top speed.
+      final spike = [for (final (i, p) in pts.indexed) i == 61
+          ? TrackPoint(time: p.time, lat: p.lat, lon: p.lon, gpsAlt: p.gpsAlt, speed: 10, accuracy: 5) : p];
+      expect(DayAnalyzer(geo).analyze(spike).stats.topSpeedKmh, closeTo(36, 0.1));
+    });
+
     test('a fix every 2 s still gives a top speed', () {
       final sparse = [for (final (i, p) in raw.indexed) if (i.isEven) p];
       expect(DayAnalyzer(geo).analyze(sparse).stats.topSpeedKmh, closeTo(truth, 6));

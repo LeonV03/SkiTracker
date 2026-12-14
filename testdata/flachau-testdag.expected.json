@@ -1,5 +1,5 @@
 {
-  "description": "Nep-skidag in Snow Space Salzburg, gemaakt door make_test_gpx.py. Waarden zonder GPS-ruis; topsnelheid = hoogste snelheid die 3 s is volgehouden. Een hutbezoek splitst een afdaling in twee runs.",
+  "description": "Nep-skidag in Snow Space Salzburg, gemaakt door make_test_gpx.py. Waarden zonder GPS-ruis; topsnelheid = hoogste snelheid die 2 s is volgehouden. Een hutbezoek splitst een afdaling in twee runs.",
   "area": "snow-space-salzburg",
   "seed": 7,
   "points": 14373,
@@ -10,7 +10,7 @@
     "lift_rides": 17,
     "hut_visits": 1,
     "pauses": 1,
-    "top_speed_kmh": 64.7,
+    "top_speed_kmh": 67.4,
     "ski_distance_m": 31198,
     "vertical_down_m": 7240,
     "vertical_up_lift_m": 7181
@@ -45,7 +45,7 @@
       ],
       "distance_m": 2124,
       "vertical_m": 478,
-      "top_speed_kmh": 52.5
+      "top_speed_kmh": 55.4
     },
     {
       "type": "queue",
@@ -80,7 +80,7 @@
       ],
       "distance_m": 2248,
       "vertical_m": 452,
-      "top_speed_kmh": 43.2
+      "top_speed_kmh": 44.7
     },
     {
       "type": "queue",
@@ -113,7 +113,7 @@
       ],
       "distance_m": 3748,
       "vertical_m": 783,
-      "top_speed_kmh": 51.5
+      "top_speed_kmh": 51.9
     },
     {
       "type": "queue",
@@ -184,7 +184,7 @@
       ],
       "distance_m": 3958,
       "vertical_m": 907,
-      "top_speed_kmh": 64.7
+      "top_speed_kmh": 67.4
     },
     {
       "type": "queue",
@@ -268,7 +268,7 @@
       ],
       "distance_m": 1433,
       "vertical_m": 235,
-      "top_speed_kmh": 49.3
+      "top_speed_kmh": 50.1
     },
     {
       "type": "hut",
@@ -320,7 +320,7 @@
       ],
       "distance_m": 602,
       "vertical_m": 120,
-      "top_speed_kmh": 54.0
+      "top_speed_kmh": 55.8
     },
     {
       "type": "queue",
@@ -350,7 +350,7 @@
       ],
       "distance_m": 563,
       "vertical_m": 134,
-      "top_speed_kmh": 54.8
+      "top_speed_kmh": 55.8
     },
     {
       "type": "queue",
@@ -424,7 +424,7 @@
       ],
       "distance_m": 2276,
       "vertical_m": 644,
-      "top_speed_kmh": 48.3
+      "top_speed_kmh": 50.4
     },
     {
       "type": "queue",

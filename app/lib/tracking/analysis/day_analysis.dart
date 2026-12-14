@@ -21,7 +21,7 @@ class AnalysisSettings {
     this.queueRadiusM = 100,
     this.runMinDropM = 30,
     this.runMinDistanceM = 200,
-    this.topSpeedWindow = const Duration(seconds: 3),
+    this.topSpeedWindow = const Duration(seconds: 2), // held for 2 s (was 3 s until 2026-12-14)
     this.topSpeedMaxAccuracyM = 10,
     this.pisteMaxDistanceM = 35,
   });
