@@ -106,5 +106,5 @@ def test_named_areas_bounds_and_missing_name(tmp_path):
 
 def test_real_area_includes_zauchensee():
     area = load_areas()["snow-space-salzburg"]
-    assert "Zauchensee" in area.osm_named
+    assert "way/461926159" in area.osm_objects
     assert "Zauchensee" in area.places
