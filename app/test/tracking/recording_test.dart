@@ -110,8 +110,40 @@ void main() {
       expect(s.speedMs, 0);
     });
 
-    test('still uses network location, not passive', () {
-      expect(gpsRequestFor(GpsProfile.still, BatteryMode.normaal).accuracy, GpsAccuracy.low);
+    test('still: GPS every 30 s, no distance filter (no network location that never wakes up)', () {
+      final r = gpsRequestFor(GpsProfile.still, BatteryMode.normaal);
+      expect(r.accuracy, GpsAccuracy.high);
+      expect(r.interval.inSeconds, 30);
+      expect(r.distanceFilterM, 0);
+    });
+
+    test('after lunch the GPS alone notices you ski again (no accelerometer)', () {
+      final s = ProfileSelector(geo);
+      final base = DateTime.utc(2027);
+      for (var i = 0; i < 200; i++) {
+        s.add(TrackPoint(time: base.add(Duration(seconds: i)), lat: 47.33, lon: 13.35, accuracy: 8));
+      }
+      expect(s.profile, GpsProfile.still);
+      // The next 30 s fix, 300 m further down the slope.
+      s.add(TrackPoint(time: base.add(const Duration(seconds: 230)), lat: 47.3327, lon: 13.35, accuracy: 8));
+      expect(s.profile, isNot(GpsProfile.still));
+    });
+
+    test('a phone that reports 1 km/h at 60 km/h: the displacement wins', () {
+      final s = ProfileSelector(geo);
+      final base = DateTime.utc(2027);
+      for (var i = 0; i < 10; i++) {
+        s.add(TrackPoint(
+            time: base.add(Duration(seconds: i)), lat: 47.30 + i * 0.00015, lon: 13.39, speed: 0.3, accuracy: 8));
+      }
+      expect(s.speedMs * 3.6, closeTo(60, 3));
+      // A sound device speed is used as it is.
+      final t = ProfileSelector(geo);
+      for (var i = 0; i < 10; i++) {
+        t.add(TrackPoint(
+            time: base.add(Duration(seconds: i)), lat: 47.30 + i * 0.00015, lon: 13.39, speed: 17.5, accuracy: 8));
+      }
+      expect(t.speedMs, 17.5);
     });
   });
 
@@ -320,6 +352,39 @@ void main() {
       expect((await db.recordingById(a))!.endedAtMs, at.add(const Duration(hours: 3)).millisecondsSinceEpoch);
     });
 
+    test('speed shows when fixes arrive, also with a phone clock that is off', () async {
+      final r = Recorder(db: db, analysisEvery: const Duration(hours: 1));
+      final source = _ControlledSource();
+      await r.start(areaId: 'x', geo: geo, source: source, testRide: true);
+      // Fix time stamps 2 minutes behind the phone clock, 17 m/s.
+      final t0 = DateTime.now().toUtc().subtract(const Duration(minutes: 2));
+      for (var i = 0; i < 8; i++) {
+        source.add(TrackPoint(time: t0.add(Duration(seconds: i)), lat: 52 + i * 17 / 111320, lon: 5, speed: 17, accuracy: 5));
+      }
+      await Future<void>.delayed(Duration.zero);
+      expect(r.speedKmh, closeTo(61, 1));
+      await r.stop();
+    });
+
+    test('a GPS that goes silent is started again', () async {
+      final r = Recorder(db: db, analysisEvery: const Duration(hours: 1));
+      final source = _CountingSource();
+      await r.start(areaId: 'x', geo: geo, source: source);
+      expect(source.starts, 1);
+      r.checkGpsAt(DateTime.now().add(const Duration(seconds: 60)));
+      await Future<void>.delayed(Duration.zero);
+      expect(source.starts, 1, reason: 'a minute is still fine');
+      r.checkGpsAt(DateTime.now().add(const Duration(minutes: 3)));
+      await Future<void>.delayed(Duration.zero);
+      expect(source.starts, 2);
+      expect(r.gpsRestarts, 1);
+      // Fixes from the new stream are recorded.
+      source.add(TrackPoint(time: DateTime.now().toUtc(), lat: 47.3, lon: 13.4));
+      await Future<void>.delayed(Duration.zero);
+      expect(r.points, hasLength(1));
+      await r.stop();
+    });
+
     test('restore picks up a recording that was not stopped', () async {
       final id = await db.startRecording(
           clientId: 'x', areaId: 'snow-space-salzburg', source: 'gps', at: DateTime.utc(2027));
@@ -443,4 +508,30 @@ class _ControlledSource implements LocationSource {
 
   @override
   Future<void> stop() async {}
+}
+
+/// A GPS that counts how often it was started; [add] goes to the last stream.
+class _CountingSource implements LocationSource {
+  int starts = 0;
+  StreamController<TrackPoint>? _out;
+
+  void add(TrackPoint p) => _out?.add(p);
+
+  @override
+  bool get isReplay => false;
+
+  @override
+  Stream<TrackPoint> start(GpsRequest request) {
+    starts++;
+    _out = StreamController<TrackPoint>();
+    return _out!.stream;
+  }
+
+  @override
+  Future<void> update(GpsRequest request) async {}
+
+  @override
+  Future<void> stop() async {
+    await _out?.close();
+  }
 }

@@ -17,8 +17,12 @@ Doel: de app gebruikt op een skidag niet meer batterij dan een gewone skitracker
 | Afdaling | Snelheid boven 8 km/u, hoogte daalt | Elke 1 s, hoge nauwkeurigheid |
 | Lift | Gelijkmatig stijgen langs een liftlijn, ook bij de laatste fix | Elke 5 s, GPS (hoge nauwkeurigheid) |
 | Langzaam / wachten | Onder 5 km/u | Elke 10 s, GPS (hoge nauwkeurigheid) |
-| Stilstand of hut | Langer dan 2 min stil (gemeten over 20 s) | Zuinigste stand: netwerklocatie, 1× per minuut, 50 m filter. Weer naar Langzaam zodra de versnellingsmeter beweging ziet |
+| Stilstand of hut | Langer dan 2 min stil (gemeten over 20 s) | GPS 1× per 30 s, geen afstandsfilter. Weer naar Langzaam zodra de GPS of de versnellingsmeter beweging ziet |
 | Telefoon in tas thuis / dal | Buiten het skigebied en geen beweging | Opname pauzeert automatisch |
+
+Stilstand gebruikt sinds 2026-12-14 ook GPS (1× per 30 s) in plaats van netwerklocatie. Netwerklocatie zit op de berg honderden meters ernaast, en met het scherm uit slaapt de versnellingsmeter vaak. Na de lunch bleef de app dan de rest van de dag "stil": geen runs en geen kilometers meer.
+
+**Waakhond**: komt er 2 minuten (bij stilstand 3 minuten) geen enkele fix, dan start de opname de GPS opnieuw (`Recorder._checkGps`). Eindigt de locatiestroom van Android vanzelf, dan vraagt `geolocator_source.dart` na 5 s opnieuw.
 
 Lift en Langzaam gebruiken echte GPS, alleen minder vaak (besluit 2026-12-14). Met "gebalanceerd" kreeg je op de berg vaak netwerklocatie: grove of oude posities. Daardoor bleef de app na de lift te lang in de lift-stand en klopte de snelheid niet. De zuinige stand bij stilstand blijft netwerklocatie. Verder: de snelle 1 s-stand blijft na een kort langzaam moment alleen in een afdaling 15 s aan (niet in de lift), een sprong binnen de nauwkeurigheid van de fixes telt niet als snelheid, en een fix met een oudere tijd dan de vorige wordt genegeerd.
 

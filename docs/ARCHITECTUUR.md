@@ -71,6 +71,9 @@ GPS-punten gaan nooit naar de server. Dat scheelt data, batterij en privacy.
 - Start je op een dag waarop je in hetzelfde gebied al hebt opgenomen (en gestopt), dan gaat de app verder met die opname (`Recorder.start`). Een testrit en een replay blijven apart.
 - Oude dagen die nog in stukken staan, toont de geschiedenis als één dag (`recordingSummaries`, sleutel: datum + gebied + soort). De laatste dag wordt bij het openen van de app ook in de database samengevoegd; de runs van de samengevoegde opnames gaan via de outbox uit de groep en komen terug met de nieuwe analyse.
 - De analyse laat geen run over een gat in de opname lopen (langer dan 5 min geen punten en meer dan 200 m verder).
+- Een klim van meer dan 40 m binnen een stuk zonder bekende lift (een lift die niet op de kaart staat, of omhoog lopen) telt nooit als run.
+- Topsnelheid: eerst alleen fixes tot 10 m nauwkeurig; heeft de telefoon die niet (op de berg vaak 10–20 m), dan alle bewaarde fixes (tot 25 m). Fixes mogen tot 2,5 s uit elkaar liggen. Vroeger gaf dat 0 km/u bij veel telefoons.
+- De live snelheid gebruikt het moment waarop de fix binnenkwam, niet de tijd in de fix. Geeft een telefoon een veel te lage eigen snelheid (1 km/u terwijl je 60 gaat), dan telt de verplaatsing.
 - De groep telt al per datum (`started_at` in Europe/Vienna), dus daar is één dag ook één dag.
 
 ### Opname op de achtergrond (Android)

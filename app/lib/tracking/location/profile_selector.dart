@@ -83,20 +83,27 @@ class ProfileSelector {
   double _speedOver(Duration span) {
     if (_recent.length < 2) return _recent.lastOrNull?.speed ?? 0;
     final last = _recent.last;
-    // A speed of exactly 0 usually means "not measured" (network location,
-    // browsers): then the displacement tells more.
-    if (last.speed != null && last.speed! > 0 && span <= const Duration(seconds: 5)) return last.speed!;
     var first = _recent.first;
     for (final p in _recent.reversed.skip(1)) {
       first = p;
       if (last.time.difference(p.time) >= span) break;
     }
     final dt = last.time.difference(first.time).inMilliseconds / 1000;
-    if (dt <= 0) return 0;
-    final d = haversineM(first.lon, first.lat, last.lon, last.lat);
-    // A jump within the accuracy of the fixes is noise, not speed.
-    if (d <= math.max(first.accuracy ?? 0, last.accuracy ?? 0)) return 0;
-    return d / dt;
+    var moved = 0.0;
+    if (dt > 0) {
+      final d = haversineM(first.lon, first.lat, last.lon, last.lat);
+      // A jump within the accuracy of the fixes is noise, not speed.
+      if (d > math.max(first.accuracy ?? 0, last.accuracy ?? 0)) moved = d / dt;
+    }
+    // A speed of exactly 0 usually means "not measured" (network location,
+    // browsers): then the displacement tells more. Some phones also report a
+    // speed far too low (1 km/h at 60): then too, trust the displacement.
+    final device = last.speed;
+    if (device != null && device > 0 && span <= const Duration(seconds: 5)) {
+      final clearlyMoving = moved > 3 && dt >= 2;
+      return clearlyMoving && device < moved * 0.5 ? moved : device;
+    }
+    return moved;
   }
 
   /// The last fix is further from the one before than either could be off,

@@ -195,4 +195,41 @@ void main() {
       expect(d.stats.skiDistanceM, closeTo(6000, 100), reason: 'the 5 km in between is not skied');
     });
   });
+
+  group('top speed on ordinary phones', () {
+    final raw = parseGpx(File('$testdata/flachau-testdag.gpx').readAsStringSync());
+    final truth = day.stats.topSpeedKmh;
+
+    test('fixes good to 15 m (a normal phone on the mountain) still give a top speed', () {
+      final rough = [
+        for (final p in raw)
+          TrackPoint(time: p.time, lat: p.lat, lon: p.lon, gpsAlt: p.gpsAlt, speed: p.speed, accuracy: 15),
+      ];
+      expect(DayAnalyzer(geo).analyze(rough).stats.topSpeedKmh, closeTo(truth, 4));
+    });
+
+    test('a fix every 2 s still gives a top speed', () {
+      final sparse = [for (final (i, p) in raw.indexed) if (i.isEven) p];
+      expect(DayAnalyzer(geo).analyze(sparse).stats.topSpeedKmh, closeTo(truth, 6));
+    });
+  });
+
+  group('lifts the map does not know', () {
+    test('up 300 m and straight down again: only the way down is skied', () {
+      final base = DateTime.utc(2027, 1, 5, 10);
+      // 600 s up a lift that is not in the package (3 m/s, 0.5 m up per s),
+      // then 150 s down at 12 m/s without stopping at the top.
+      final pts = [
+        for (var i = 0; i < 600; i++)
+          TrackPoint(time: base.add(Duration(seconds: i)), lat: 47.10 + i * 3 / 111320, lon: 13.10,
+              gpsAlt: 1500.0 + i * 0.5, speed: 3, accuracy: 5),
+        for (var i = 1; i <= 150; i++)
+          TrackPoint(time: base.add(Duration(seconds: 600 + i)), lat: 47.10 + (1800 - i * 12) / 111320,
+              lon: 13.1005, gpsAlt: 1800.0 - i * 2, speed: 12, accuracy: 5),
+      ];
+      final d = DayAnalyzer(geo).analyze(pts);
+      expect(d.stats.runs, 1);
+      expect(d.stats.skiDistanceM, closeTo(1800, 100), reason: 'not the 1.8 km up as well');
+    });
+  });
 }

@@ -79,9 +79,15 @@ class Recorder extends ChangeNotifier {
   /// an old last fix means 0 rather than the speed you had back then.
   double get speedKmh {
     final p = lastPoint;
-    if (p == null || DateTime.now().difference(p.time) > const Duration(seconds: 15)) return 0;
+    // When the fix came in, not its own time stamp: some phones deliver fixes
+    // late or with a clock that is off, which showed 0 km/h while skiing.
+    final at = _lastFixAt ?? p?.time;
+    if (p == null || at == null || DateTime.now().difference(at) > const Duration(seconds: 15)) return 0;
     return (_selector?.speedMs ?? 0) * 3.6;
   }
+
+  /// When the last fix arrived (wall clock).
+  DateTime? _lastFixAt;
 
   /// Recording time. A replay runs faster than real time, so there it is
   /// the time covered by the track.
@@ -297,14 +303,63 @@ class Recorder extends ChangeNotifier {
     );
     _analysisTimer?.cancel();
     _analysisTimer = Timer.periodic(analysisEvery, (_) => _scheduleAnalysis());
+    _lastFixAt = DateTime.now();
+    _watchdog?.cancel();
+    if (!source.isReplay) _watchdog = Timer.periodic(const Duration(seconds: 30), (_) => _checkGps());
     notifyListeners();
   }
+
+  Timer? _watchdog;
+
+  /// No fix for longer than the GPS was asked for: the location stream died
+  /// (provider stopped, error, Android killed it). Start it again.
+  @visibleForTesting
+  static Duration gpsSilenceLimit(GpsProfile p) =>
+      p == GpsProfile.still ? const Duration(minutes: 3) : const Duration(minutes: 2);
+
+  void _checkGps({DateTime? now}) {
+    final source = _source;
+    if (state != RecorderState.recording || source == null) return;
+    final silent = (now ?? DateTime.now()).difference(_lastFixAt ?? DateTime.now());
+    if (silent < gpsSilenceLimit(profile)) return;
+    _lastFixAt = now ?? DateTime.now();
+    gpsRestarts++;
+    unawaited(_restartGps(source));
+  }
+
+  /// How often the GPS had to be started again (shown in the dev options).
+  int gpsRestarts = 0;
+
+  Future<void> _restartGps(LocationSource source) async {
+    final old = _sub;
+    _sub = null;
+    await old?.cancel();
+    await source.stop();
+    if (_source != source || state != RecorderState.recording) return;
+    _sub = source.start(gpsRequestFor(profile, batteryMode)).listen(
+      _onPoint,
+      onError: (Object e) {
+        error = 'GPS-fout: $e';
+        notifyListeners();
+      },
+    );
+  }
+
+  /// For tests: run the GPS check as if it is [now].
+  @visibleForTesting
+  void checkGpsAt(DateTime now) => _checkGps(now: now);
 
   void _onPoint(TrackPoint raw) {
     // A cached fix older than the last one (the provider hands out an old
     // position after a change of settings) is not where you are now.
+    // A clock that jumps back further is a phone clock change: keep those.
     final last = points.lastOrNull;
-    if (last != null && !raw.time.isAfter(last.time)) return;
+    if (last != null &&
+        !raw.time.isAfter(last.time) &&
+        last.time.difference(raw.time) < const Duration(minutes: 2)) {
+      return;
+    }
+    _lastFixAt = DateTime.now();
     final baroAlt = barometer?.altitudeFor(gpsAlt: raw.gpsAlt, accuracy: raw.accuracy);
     final p = baroAlt == null ? raw : raw.copyWith(baroAlt: baroAlt);
     points.add(p);
@@ -371,6 +426,8 @@ class Recorder extends ChangeNotifier {
   Future<void> _halt() async {
     _analysisTimer?.cancel();
     _analysisTimer = null;
+    _watchdog?.cancel();
+    _watchdog = null;
     final sub = _sub;
     _sub = null;
     await sub?.cancel();
@@ -430,6 +487,7 @@ class Recorder extends ChangeNotifier {
   @override
   void dispose() {
     _analysisTimer?.cancel();
+    _watchdog?.cancel();
     _sub?.cancel();
     super.dispose();
   }

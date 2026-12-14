@@ -58,6 +58,15 @@ class GeolocatorLocationSource implements LocationSource {
         accuracy: pos.accuracy,
       )),
       onError: (Object e) => _out?.addError(e),
+      // The platform stream ended by itself (provider reset, error): ask again,
+      // or the recording would go on without fixes.
+      onDone: () {
+        final r = _request;
+        if (_out == null || r == null) return;
+        Future<void>.delayed(const Duration(seconds: 5), () {
+          if (_out != null && _request == r) _listen(r);
+        });
+      },
     );
   }
 

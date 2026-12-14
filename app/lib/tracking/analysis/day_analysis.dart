@@ -222,16 +222,33 @@ class DayAnalyzer {
     // again somewhere else): that is not skiing.
     final breaks = _breaks(pts);
     final result = <Segment>[];
+    void piece(int a, int b) {
+      // A long way up inside a moving stretch is a lift the map does not know
+      // (or walking up): not skiing. Only the parts around it can be runs.
+      var from = a;
+      if (settings.runMinDropM > 0) {
+        for (final (c0, c1) in _climbs(alt, a, b)) {
+          if (c0 > from) {
+            final run = _maybeRun(pts, alt, speed, from, c0);
+            if (run != null) result.add(run);
+          }
+          from = math.max(from, c1);
+        }
+      }
+      if (from < b) {
+        final run = _maybeRun(pts, alt, speed, from, b);
+        if (run != null) result.add(run);
+      }
+    }
+
     void runs(int a, int b) {
       var from = a;
       for (final i in breaks) {
         if (i <= from || i > b) continue;
-        final run = _maybeRun(pts, alt, speed, from, i - 1);
-        if (run != null) result.add(run);
+        piece(from, i - 1);
         from = i;
       }
-      final run = _maybeRun(pts, alt, speed, from, b);
-      if (run != null) result.add(run);
+      piece(from, b);
     }
 
     var cursor = 0;
@@ -242,6 +259,36 @@ class DayAnalyzer {
     }
     if (cursor < pts.length - 1) runs(cursor, pts.length - 1);
     return DayAnalysis(points: pts, segments: result, altitude: alt);
+  }
+
+  /// Climbs of at least [climbMinM] in [a]..[b]: (lowest index, highest index).
+  static const climbMinM = 40.0;
+
+  List<(int, int)> _climbs(List<double?> alt, int a, int b) {
+    final out = <(int, int)>[];
+    int? low, high;
+    var climbing = false;
+    for (var i = a; i <= b; i++) {
+      final v = alt[i];
+      if (v == null) continue;
+      if (!climbing) {
+        if (low == null || v < alt[low]!) low = i;
+        if (v - alt[low]! >= climbMinM) {
+          climbing = true;
+          high = i;
+        }
+      } else {
+        if (v > alt[high!]!) high = i;
+        if (alt[high]! - v >= 10) {
+          out.add((low!, high));
+          climbing = false;
+          low = i;
+          high = null;
+        }
+      }
+    }
+    if (climbing) out.add((low!, high!));
+    return out;
   }
 
   /// Indexes i where the recording had a break before point i: no fixes for
@@ -571,9 +618,20 @@ class DayAnalyzer {
 
   static const descentStepM = 3.0;
 
-  /// Highest speed held for the whole window, using accurate fixes only.
+  /// Highest speed held for the whole window. Uses the accurate fixes
+  /// (≤ [AnalysisSettings.topSpeedMaxAccuracyM]) when the phone gives them;
+  /// many phones stay around 10–20 m on the mountain, then every kept fix
+  /// counts (they were already filtered by [AnalysisSettings.maxAccuracyM]).
   double _topSpeed(List<TrackPoint> pts, List<double> speed, int a, int b) {
+    final strict = _topSpeedWith(pts, speed, a, b, settings.topSpeedMaxAccuracyM);
+    return strict > 0 ? strict : _topSpeedWith(pts, speed, a, b, settings.maxAccuracyM);
+  }
+
+  double _topSpeedWith(List<TrackPoint> pts, List<double> speed, int a, int b, double maxAccuracyM) {
     final window = settings.topSpeedWindow - const Duration(seconds: 1);
+    // Fixes in the window may be up to this far apart (some phones give a
+    // fix every 2 s, also when asked for 1 s).
+    const maxGap = Duration(milliseconds: 2500);
     var best = 0.0;
     for (var i = a; i <= b; i++) {
       var minV = double.infinity;
@@ -581,7 +639,7 @@ class DayAnalyzer {
       var ok = true;
       while (j <= b) {
         final acc = pts[j].accuracy ?? 0;
-        if (acc > settings.topSpeedMaxAccuracyM) {
+        if (acc > maxAccuracyM || (j > i && pts[j].time.difference(pts[j - 1].time) > maxGap)) {
           ok = false;
           break;
         }
@@ -589,10 +647,7 @@ class DayAnalyzer {
         if (pts[j].time.difference(pts[i].time) >= window) break;
         j++;
       }
-      // The window must be covered by dense fixes (≤ 1.5 s apart on average).
       if (!ok || j > b) continue;
-      final span = pts[j].time.difference(pts[i].time).inMilliseconds / 1000;
-      if (span > window.inSeconds * 1.5 + 0.5) continue;
       best = math.max(best, minV);
     }
     return best;

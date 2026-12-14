@@ -9,9 +9,10 @@ enum GpsProfile {
   /// Slow or waiting: every 10 s, GPS.
   slow,
 
-  /// Standing still for a while: lowest power until the accelerometer sees
-  /// movement. Not fully off: Android keeps the foreground service (and the
-  /// app) alive only while a location request is active.
+  /// Standing still for a while: a GPS fix every 30 s until you move again
+  /// (seen by the GPS or the accelerometer). Not fully off: Android keeps the
+  /// foreground service (and the app) alive only while a location request is
+  /// active.
   still,
 }
 
@@ -73,6 +74,10 @@ GpsRequest gpsRequestFor(GpsProfile profile, BatteryMode mode) {
     case GpsProfile.slow:
       return const GpsRequest(Duration(seconds: 10), GpsAccuracy.high, 10);
     case GpsProfile.still:
-      return const GpsRequest(Duration(seconds: 60), GpsAccuracy.low, 50);
+      // GPS once every 30 s. Network location (the old setting) is hundreds of
+      // metres off on the mountain and the accelerometer often sleeps with the
+      // screen off: after lunch the app could stay "still" for the rest of the
+      // day. No distance filter: a fix keeps coming, also standing still.
+      return const GpsRequest(Duration(seconds: 30), GpsAccuracy.high, 0);
   }
 }
