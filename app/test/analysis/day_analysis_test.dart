@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skitracker/tracking/analysis/area_geo.dart';
 import 'package:skitracker/tracking/analysis/day_analysis.dart';
 import 'package:skitracker/tracking/analysis/gpx.dart';
+import 'package:skitracker/tracking/analysis/piste_efforts.dart';
 import 'package:skitracker/tracking/analysis/track_point.dart';
 
 const testdata = '../testdata';
@@ -248,6 +249,22 @@ void main() {
       final d = DayAnalyzer(geo).analyze(pts);
       expect(d.stats.runs, 1);
       expect(d.stats.skiDistanceM, closeTo(1800, 100), reason: 'not the 1.8 km up as well');
+    });
+  });
+
+  group('days recorded by older versions', () {
+    test('no usable fixes on the lifts (network location): still every run and piste time', () {
+      final raw = parseGpx(File('$testdata/flachau-testdag.gpx').readAsStringSync());
+      final lifts = day.lifts.toList();
+      bool onLift(TrackPoint p) => lifts.any((l) => !p.time.isBefore(l.start) && !p.time.isAfter(l.end));
+      final old = [
+        for (final p in raw)
+          onLift(p) ? TrackPoint(time: p.time, lat: p.lat, lon: p.lon, gpsAlt: p.gpsAlt, accuracy: 80) : p,
+      ];
+      final d = DayAnalyzer(geo).analyze(old);
+      expect(d.stats.runs, day.stats.runs, reason: 'version 1.2.4 found 5 of 13');
+      expect(pisteEffortsPerRun(d, geo).expand((e) => e).length,
+          pisteEffortsPerRun(day, geo).expand((e) => e).length);
     });
   });
 }
