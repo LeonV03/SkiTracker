@@ -42,6 +42,9 @@ jobs:
           gh release download areas --pattern areas.json --dir output || echo "Nog geen release 'areas'"
 
       - name: Build
+        env:
+          OVERPASS_IPV4: "1"
+          OVERPASS_ATTEMPTS: "12"
         run: python build_area.py --area "${{ inputs.area }}"
 
       - name: Publish to the release 'areas'

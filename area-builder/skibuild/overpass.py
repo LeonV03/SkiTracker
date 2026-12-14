@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
+import socket
 import time
 import urllib.error
 import urllib.parse
@@ -21,6 +23,17 @@ try:
     truststore.inject_into_ssl()
 except ImportError:  # pragma: no cover
     pass
+
+if os.environ.get("OVERPASS_IPV4") == "1":
+    # CI runners without IPv6: overpass-api.de answered "Network is unreachable".
+    _getaddrinfo = socket.getaddrinfo
+
+    def _ipv4_first(host, *args, **kwargs):
+        infos = _getaddrinfo(host, *args, **kwargs)
+        v4 = [i for i in infos if i[0] == socket.AF_INET]
+        return v4 or infos
+
+    socket.getaddrinfo = _ipv4_first
 
 ENDPOINTS = [
     "https://overpass-api.de/api/interpreter",
@@ -105,7 +118,7 @@ def fetch_features(bbox: BBox, **kwargs) -> dict:
 
 
 def run(query: str, *, use_cache: bool = True, cache_dir: Path = CACHE_DIR,
-        max_attempts: int = 6) -> dict:
+        max_attempts: int = int(os.environ.get("OVERPASS_ATTEMPTS", "6"))) -> dict:
     """Run a query, trying each endpoint with exponential backoff."""
     key = hashlib.sha256(query.encode()).hexdigest()[:16]
     cache_file = cache_dir / f"overpass-{key}.json"
@@ -123,7 +136,12 @@ def run(query: str, *, use_cache: bool = True, cache_dir: Path = CACHE_DIR,
         try:
             with urllib.request.urlopen(req, timeout=120) as r:
                 raw = r.read()
-            data = json.loads(raw)
+            try:
+                data = json.loads(raw)
+            except json.JSONDecodeError:
+                # Busy servers answer with an HTML page: show what it says.
+                text = raw[:300].decode("utf-8", "replace").replace("\n", " ")
+                raise ValueError(f"geen JSON: {text}")
             if "elements" not in data:
                 raise ValueError(data.get("remark", "no elements in response"))
             cache_dir.mkdir(parents=True, exist_ok=True)
