@@ -3,10 +3,10 @@ enum GpsProfile {
   /// Skiing down: every second, high accuracy.
   run,
 
-  /// On a lift: every few seconds, balanced accuracy.
+  /// On a lift: every few seconds, GPS.
   lift,
 
-  /// Slow or waiting: every 10 s.
+  /// Slow or waiting: every 10 s, GPS.
   slow,
 
   /// Standing still for a while: lowest power until the accelerometer sees
@@ -66,9 +66,12 @@ GpsRequest gpsRequestFor(GpsProfile profile, BatteryMode mode) {
         BatteryMode.normaal => 5,
         BatteryMode.precies => 2,
       };
-      return GpsRequest(Duration(seconds: s), GpsAccuracy.balanced, 10);
+      // Real GPS, only less often. Balanced is mostly network location on the
+      // mountain: coarse, sometimes old fixes, so the end of the ride and the
+      // start of the run were seen late (or not at all).
+      return GpsRequest(Duration(seconds: s), GpsAccuracy.high, 10);
     case GpsProfile.slow:
-      return const GpsRequest(Duration(seconds: 10), GpsAccuracy.balanced, 10);
+      return const GpsRequest(Duration(seconds: 10), GpsAccuracy.high, 10);
     case GpsProfile.still:
       return const GpsRequest(Duration(seconds: 60), GpsAccuracy.low, 50);
   }

@@ -56,9 +56,14 @@ class ProfileSelector {
       final slowFor = now.difference(_slowSince!);
       if (windowSpeed < 0.7 && slowFor >= const Duration(minutes: 2)) {
         _profile = GpsProfile.still;
-      } else if (_lastFast == null || now.difference(_lastFast!) > const Duration(seconds: 15)) {
+      } else {
         // Short slow moments in a run (a turn, a flat bit) keep the 1 s rate.
-        if (_profile != GpsProfile.still) _profile = GpsProfile.slow;
+        // Only in a run: a fast lift counts as "fast" too, and standing at
+        // the top station is not a moment in a run.
+        final inRun = _profile == GpsProfile.run &&
+            _lastFast != null &&
+            now.difference(_lastFast!) <= const Duration(seconds: 15);
+        if (!inRun && _profile != GpsProfile.still) _profile = GpsProfile.slow;
       }
     }
     return _profile;
@@ -88,7 +93,10 @@ class ProfileSelector {
     }
     final dt = last.time.difference(first.time).inMilliseconds / 1000;
     if (dt <= 0) return 0;
-    return haversineM(first.lon, first.lat, last.lon, last.lat) / dt;
+    final d = haversineM(first.lon, first.lat, last.lon, last.lat);
+    // A jump within the accuracy of the fixes is noise, not speed.
+    if (d <= math.max(first.accuracy ?? 0, last.accuracy ?? 0)) return 0;
+    return d / dt;
   }
 
   /// The last fix is further from the one before than either could be off,
@@ -107,7 +115,7 @@ class ProfileSelector {
   bool _onLift() {
     final g = geo;
     if (g == null || _recent.length < 2) return false;
-    final a = _recent.first, b = _recent.last;
+    final a = _recent.first, b = _recent.last, prev = _recent[_recent.length - 2];
     if (b.time.difference(a.time) < const Duration(seconds: 8)) return false;
     for (final lift in g.lifts) {
       if (!lift.line.near(b.lon, b.lat, 30)) continue;
@@ -115,6 +123,11 @@ class ProfileSelector {
       if (pb.distanceM > 30) continue;
       final pa = lift.line.project(a.lon, a.lat);
       if (pa.distanceM > 30) continue;
+      // The last step must still go up the line: off at the top station (or
+      // skiing down under it) ends the ride now, not when the lift fixes have
+      // left the window.
+      final pPrev = lift.line.project(prev.lon, prev.lat);
+      if (pb.alongM - pPrev.alongM < 1) continue;
       final progressM = pb.alongM - pa.alongM;
       final dt = b.time.difference(a.time).inMilliseconds / 1000;
       final v = progressM / dt;

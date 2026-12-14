@@ -6,6 +6,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skitracker/data/local/database.dart';
 import 'package:skitracker/tracking/analysis/area_geo.dart';
+import 'package:skitracker/tracking/analysis/geo.dart';
 import 'package:skitracker/tracking/analysis/gpx.dart';
 import 'package:skitracker/tracking/analysis/track_point.dart';
 import 'package:skitracker/tracking/location/gps_profile.dart';
@@ -75,6 +76,38 @@ void main() {
       }
       expect(s.profile, GpsProfile.run);
       expect(s.speedMs * 3.6, closeTo(61, 3));
+    });
+
+    test('lift and slow use the real GPS, less often (no coarse network fixes)', () {
+      expect(gpsRequestFor(GpsProfile.lift, BatteryMode.normaal).accuracy, GpsAccuracy.high);
+      expect(gpsRequestFor(GpsProfile.slow, BatteryMode.normaal).accuracy, GpsAccuracy.high);
+    });
+
+    test('off the lift at the top: the ride ends with the next fix', () {
+      final lift = geo.lifts.firstWhere((l) => l.line.coords.length == 2 && l.line.lengthM > 800);
+      final a = lift.line.first, b = lift.line.last;
+      LonLat at(double f) => LonLat(a.lon + (b.lon - a.lon) * f, a.lat + (b.lat - a.lat) * f);
+      final s = ProfileSelector(geo);
+      final base = DateTime.utc(2027, 1, 5, 10);
+      final steps = (lift.line.lengthM / 25).floor(); // 5 m/s, a fix every 5 s
+      for (var i = 0; i <= steps; i++) {
+        final p = at(i / steps);
+        s.add(TrackPoint(time: base.add(Duration(seconds: i * 5)), lat: p.lat, lon: p.lon, gpsAlt: 1000.0 + i, accuracy: 5));
+      }
+      expect(s.profile, GpsProfile.lift);
+      // Standing at the top station, a fix 5 s later.
+      final top = at(1);
+      s.add(TrackPoint(time: base.add(Duration(seconds: steps * 5 + 5)), lat: top.lat, lon: top.lon, gpsAlt: 1000.0 + steps, accuracy: 5));
+      expect(s.profile, isNot(GpsProfile.lift));
+    });
+
+    test('a jump within the accuracy is no speed', () {
+      final s = ProfileSelector(geo);
+      final base = DateTime.utc(2027);
+      s.add(TrackPoint(time: base, lat: 47.33, lon: 13.35, accuracy: 30));
+      // 20 m in 1 s would be 72 km/h, but the fixes are only good to 30 m.
+      s.add(TrackPoint(time: base.add(const Duration(seconds: 1)), lat: 47.33018, lon: 13.35, accuracy: 30));
+      expect(s.speedMs, 0);
     });
 
     test('still uses network location, not passive', () {
@@ -228,6 +261,63 @@ void main() {
       expect(efforts, isNotEmpty);
       expect((efforts.first as Map)['seconds'], isA<num>());
       expect((await db.latestRecording())!.endedAtMs, isNotNull);
+    });
+
+    test('stop and start again on the same day: one recording, one day', () async {
+      final r = Recorder(db: db, analysisEvery: const Duration(hours: 1));
+      final now = DateTime.now().toUtc();
+      // The test day, shifted to now: first half, stop, second half.
+      final shift = now.difference(day.first.time);
+      final fixes = [
+        for (final p in day)
+          TrackPoint(time: p.time.add(shift), lat: p.lat, lon: p.lon, gpsAlt: p.gpsAlt,
+              baroAlt: p.baroAlt, speed: p.speed, accuracy: p.accuracy),
+      ];
+      final half = fixes.length ~/ 2;
+      await r.start(areaId: 'snow-space-salzburg', geo: geo, source: _ListSource(fixes.take(half).toList()));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await r.stop();
+      final first = r.recordingId;
+      final runsBefore = (await db.runsOf(first!)).length;
+
+      await r.start(areaId: 'snow-space-salzburg', geo: geo, source: _ListSource(fixes.skip(half).toList()));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await r.stop();
+      expect(r.recordingId, first, reason: 'goes on with the day');
+      expect((await db.recordingSummaries()).length, 1);
+      expect((await db.pointsOf(first)).length, r.points.length);
+      expect((await db.runsOf(first)).length, greaterThan(runsBefore));
+      expect(r.stats.runs, expectedOf('run').length);
+
+      // A test ride on the same day stays apart.
+      await r.start(areaId: 'snow-space-salzburg', geo: geo, source: _ListSource(const []), testRide: true);
+      await r.stop();
+      expect(r.recordingId, isNot(first));
+    });
+
+    test('older days stopped halfway are merged into one when shown again', () async {
+      final at = DateTime.now().toUtc();
+      final a = await db.startRecording(clientId: 'a', areaId: 'snow-space-salzburg', source: 'gps', at: at);
+      await db.addPoints(a, [for (final p in day.take(1500)) (p, 'run')]);
+      await db.endRecording(a, at.add(const Duration(hours: 1)));
+      final b = await db.startRecording(
+          clientId: 'b', areaId: 'snow-space-salzburg', source: 'gps', at: at.add(const Duration(minutes: 1)));
+      await db.addPoints(b, [for (final p in day.skip(1500)) (p, 'run')]);
+      await db.endRecording(b, at.add(const Duration(hours: 3)));
+      await db.saveRuns(b, [
+        RunsCompanion.insert(clientId: 'old', recordingId: b, startedAtMs: 1, endedAtMs: 2,
+            distanceM: 1, verticalM: 1, topSpeedKmh: 1),
+      ]);
+
+      final sent = <int>[];
+      final r = Recorder(db: db)..onRunsSaved = sent.add;
+      await r.showLatest((_) async => geo);
+      expect(r.recordingId, a);
+      expect(sent, contains(b), reason: 'the runs of the merged recording leave the group');
+      expect(await db.recordingById(b), isNull);
+      expect((await db.pointsOf(a)).length, day.length);
+      expect(r.stats.runs, expectedOf('run').length);
+      expect((await db.recordingById(a))!.endedAtMs, at.add(const Duration(hours: 3)).millisecondsSinceEpoch);
     });
 
     test('restore picks up a recording that was not stopped', () async {

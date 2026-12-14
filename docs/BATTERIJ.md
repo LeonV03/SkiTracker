@@ -15,10 +15,12 @@ Doel: de app gebruikt op een skidag niet meer batterij dan een gewone skitracker
 | Toestand | Herkend aan | GPS-instelling |
 | --- | --- | --- |
 | Afdaling | Snelheid boven 8 km/u, hoogte daalt | Elke 1 s, hoge nauwkeurigheid |
-| Lift | Gelijkmatig stijgen langs een liftlijn | Elke 5 s, gebalanceerde nauwkeurigheid |
-| Langzaam / wachten | Onder 5 km/u | Elke 10 s |
+| Lift | Gelijkmatig stijgen langs een liftlijn, ook bij de laatste fix | Elke 5 s, GPS (hoge nauwkeurigheid) |
+| Langzaam / wachten | Onder 5 km/u | Elke 10 s, GPS (hoge nauwkeurigheid) |
 | Stilstand of hut | Langer dan 2 min stil (gemeten over 20 s) | Zuinigste stand: netwerklocatie, 1× per minuut, 50 m filter. Weer naar Langzaam zodra de versnellingsmeter beweging ziet |
 | Telefoon in tas thuis / dal | Buiten het skigebied en geen beweging | Opname pauzeert automatisch |
+
+Lift en Langzaam gebruiken echte GPS, alleen minder vaak (besluit 2026-12-14). Met "gebalanceerd" kreeg je op de berg vaak netwerklocatie: grove of oude posities. Daardoor bleef de app na de lift te lang in de lift-stand en klopte de snelheid niet. De zuinige stand bij stilstand blijft netwerklocatie. Verder: de snelle 1 s-stand blijft na een kort langzaam moment alleen in een afdaling 15 s aan (niet in de lift), een sprong binnen de nauwkeurigheid van de fixes telt niet als snelheid, en een fix met een oudere tijd dan de vorige wordt genegeerd.
 
 Op Android gebruikt `geolocator` standaard de Fused Location Provider. Die combineert GPS, wifi en sensoren en is zuiniger dan alleen GPS. Gebruik een `distanceFilter` van 0 tijdens afdalingen en 10 m in andere toestanden.
 
