@@ -12,6 +12,16 @@ on:
   push:
     # Both spellings: tags V1.0.4 and V1.1.0 started no build at all.
     tags: ["v*", "V*"]
+  # Without a PC: Actions › Release APK › Run workflow, with a version like
+  # v1.2.5. The release then makes the tag itself, on the chosen branch.
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versie, bijvoorbeeld v1.2.5"
+        required: true
+
+env:
+  TAG: ${{ inputs.version || github.ref_name }}
 
 permissions:
   contents: write
@@ -73,7 +83,7 @@ jobs:
           SKITRACKER_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           SKITRACKER_KEY_ALIAS: upload
         run: |
-          VERSION="${GITHUB_REF_NAME#[vV]}"
+          VERSION="${TAG#[vV]}"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           flutter build apk --release \
             --dart-define-from-file=../env/prod.json \
@@ -99,6 +109,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/SkiTracker.apk" "$RUNNER_TEMP/SkiTracker-horloge.apk" \
-            --title "SkiTracker $GITHUB_REF_NAME" --latest \
+          gh release create "$TAG" "$RUNNER_TEMP/SkiTracker.apk" "$RUNNER_TEMP/SkiTracker-horloge.apk" \
+            --target "$GITHUB_SHA" --title "SkiTracker $TAG" --latest \
             --notes "Download **SkiTracker.apk** op je Android-telefoon en open het bestand. Sta installeren uit deze bron één keer toe. **SkiTracker-horloge.apk** is voor een Galaxy Watch, zie docs/HORLOGE.md."

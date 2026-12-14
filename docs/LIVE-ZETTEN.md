@@ -58,6 +58,10 @@ GitHub › repo › Settings › Secrets and variables › Actions › New repos
 
 ## Een nieuwe versie uitbrengen
 
+**Zonder PC (ook vanaf de telefoon):** GitHub › Actions › **Release APK** › Run workflow, branch `main`, versie bijvoorbeeld `v1.2.5`. De workflow maakt de tag en de release zelf.
+
+**Op de PC:**
+
 1. Zet het versienummer in je hoofd: `v1.0.0`, daarna `v1.0.1`, enzovoort.
 2. Maak de tag en push hem (GitHub Desktop: History › rechtsklik op de commit › Create Tag, daarna Push):
    ```bash
