@@ -77,7 +77,7 @@ def test_areas_source_is_valid():
     areas = load_areas()
     ssz = areas["snow-space-salzburg"]
     # Snow Space Salzburg plus the Shuttleberg Flachauwinkl-Kleinarl.
-    assert ssz.osm_objects == ["relation/15072985", "way/341994406"]
+    assert ssz.osm_objects == ["relation/15072985", "way/341994406", "way/461926159"]
     assert ssz.version >= 1
     assert {"Flachau", "Kleinarl"} <= set(ssz.places)
 
