@@ -1,0 +1,57 @@
+# Builds a map package and puts it in the GitHub Release `areas`
+# (docs/LIVE-ZETTEN.md). Start it by hand: Actions › Kaartpakket bouwen ›
+# Run workflow. Works from the GitHub app or website on a phone too.
+name: Kaartpakket bouwen
+
+on:
+  workflow_dispatch:
+    inputs:
+      area:
+        description: "Gebied (id uit area-builder/areas_source.json)"
+        default: snow-space-salzburg
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: area-builder
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: pip install -r requirements.txt pytest
+
+      - name: Tests
+        run: python -m pytest -q tests
+
+      # Keep the other areas in areas.json: start from the published one.
+      - name: Current areas.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p output
+          gh release download areas --pattern areas.json --dir output || echo "Nog geen release 'areas'"
+
+      - name: Build
+        run: python build_area.py --area "${{ inputs.area }}"
+
+      - name: Publish to the release 'areas'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view areas > /dev/null 2>&1; then
+            gh release create areas --title "Kaartpakketten" --prerelease \
+              --notes "Kaartpakketten voor de app (areas.json en zips)."
+          fi
+          gh release upload areas output/areas.json output/${{ inputs.area }}-v*.zip --clobber
+          echo "### Gepubliceerd" >> "$GITHUB_STEP_SUMMARY"
+          ls -la output/*.zip >> "$GITHUB_STEP_SUMMARY"

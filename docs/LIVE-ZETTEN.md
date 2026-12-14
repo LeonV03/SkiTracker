@@ -47,6 +47,10 @@ GitHub › repo › Settings › Secrets and variables › Actions › New repos
 
 ### 4. Kaartpakketten publiceren
 
+**Zonder PC (ook vanaf de telefoon):** GitHub › Actions › **Kaartpakket bouwen** › Run workflow (gebied `snow-space-salzburg`). De workflow bouwt het pakket en zet `areas.json` en de zip in de release `areas`. Wat Overpass voor `osm_named` (Zauchensee) vond, staat in de log van de stap "Build".
+
+**Op de PC:**
+
 1. `python build_area.py --area snow-space-salzburg` (Overpass plat? Voeg `--osm-from ../testdata/snow-space-salzburg` toe).
 2. GitHub › Releases › Draft a new release › tag `areas`, titel "Kaartpakketten".
 3. Sleep `area-builder/output/areas.json` en de zip erin. Vink **Set as a pre-release** aan, zodat de link "latest" naar de app blijft wijzen.
